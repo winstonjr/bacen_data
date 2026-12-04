@@ -55,4 +55,4 @@
 - [x] I1 Live smoke run
 - [x] I2 Full live backfill, record counts
 - [x] I3 Update architecture.md and CLAUDE.md
-- [ ] I4 PR to `uat`
+- [x] I4 PR to `uat` (#1)
