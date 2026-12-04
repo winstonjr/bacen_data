@@ -23,9 +23,9 @@
 - [x] C5 rss_* isolation test (S26)
 
 ## D. Outbound adapters
-- [ ] D1 Content fetcher (S07, S08, S10, S12)
-- [ ] D2 PDF fetcher (S17, S20, S25)
-- [ ] D3 Change feed (S21, S22a, S22d)
+- [x] D1 Content fetcher (S07, S08, S10, S12)
+- [x] D2 PDF fetcher (S17, S20, S25)
+- [x] D3 Change feed (S21, S22a, S22d)
 
 ## E. Services
 - [ ] E1 Fetch one document (S07–S15, S17–S20)
