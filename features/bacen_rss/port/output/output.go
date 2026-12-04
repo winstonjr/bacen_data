@@ -125,7 +125,7 @@ type HistorySource interface {
 	Page(ctx context.Context, f domain.Feed, cursor string) (HistoryPage, error)
 	// HashCompatible reports whether this source's candidates hash the same
 	// as the feed's Atom entries (spec §4.5).
-	HashCompatible() bool
+	HashCompatible(f domain.Feed) bool
 }
 
 // IndexFeed is one feed listed on BCB's RSS index page.

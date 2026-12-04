@@ -40,6 +40,7 @@ const (
 	HistoryServicoList      HistoryStrategy = "servico_list"
 	HistoryPTAXOlinda       HistoryStrategy = "ptax_olinda"
 	HistorySMLOlinda        HistoryStrategy = "sml_olinda"
+	HistoryServicoAno       HistoryStrategy = "servico_ano"
 )
 
 // Feed is one entry of the registry (the `feeds` table).

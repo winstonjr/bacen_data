@@ -59,7 +59,7 @@ func NewWithBase(g Getter, base string, pageSize int) *Source {
 var _ output.HistorySource = (*Source)(nil)
 
 // HashCompatible: title, date and value rebuild the Atom entry exactly.
-func (s *Source) HashCompatible() bool { return true }
+func (s *Source) HashCompatible(domain.Feed) bool { return true }
 
 type cursor struct {
 	Pair int `json:"pair"`

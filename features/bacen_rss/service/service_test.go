@@ -37,7 +37,7 @@ func newEnv(t *testing.T) *env {
 		feeds:   map[string]domain.Feed{},
 	}
 	hs := map[domain.HistoryStrategy]output.HistorySource{}
-	for _, s := range []domain.HistoryStrategy{domain.HistoryNormativosSearch, domain.HistoryServicoList, domain.HistoryPTAXOlinda, domain.HistorySMLOlinda} {
+	for _, s := range []domain.HistoryStrategy{domain.HistoryNormativosSearch, domain.HistoryServicoList, domain.HistoryPTAXOlinda, domain.HistorySMLOlinda, domain.HistoryServicoAno} {
 		h := &fakeHistory{pages: map[string]output.HistoryPage{}, errAt: map[string]error{}}
 		e.hist[s], hs[s] = h, h
 	}
@@ -253,21 +253,21 @@ func TestBackfillFailureKeepsCursorAndResumes(t *testing.T) { // S11
 func TestFinishedBackfillDoesNothing(t *testing.T) { // S12
 	e := newEnv(t)
 	e.setState("normativos", domain.BackfillDone, "x")
-	e.setState("atascomef", domain.BackfillUnavailable, "")
+	e.setState("blogdobc", domain.BackfillUnavailable, "")
 	require.NoError(t, e.svc.BackfillFeed(e.ctx, e.feeds["normativos"]))
-	require.NoError(t, e.svc.BackfillFeed(e.ctx, e.feeds["atascomef"]))
+	require.NoError(t, e.svc.BackfillFeed(e.ctx, e.feeds["blogdobc"]))
 	assert.Empty(t, e.hist[domain.HistoryNormativosSearch].calls)
 }
 
 func TestFeedWithoutHistoryIsUnavailable(t *testing.T) { // S14
 	e := newEnv(t)
-	require.NoError(t, e.svc.BackfillFeed(e.ctx, e.feeds["atascomef"]))
-	assert.Equal(t, domain.BackfillUnavailable, e.store.state["atascomef"].Status)
+	require.NoError(t, e.svc.BackfillFeed(e.ctx, e.feeds["blogdobc"]))
+	assert.Equal(t, domain.BackfillUnavailable, e.store.state["blogdobc"].Status)
 
-	f := e.feeds["atascomef"]
+	f := e.feeds["blogdobc"]
 	e.fetcher.entries[f.URL] = entries("sitefeeds", 175, 184)
 	require.NoError(t, e.svc.PollFeed(e.ctx, f))
-	assert.Len(t, keysOf(e.store.rowsOf("rss_atascomef"), domain.SourceRSS), 10)
+	assert.Len(t, keysOf(e.store.rowsOf("rss_blogdobc"), domain.SourceRSS), 10)
 }
 
 func TestStuckCursorFailsInsteadOfLooping(t *testing.T) {
@@ -425,14 +425,14 @@ func TestGapIsReconciledFromHistory(t *testing.T) { // S22
 
 func TestGapWithoutHistoryWarns(t *testing.T) { // S23
 	e := newEnv(t)
-	f := e.feeds["atascopom"]
+	f := e.feeds["diarioeletronico"]
 	require.NoError(t, e.svc.BackfillFeed(e.ctx, f)) // -> unavailable
 	e.fetcher.entries[f.URL] = entries("sitefeeds", 240, 249)
 	require.NoError(t, e.svc.PollFeed(e.ctx, f))
 	e.fetcher.entries[f.URL] = entries("sitefeeds", 255, 264)
 	require.NoError(t, e.svc.PollFeed(e.ctx, f))
 
-	runs := e.store.runsOf("atascopom", domain.RunPoll)
+	runs := e.store.runsOf("diarioeletronico", domain.RunPoll)
 	assert.Empty(t, runs[0].Warning, "first poll of an empty table is not a gap")
 	assert.Equal(t, "possible_gap", runs[1].Warning)
 	assert.Equal(t, 10, runs[1].ItemsInserted)

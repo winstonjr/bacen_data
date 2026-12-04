@@ -61,7 +61,7 @@ var _ output.HistorySource = (*Source)(nil)
 
 // HashCompatible: the rebuilt title and the ementa match the Atom entries
 // byte for byte after normalisation (checked against fixtures).
-func (s *Source) HashCompatible() bool { return true }
+func (s *Source) HashCompatible(domain.Feed) bool { return true }
 
 type cursor struct {
 	StartRow int `json:"startrow"`

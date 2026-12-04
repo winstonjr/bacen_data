@@ -315,7 +315,7 @@ func (h *fakeHistory) Page(_ context.Context, _ domain.Feed, cursor string) (out
 	return p, nil
 }
 
-func (h *fakeHistory) HashCompatible() bool { return h.compatible }
+func (h *fakeHistory) HashCompatible(domain.Feed) bool { return h.compatible }
 
 type fakeIndex struct {
 	feeds []output.IndexFeed

@@ -86,7 +86,7 @@ func (s *Service) backfillPage(ctx context.Context, f domain.Feed, src output.Hi
 		return false, cursor, err
 	}
 	res.ItemsSeen = len(p.Items)
-	applied, err := s.d.Items.ApplyBatch(ctx, f, domain.SourceBackfill, runID, src.HashCompatible(), s.d.Clock.Now(), p.Items)
+	applied, err := s.d.Items.ApplyBatch(ctx, f, domain.SourceBackfill, runID, src.HashCompatible(f), s.d.Clock.Now(), p.Items)
 	if err != nil {
 		res.Status, res.Error = domain.RunError, err.Error()
 		return false, cursor, err

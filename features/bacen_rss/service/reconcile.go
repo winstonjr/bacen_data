@@ -57,7 +57,7 @@ func (s *Service) reconcile(ctx context.Context, f domain.Feed, src output.Histo
 			}
 			toApply = append(toApply, c)
 		}
-		applied, err := s.d.Items.ApplyBatch(ctx, f, domain.SourceReconcile, runID, src.HashCompatible(), s.d.Clock.Now(), toApply)
+		applied, err := s.d.Items.ApplyBatch(ctx, f, domain.SourceReconcile, runID, src.HashCompatible(f), s.d.Clock.Now(), toApply)
 		if err != nil {
 			res.Status, res.Error = domain.RunError, err.Error()
 			return res.ItemsInserted, err

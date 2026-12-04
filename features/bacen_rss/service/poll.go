@@ -50,7 +50,7 @@ func (s *Service) PollFeed(ctx context.Context, f domain.Feed) error {
 	}
 
 	src := s.historyFor(f)
-	compatible := src != nil && src.HashCompatible()
+	compatible := src != nil && src.HashCompatible(f)
 	applied, err := s.d.Items.ApplyBatch(ctx, f, domain.SourceRSS, runID, compatible, s.d.Clock.Now(), cands)
 	if err != nil {
 		return s.failRun(ctx, f, res, err)

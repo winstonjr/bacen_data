@@ -69,7 +69,7 @@ var _ output.HistorySource = (*Source)(nil)
 // HashCompatible: Fechamento candidates rebuild the Atom title and body
 // exactly (checked against fixtures); other bulletins never share a key
 // with Atom rows.
-func (s *Source) HashCompatible() bool { return true }
+func (s *Source) HashCompatible(domain.Feed) bool { return true }
 
 type cursor struct {
 	Currency int               `json:"currency"`
