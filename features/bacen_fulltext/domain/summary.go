@@ -74,7 +74,7 @@ func (s *RunSummary) Warn(w string) {
 }
 
 // Seen is the number of documents counted.
-func (s *RunSummary) Seen() int {
+func (s RunSummary) Seen() int {
 	n := 0
 	for _, c := range s.Counts {
 		n += c
@@ -83,12 +83,12 @@ func (s *RunSummary) Seen() int {
 }
 
 // Failed is the number of documents that did not end done or pdf_only.
-func (s *RunSummary) Failed() int {
+func (s RunSummary) Failed() int {
 	return s.Seen() - s.Counts[StatusDone] - s.Counts[StatusPDFOnly]
 }
 
 // RunStatus derives ok / partial / error from the counts.
-func (s *RunSummary) RunStatus() string {
+func (s RunSummary) RunStatus() string {
 	switch f := s.Failed(); {
 	case f == 0:
 		return RunOK

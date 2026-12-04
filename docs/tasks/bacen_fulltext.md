@@ -28,10 +28,10 @@
 - [x] D3 Change feed (S21, S22a, S22d)
 
 ## E. Services
-- [ ] E1 Fetch one document (S07–S15, S17–S20)
-- [ ] E2 RunBatch (S02, S03, S05, S06, S23, S27)
-- [ ] E3 CheckChanges (S16, S21, S22, S22a–S22e)
-- [ ] E4 Progress (S28)
+- [x] E1 Fetch one document (S07–S15, S17–S20)
+- [x] E2 RunBatch (S02, S03, S05, S06, S23, S27)
+- [x] E3 CheckChanges (S16, S21, S22, S22a–S22e)
+- [x] E4 Progress (S28)
 
 ## F. Scheduler, wiring, UI
 - [ ] F1 Scheduler (S02, S05, S22e)
