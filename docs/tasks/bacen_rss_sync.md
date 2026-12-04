@@ -48,8 +48,8 @@
 - [x] G2 Composition root + end-to-end integration test
 
 ## H. Status page
-- [ ] H1 Base layout port + HTMX static asset
-- [ ] H2 /feeds page, auto-refresh fragment, run summary (S32)
+- [x] H1 Base layout port + HTMX static asset
+- [x] H2 /feeds page, auto-refresh fragment, run summary (S32)
 
 ## I. Hardening & docs
 - [ ] I1 Live smoke run

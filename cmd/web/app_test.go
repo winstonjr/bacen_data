@@ -184,3 +184,20 @@ func TestHealthz(t *testing.T) {
 	a.mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/healthz", nil))
 	assert.Equal(t, http.StatusOK, rec.Code)
 }
+
+func TestStaticAndStatusPageWired(t *testing.T) {
+	a, _, ctx := setup(t)
+	a.sched.Tick(ctx)
+	a.sched.Wait()
+	for path, want := range map[string]string{
+		"/static/js/htmx.min.js":        "htmx",
+		"/static/css/styles.css":        "bg-nav",
+		"/feeds":                        "Resoluções e Instruções Normativas",
+		"/feeds/normativos/runs/latest": "normativos",
+	} {
+		rec := httptest.NewRecorder()
+		a.mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		assert.Equal(t, http.StatusOK, rec.Code, path)
+		assert.Contains(t, rec.Body.String(), want, path)
+	}
+}
