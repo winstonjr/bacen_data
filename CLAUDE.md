@@ -4,7 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Status
 
-First feature implemented: `features/bacen_rss` (raw ingestion of all BCB feeds into `raw_bc_rss.db`, status page at `/feeds`). Spec, plan and task list are under `docs/`. Keep `docs/architecture.md` and this file current as features land.
+Implemented:
+- `features/bacen_rss`: raw ingestion of all BCB feeds into `raw_bc_rss.db`; status page at `/feeds`.
+- `features/bacen_fulltext`: full text of atos, comunicados and normativos, plus PDFs for documents without text, in the same DB; status page at `/fulltext`.
+
+Next: `bacen_cadastro` → `bacen_refined` → `bacen_search` (`docs/ideas/bacen_refined_layer.md`). Specs, plans and task lists are under `docs/`. Keep `docs/architecture.md` and this file current as features land.
 
 ## Architecture
 
@@ -31,9 +35,10 @@ go test ./...                                    # all tests
 go test ./features/<feature>/...                 # one feature
 go test ./features/<feature>/... -run TestName   # one test
 ./scripts/capture_fixtures.sh                    # refresh BCB fixtures in features/bacen_rss/adapter/output/testdata
+./scripts/capture_fulltext_fixtures.sh           # refresh full-text fixtures (repo is public: no personal data in fixtures)
 ```
 
-Runtime env: `ADDR` (default `:8080`), `BACEN_RAW_DB` (default `./raw_bc_rss.db`). Runtime knobs (poll interval, rate limit, retries) live in the `settings` table; feeds live in the `feeds` table.
+Runtime env: `ADDR` (default `:8080`), `BACEN_RAW_DB` (default `./raw_bc_rss.db`). Runtime knobs (poll interval, rate limit, retries) live in the `settings` table; feeds live in the `feeds` table. Full-text knobs (batch size, priority departments, change-check cadence) live in `ft_settings`; `enabled=0` pauses it.
 
 Every `makefile` build target must run `templ generate` first. Air should watch `.go`, `.templ`, `.css`, `.js`.
 

@@ -24,6 +24,7 @@ const (
 const (
 	WarnUnknownTypePrefix    = "unknown_type:"
 	WarnChangeCheckPageLimit = "change_check_page_limit"
+	WarnInterrupted          = "interrupted"
 )
 
 // MaxSummaryErrors caps the per-document error list of one summary.

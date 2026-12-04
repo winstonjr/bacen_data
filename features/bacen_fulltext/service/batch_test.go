@@ -120,6 +120,29 @@ func TestRunBatch_S06_CancelStopsBetweenDocumentsAndRecordsTheRun(t *testing.T) 
 	require.NoError(t, err)
 	assert.Len(t, h.content.calls, 3)
 	assert.Equal(t, 3, h.onlyRun(t).Summary.Seen(), "the run is finished even after cancellation")
+	assert.Contains(t, h.onlyRun(t).Summary.Warnings, domain.WarnInterrupted)
+	assert.Equal(t, domain.RunOK, h.onlyRun(t).Status)
+}
+
+// Found in the live smoke run: a shutdown during a request or a save must
+// not be recorded as a failure of the document nor as a failed run.
+func TestRunBatch_CancelDuringFetchIsNotAFailure(t *testing.T) {
+	h := newHarness(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	h.serve(outras, "Comunicado", "46447", fixture(t, "comunicado_46447.json"))
+	h.queue("atosecomunicados", "136856", "Comunicado", "46447", "DEPIN", 3, t0)
+	h.queue("atosecomunicados", "136857", "Comunicado", "46448", "DEPIN", 3, t0.Add(-time.Minute))
+	h.content.errs["exibeoutrasnormas|Comunicado|46448"] = context.Canceled
+	h.content.cancelAfter, h.content.cancel = 2, cancel
+
+	_, err := h.svc.RunBatch(ctx)
+	require.NoError(t, err)
+	assert.Empty(t, h.st.failures, "the interrupted document keeps its previous state")
+	run := h.onlyRun(t)
+	assert.Equal(t, domain.RunOK, run.Status)
+	assert.Contains(t, run.Summary.Warnings, domain.WarnInterrupted)
+	assert.Equal(t, 1, run.DocsInserted)
 }
 
 func TestRunBatch_S07_S09_EndpointByTypeAndAtomRows(t *testing.T) {

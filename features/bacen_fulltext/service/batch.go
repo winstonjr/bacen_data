@@ -50,17 +50,28 @@ func (s *Service) RunBatch(ctx context.Context) (input.BatchResult, error) {
 	var sum domain.RunSummary
 	var c counters
 	var fatal error
+	interrupted := false
 	for _, j := range jobs {
 		if ctx.Err() != nil { // shutdown: stop between documents (S06)
+			interrupted = true
 			break
 		}
 		if err := s.fetchOne(ctx, st, runID, j, &sum, &c); err != nil {
+			if ctx.Err() != nil {
+				// Cancelled mid-document: not a failure. The document keeps
+				// its previous state and is picked up again on next start.
+				interrupted = true
+				break
+			}
 			fatal = err
 			break
 		}
 	}
 
 	status := sum.RunStatus()
+	if interrupted {
+		sum.Warn(domain.WarnInterrupted)
+	}
 	if fatal != nil {
 		status = domain.RunError
 		sum.Warn("aborted: " + fatal.Error())
@@ -120,6 +131,8 @@ func (s *Service) fetchOne(ctx context.Context, st domain.Settings, runID string
 	ref := refOf(j)
 	var pe errPersist
 	switch {
+	case err != nil && ctx.Err() != nil:
+		return ctx.Err() // shutdown: do not record a failure
 	case errors.As(err, &pe):
 		return pe.err
 	case err != nil:

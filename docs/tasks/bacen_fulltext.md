@@ -42,5 +42,5 @@
 ## G. Hardening & docs
 - [ ] G1 Live smoke run
 - [ ] G2 Full live load, record counts in spec §11
-- [ ] G3 Update architecture.md and CLAUDE.md
+- [x] G3 Update architecture.md and CLAUDE.md
 - [ ] G4 PR to `uat`
