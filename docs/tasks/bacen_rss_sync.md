@@ -44,8 +44,8 @@
 - [x] F6 Status query (S32)
 
 ## G. Scheduler & wiring
-- [ ] G1 Scheduler (S06, S12, S13, S27, S29)
-- [ ] G2 Composition root + end-to-end integration test
+- [x] G1 Scheduler (S06, S12, S13, S27, S29)
+- [x] G2 Composition root + end-to-end integration test
 
 ## H. Status page
 - [ ] H1 Base layout port + HTMX static asset
