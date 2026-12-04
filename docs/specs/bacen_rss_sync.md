@@ -19,7 +19,7 @@ These findings shape the design, so the plan must not assume "RSS = full history
 | F2 | There are **29 feeds** in 4 categories (§9). All are **Atom 1.0** (`application/atom+xml`), despite the "RSS" name. | Use an Atom parser. Entries have `id`, `title`, `updated`, `link`, `content` (HTML). |
 | F3 | Every feed returns a **fixed window: the latest 10 entries** (`indicadoresselecionados`: 100; `cambio`: 4; `sml`: 3; `relatoriopoupanca`: 1). | **RSS alone cannot provide history.** Backfill needs a different source per feed. |
 | F4 | The `?ano=YYYY` parameter in the page's links (and `quantidade`, `top`) is **ignored**: same 10 items. Without `?ano=`, the two `/api/feed/app/...` normativos feeds return **HTTP 500**. | Keep `?ano=` exactly as published. It is required but meaningless. |
-| F5 | The normativos feeds declare `encoding="pt-br"` (invalid). Go's `encoding/xml` will reject this unless a `CharsetReader` is supplied. Item links contain `//` (`https://www.bcb.gov.br//detalhenoticia/...`). | The parser must tolerate the bogus encoding. Store links verbatim in raw and normalise later. |
+| F5 | Every feed starts with a **UTF-8 BOM** (`EF BB BF`) before `<?xml … encoding="utf-8"?>`. The `encoding="pt-br"` seen during the first probe belonged to BCB's **HTTP 500 HTML error page** (served when `?ano=` is missing), not to a feed. *(Corrected 2026-12-04.)* Item links contain `//` (`https://www.bcb.gov.br//detalhenoticia/...`). | The parser strips the BOM and tolerates unknown encoding labels as UTF-8. A non-Atom body (such as the HTML error page) is a parse error whose body goes to the run log (S28). Links are stored verbatim and normalised later. |
 | F6 | Site history sources: **Normativos**: `GET /api/search/app/normativos/buscanormativos?querytext=...&rowlimit=N&startrow=K&sortlist=Data1OWSDATE:descending&refinementfilters=Data:range(datetime(..),datetime(..))`, paginated, back to at least 1990 (772 items in 1990 alone). **Notícias / Notas à imprensa**: `GET /api/servico/sitebcb/{noticias,notasimprensa}?quantidade=N` (JSON, capped at 100, paging parameter not found yet). **Resenha do Mercado Aberto**: `/api/servico/sitebcb/resenhamercadoaberto` returns 1,193 rows. | Backfill is a **per-feed strategy**. |
 | F7 | For the other ~20 publication feeds (atas, relatórios, boletins, notas técnicas…), `/api/servico/sitebcb/<feed>` returns 400/500. Their history pages use site APIs that have not been located yet. | A time-boxed discovery spike per feed group. Feeds with no history found are `unavailable` (decision D1). |
 | F8 | In **publication feeds**, entry ids look like `sitefeeds_21337` and `normativos_53066`. The numeric part matches the `Id` / `listItemId` in the JSON APIs. | Natural `item_key` for publication feeds, shared by RSS and backfill rows. |
@@ -360,8 +360,8 @@ Feature: BACEN RSS raw ingestion
 
   # ---------- Parsing quirks ----------
 
-  Scenario: Feed declaring an invalid XML encoding is parsed
-    Given the "normativos" feed body declares encoding="pt-br"
+  Scenario: Feed with a BOM or an unknown encoding label is parsed
+    Given a feed body that starts with a UTF-8 BOM, or declares encoding="pt-br"
     When the feed is parsed
     Then all entries are parsed as UTF-8 without error
 

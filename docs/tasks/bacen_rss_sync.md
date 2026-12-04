@@ -23,9 +23,9 @@
 - [x] C5 State & run log (S10, S11, S28)
 
 ## D. Outbound adapters
-- [ ] D1 HTTP client: per-host rate limit, retry, UA (S26, S27, S29)
-- [ ] D2 Atom parser with pt-br charset, verbatim entries (S24, S25, S28)
-- [ ] D3 Discovery adapter (S30, S31)
+- [x] D1 HTTP client: per-host rate limit, retry, UA (S26, S27, S29)
+- [x] D2 Atom parser with pt-br charset, verbatim entries (S24, S25, S28)
+- [x] D3 Discovery adapter (S30, S31)
 
 ## E. History strategies (spike → build)
 - [ ] E1 normativos_search: normativos (S07, S08, S10, S22)
