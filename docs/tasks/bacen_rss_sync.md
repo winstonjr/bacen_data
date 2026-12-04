@@ -36,11 +36,11 @@
 - [ ] E6 Spike remaining ~20 feeds (2 d box) and update spec §9 (S14)
 
 ## F. Services
-- [ ] F1 SyncRegistry (S01–S05)
-- [ ] F2 BackfillFeed (S07–S12, S14)
-- [ ] F3 PollFeed (S13, S15–S23, S25, S27, S28)
-- [ ] F4 Reconcile (S22)
-- [ ] F5 DiscoverFeeds (S30, S31)
+- [x] F1 SyncRegistry (S01–S05)
+- [x] F2 BackfillFeed (S07–S12, S14)
+- [x] F3 PollFeed (S13, S15–S23, S25, S27, S28)
+- [x] F4 Reconcile (S22)
+- [x] F5 DiscoverFeeds (S30, S31)
 - [ ] F6 Status query (S32)
 
 ## G. Scheduler & wiring

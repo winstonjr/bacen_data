@@ -70,21 +70,10 @@ type RunLog interface {
 	Finish(ctx context.Context, r domain.RunResult) error
 }
 
-// FeedStatus is the read model behind the status page (S32).
-type FeedStatus struct {
-	Feed          domain.Feed
-	State         domain.FeedState
-	CurrentRows   int
-	LatestRunAt   time.Time
-	LatestRunKind domain.RunKind
-	LatestStatus  domain.RunStatus
-	LatestSummary string // JSON
-}
-
 // StatusReader serves the status page.
 type StatusReader interface {
-	ListStatus(ctx context.Context) ([]FeedStatus, error)
-	LatestSummary(ctx context.Context, slug string) (FeedStatus, error)
+	ListStatus(ctx context.Context) ([]domain.FeedStatus, error)
+	LatestSummary(ctx context.Context, slug string) (domain.FeedStatus, error)
 }
 
 // ---------- outbound HTTP ----------
