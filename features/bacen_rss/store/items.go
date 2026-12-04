@@ -32,7 +32,7 @@ func (s *Store) ApplyBatch(ctx context.Context, f domain.Feed, src domain.Source
 		if c.Key == "" {
 			return nil, fmt.Errorf("apply %s: candidate without key (entry %q)", f.Slug, c.EntryID)
 		}
-		hash := c.Hash()
+		hash := c.Hash(f.Kind)
 
 		var cur *domain.StoredVersion
 		var curHash, curSrc string

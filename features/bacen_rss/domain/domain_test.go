@@ -272,3 +272,11 @@ func TestRunSummaryJSON(t *testing.T) { // S15
 	assert.JSONEq(t, `{"new":[{"item_key":"21337","title":"Fórum Pix projeta avanços para 2027"}],
 		"new_versions":[{"item_key":"1568","title":"IES-16.xlsx"}],"warnings":["possible_gap"]}`, s.JSON())
 }
+
+func TestCandidateHashDependsOnKind(t *testing.T) { // S16, S21
+	a := d.Candidate{Title: "BC - Resolução BCB N° 613 de 03/12/2026", Body: "Altera", PublishedAt: mustTime(t, "2026-12-03T18:00:10-03:00")}
+	b := a
+	b.PublishedAt = mustTime(t, "2026-12-03T21:00:08Z") // history API document date
+	assert.Equal(t, a.Hash(d.KindPublication), b.Hash(d.KindPublication), "publication: modified time is not content")
+	assert.NotEqual(t, a.Hash(d.KindSnapshot), b.Hash(d.KindSnapshot), "snapshot: date change is a new observation/version")
+}

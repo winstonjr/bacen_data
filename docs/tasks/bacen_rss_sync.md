@@ -28,8 +28,8 @@
 - [x] D3 Discovery adapter (S30, S31)
 
 ## E. History strategies (spike → build)
-- [ ] E1 normativos_search: normativos (S07, S08, S10, S22)
-- [ ] E2 normativos_search: atosecomunicados (S07)
+- [x] E1 normativos_search: normativos (S07, S08, S10, S22)
+- [x] E2 normativos_search: atosecomunicados (S07)
 - [ ] E3 ptax_olinda: cambio (S09, S19)
 - [ ] E4 sml_olinda: sml (S09, S20)
 - [ ] E5 servico_list: noticias, notasimprensa, resenhamercadoaberto (S07, S16, S18)
@@ -41,7 +41,7 @@
 - [x] F3 PollFeed (S13, S15–S23, S25, S27, S28)
 - [x] F4 Reconcile (S22)
 - [x] F5 DiscoverFeeds (S30, S31)
-- [ ] F6 Status query (S32)
+- [x] F6 Status query (S32)
 
 ## G. Scheduler & wiring
 - [ ] G1 Scheduler (S06, S12, S13, S27, S29)

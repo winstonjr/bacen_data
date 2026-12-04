@@ -46,8 +46,19 @@ type Candidate struct {
 	Raw          string // verbatim entry XML or JSON object
 }
 
-// Hash returns the candidate's normalised content hash.
-func (c Candidate) Hash() ContentHash { return HashOf(c.Title, c.PublishedAt, c.Body) }
+// Hash returns the candidate's normalised content hash for a feed kind.
+//
+// Publication feeds hash (title, body) only: the Atom <updated> is a
+// last-modified time that differs from the history APIs' document date, so
+// including it would make the same unchanged item hash differently by
+// source. Snapshot feeds also hash the timestamp, because an overwritten
+// spreadsheet (same title, empty body) only differs by date (S21).
+func (c Candidate) Hash(kind FeedKind) ContentHash {
+	if kind == KindSnapshot {
+		return HashOf(c.Title, c.PublishedAt, c.Body)
+	}
+	return HashOf(c.Title, time.Time{}, c.Body)
+}
 
 // AtomEntry is the subset of an Atom entry needed to derive a key.
 type AtomEntry struct {

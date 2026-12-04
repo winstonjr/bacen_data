@@ -117,7 +117,7 @@ func (m *memStore) ApplyBatch(_ context.Context, f domain.Feed, src domain.Sourc
 	}
 	var out []output.Applied
 	for _, c := range items {
-		h := c.Hash()
+		h := c.Hash(f.Kind)
 		var cur, same *row
 		for _, r := range m.items[f.TableName] {
 			if r.Key != c.Key {
