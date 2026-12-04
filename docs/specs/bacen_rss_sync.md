@@ -496,3 +496,33 @@ Feature: BACEN RSS raw ingestion
 - History for the 9 `none` feeds if BCB exposes a source.
 - `comunicadoscopom` items between May 2024 and the start of RSS collection.
 - Decide whether to silence repeated `cross_source_mismatch` warnings for non-compatible strategies.
+
+### 11.4 First live run (2026-12-04)
+Fresh database, 1 req/s per host, 4 concurrent backfills. All backfills settled in **~7.5 minutes**; the database is **243 MB** (~222k current rows). `sml` failed once on a null rate (2019-04-18, fixed: stored with empty body) and, after a restart, **resumed from its saved cursor** (`$skip=1000`) and finished (S11 confirmed live). Discovery reported no drift; no gaps detected.
+
+| Feed | Strategy | Status | Items | from RSS | from backfill | Oldest |
+|---|---|---|---:|---:|---:|---|
+| cambio | ptax_olinda | done | 148,261 | 3 | 148,258 | 1984-11-29 |
+| atosecomunicados | normativos_search | done | 46,246 | 10 | 46,236 | 1990-01-15 |
+| normativos | normativos_search | done | 14,930 | 10 | 14,920 | 1965-04-09 |
+| sml | sml_olinda | done | 9,163 | 2 | 9,161 | 2008-09-30 |
+| focus | servico_ano | done | 1,352 | 10 | 1,342 | 2001-01-05 |
+| resenhamercadoaberto | servico_list | done | 1,198 | 5 | 1,193 | 2003-01-24 |
+| atascopom | servico_ano | done | 262 | 10 | 252 | 1998-05-22 |
+| comunicadoscopom | servico_ano | done | 227 | 10 | 217 | 2000-04-19 |
+| atascopat | servico_ano | done | 132 | 10 | 122 | 2018-01-30 |
+| ri | servico_ano | done | 110 | 10 | 100 | 1999-06-30 |
+| notasimprensa | servico_list | done | 100 | 10 | 90 | 2026-07-22 |
+| noticias | servico_list | done | 100 | 10 | 90 | 2025-06-25 |
+| indicadoresselecionados | none | unavailable | 100 | 100 | 0 | 2025-04-30 |
+| boletimderop | servico_ano | done | 95 | 10 | 85 | 2017-10-30 |
+| boletimregional | servico_ano | done | 65 | 10 | 55 | 2007-10-29 |
+| notastecnicas | servico_ano | done | 60 | 10 | 50 | 2018-11-04 |
+| atascomef | servico_ano | done | 57 | 10 | 47 | 2019-09-16 |
+| ref | servico_ano | done | 49 | 10 | 39 | 2003-06-08 |
+| relatorioeconomiabancaria | servico_ano | done | 24 | 10 | 14 | 1999-10-01 |
+| relatorioeconofinancas | servico_ano | done | 14 | 10 | 4 | 2013-09-27 |
+| raint | servico_ano | done | 11 | 10 | 1 | 2016-03-04 |
+| blogdobc, diarioeletronico, 4× NEF, relatorioid, relatoriopoupanca | none | unavailable | 1–10 each | all | 0 | — |
+
+For the non-hash-compatible strategies the RSS window was stored first, so backfill skipped those items with a `cross_source_mismatch` warning (56 page runs, once each); counts confirm there are no duplicates.

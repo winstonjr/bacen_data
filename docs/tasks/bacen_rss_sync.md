@@ -52,7 +52,7 @@
 - [x] H2 /feeds page, auto-refresh fragment, run summary (S32)
 
 ## I. Hardening & docs
-- [ ] I1 Live smoke run
-- [ ] I2 Full live backfill, record counts
+- [x] I1 Live smoke run
+- [x] I2 Full live backfill, record counts
 - [x] I3 Update architecture.md and CLAUDE.md
 - [ ] I4 PR to `uat`
