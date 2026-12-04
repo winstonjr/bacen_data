@@ -149,7 +149,7 @@ Derived from the legal-name suffix (e.g. "… Sociedade de Crédito Direto S.A."
 ### 3.1 Entities
 | Entity | Attributes | Notes |
 |---|---|---|
-| **Pessoa física** | nome, **CPF** (digits, check-digit validated), nome normalizado | identity key = CPF; no CPF → unresolved mention |
+| **Pessoa física** | nome, **CPF** (digits, check-digit validated), nome normalizado, RG when present | identity key = CPF; no CPF → unresolved mention. **Some recent acts publish masked CPFs** (`***.394.***-22`, seen in Ato do Presidente 1383, 2026, next to the RG): store the visible digits as a partial key and resolve only together with the name. Check digits can't be validated on a masked CPF. |
 | **Pessoa jurídica / Instituição** | razão social, **CNPJ** (14), **CNPJ raiz** (8), tipo (2.5), status ("em processo de autorização", "CNPJ inexistente") | identity key = CNPJ raiz; also parse **CGC** (pre-1998), foreign "domiciliada no exterior" CNPJs, and partial CNPJ (8 digits, as in "CNPJ 65.815.966") |
 | Nome histórico | org_id, name, first_seen, last_seen | institutions get renamed; the CNPJ raiz stays the same |
 | Processo | número PE/Unicad | links lifecycle across documents |

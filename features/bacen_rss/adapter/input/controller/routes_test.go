@@ -65,6 +65,9 @@ func TestFeedsPageShowsEveryFeed(t *testing.T) { // S32
 	}
 	assert.Contains(t, body, `hx-trigger="every 10s"`)
 	assert.Contains(t, body, `id="run-summary"`)
+	// Shared nav (bacen_fulltext plan A2): both sections are linked.
+	assert.Contains(t, body, `href="/feeds"`)
+	assert.Contains(t, body, `href="/fulltext"`)
 }
 
 func TestTableFragmentHasNoLayout(t *testing.T) { // S32

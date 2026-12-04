@@ -3,8 +3,8 @@
 > Plan: `docs/plans/bacen_fulltext.md` · Spec: `docs/specs/bacen_fulltext.md`
 
 ## A. Foundations
-- [ ] A1 Branch `feat/bacen-fulltext` + fixture capture script and testdata
-- [ ] A2 Shared nav in `features/common` (Feeds, Full text)
+- [x] A1 Branch `feat/bacen-fulltext` + fixture capture script and testdata
+- [x] A2 Shared nav in `features/common` (Feeds, Full text)
 
 ## B. Domain
 - [ ] B1 Sources & settings defaults (S01, S02, S05, S22e)

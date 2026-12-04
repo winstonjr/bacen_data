@@ -5,13 +5,9 @@ import (
 	common "bacen/features/common/view"
 )
 
-func nav() []common.NavItem {
-	return []common.NavItem{{Href: "/feeds", Icon: "fa-rss", Label: "Feeds", Active: true}}
-}
-
 // FeedsPage is the full /feeds page.
 templ FeedsPage(rows []FeedRow, totals Totals) {
-	@common.Layout("Feeds", nav()) {
+	@common.Layout("Feeds", common.Nav(common.SectionFeeds)) {
 		@common.Card("Feeds do Banco Central") {
 			@FeedsTable(rows, totals)
 		}
