@@ -1,0 +1,710 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title type="text">RSS - Feeds do BC</title>
+  <subtitle type="text"></subtitle>
+  <id>sitefeeds</id>
+  <updated>2026-12-04T10:58:44-03:00</updated>
+  <category term="RSS - Feeds do BC" />
+  <category term="Itens Fora do Menu" />
+  <link rel="alternate" href="https://www.bcb.gov.br/" />
+  <entry>
+    <id>sitefeeds_1609</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20261202.xlsx</title>
+    <updated>2026-12-02T14:30:46-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20261202.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20261202.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1568</id>
+    <title type="text">BC - Indicadores Selecionados - IES-16.xlsx</title>
+    <updated>2026-12-02T14:30:45-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-16.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-16.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1553</id>
+    <title type="text">BC - Indicadores Selecionados - IES-02.xlsx</title>
+    <updated>2026-12-02T14:30:44-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-02.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-02.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1552</id>
+    <title type="text">BC - Indicadores Selecionados - IES-03.xlsx</title>
+    <updated>2026-12-02T14:30:43-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-03.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-03.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1551</id>
+    <title type="text">BC - Indicadores Selecionados - IES-04.xlsx</title>
+    <updated>2026-12-02T14:30:42-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-04.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-04.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1550</id>
+    <title type="text">BC - Indicadores Selecionados - IES-01.xlsx</title>
+    <updated>2026-12-02T14:30:41-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-01.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-01.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1549</id>
+    <title type="text">BC - Indicadores Selecionados - IES-13.xlsx</title>
+    <updated>2026-12-02T14:30:39-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-13.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-13.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1547</id>
+    <title type="text">BC - Indicadores Selecionados - IES-15.xlsx</title>
+    <updated>2026-12-02T14:30:38-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-15.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-15.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1546</id>
+    <title type="text">BC - Indicadores Selecionados - IES-14.xlsx</title>
+    <updated>2026-12-02T14:30:37-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-14.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-14.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1545</id>
+    <title type="text">BC - Indicadores Selecionados - IES-12.xlsx</title>
+    <updated>2026-12-02T14:30:37-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-12.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-12.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1544</id>
+    <title type="text">BC - Indicadores Selecionados - IES-11.xlsx</title>
+    <updated>2026-12-02T14:30:36-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-11.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-11.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1543</id>
+    <title type="text">BC - Indicadores Selecionados - IES-10.xlsx</title>
+    <updated>2026-12-02T14:30:35-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-10.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-10.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1542</id>
+    <title type="text">BC - Indicadores Selecionados - IES-09.xlsx</title>
+    <updated>2026-12-02T14:30:33-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-09.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-09.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1541</id>
+    <title type="text">BC - Indicadores Selecionados - IES-08.xlsx</title>
+    <updated>2026-12-02T14:30:32-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-08.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-08.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1540</id>
+    <title type="text">BC - Indicadores Selecionados - IES-07.xlsx</title>
+    <updated>2026-12-02T14:30:31-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-07.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-07.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1539</id>
+    <title type="text">BC - Indicadores Selecionados - IES-06.xlsx</title>
+    <updated>2026-12-02T14:30:30-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-06.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-06.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1538</id>
+    <title type="text">BC - Indicadores Selecionados - IES-05.xlsx</title>
+    <updated>2026-12-02T14:30:28-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-05.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-05.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1608</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20261125.xlsx</title>
+    <updated>2026-11-25T14:30:47-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20261125.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20261125.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1607</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20261118.xlsx</title>
+    <updated>2026-11-18T14:30:44-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20261118.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20261118.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1606</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20261111.xlsx</title>
+    <updated>2026-11-16T09:01:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20261111.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20261111.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1605</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20261104.xlsx</title>
+    <updated>2026-11-04T14:36:44-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20261104.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20261104.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1604</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20261028.xlsx</title>
+    <updated>2026-10-28T14:31:02-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20261028.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20261028.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1603</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20261021.xlsx</title>
+    <updated>2026-10-21T12:30:31-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20261021.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20261021.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1602</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20261014.xlsx</title>
+    <updated>2026-10-16T09:00:30-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20261014.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20261014.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1601</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20261007.xlsx</title>
+    <updated>2026-10-07T14:30:42-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20261007.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20261007.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1600</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260930.xlsx</title>
+    <updated>2026-09-30T14:30:42-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260930.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260930.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1599</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260923.xlsx</title>
+    <updated>2026-09-23T14:30:46-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260923.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260923.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1598</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260916.xlsx</title>
+    <updated>2026-09-16T14:30:48-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260916.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260916.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1597</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260909.xlsx</title>
+    <updated>2026-09-16T09:00:36-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260909.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260909.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1596</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260902.xlsx</title>
+    <updated>2026-09-02T14:30:41-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260902.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260902.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1595</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260826.xlsx</title>
+    <updated>2026-08-26T14:30:51-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260826.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260826.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1594</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260819.xlsx</title>
+    <updated>2026-08-19T14:30:53-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260819.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260819.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1593</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260812.xlsx</title>
+    <updated>2026-08-17T09:00:30-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260812.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260812.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1592</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260805.xlsx</title>
+    <updated>2026-08-05T14:30:42-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260805.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260805.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1591</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260729.xlsx</title>
+    <updated>2026-07-29T14:30:36-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260729.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260729.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1590</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260722.xlsx</title>
+    <updated>2026-07-22T14:30:41-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260722.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260722.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1589</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260715.xlsx</title>
+    <updated>2026-07-17T09:00:31-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260715.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260715.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1588</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260708.xlsx</title>
+    <updated>2026-07-08T14:30:43-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260708.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260708.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1587</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260701.xlsx</title>
+    <updated>2026-07-01T14:30:44-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260701.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260701.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1586</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260624.xlsx</title>
+    <updated>2026-06-24T14:30:43-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260624.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260624.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1585</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260617.xlsx</title>
+    <updated>2026-06-17T14:30:41-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260617.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260617.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1584</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260610.xlsx</title>
+    <updated>2026-06-17T09:00:31-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260610.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260610.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1583</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260603.xlsx</title>
+    <updated>2026-06-03T14:30:47-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260603.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260603.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1582</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260527.xlsx</title>
+    <updated>2026-05-27T14:30:50-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260527.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260527.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1581</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260520.xlsx</title>
+    <updated>2026-05-20T14:30:56-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260520.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260520.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1580</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260513.xlsx</title>
+    <updated>2026-05-18T09:00:38-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260513.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260513.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1579</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260506.xlsx</title>
+    <updated>2026-05-06T14:30:45-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260506.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260506.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1578</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260429.xlsx</title>
+    <updated>2026-04-29T14:30:53-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260429.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260429.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1577</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260423.xlsx</title>
+    <updated>2026-04-23T14:30:45-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260423.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260423.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1576</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260415.xlsx</title>
+    <updated>2026-04-16T09:00:34-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260415.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260415.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1575</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260408.xlsx</title>
+    <updated>2026-04-08T14:30:39-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260408.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260408.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1574</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260401.xlsx</title>
+    <updated>2026-04-01T14:30:39-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260401.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260401.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1573</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260325.xlsx</title>
+    <updated>2026-03-25T14:30:42-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260325.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260325.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1572</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260318.xlsx</title>
+    <updated>2026-03-18T14:30:49-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260318.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260318.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1571</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260311.xlsx</title>
+    <updated>2026-03-16T09:00:30-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260311.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260311.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1570</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260304.xlsx</title>
+    <updated>2026-03-04T14:30:45-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260304.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260304.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1569</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260225.xlsx</title>
+    <updated>2026-02-25T14:30:41-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260225.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260225.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1567</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260219.xlsx</title>
+    <updated>2026-02-19T14:30:43-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260219.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260219.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1566</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260211.xlsx</title>
+    <updated>2026-02-19T09:00:30-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260211.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260211.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1565</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260204.xlsx</title>
+    <updated>2026-02-04T14:30:41-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260204.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260204.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1564</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260128.xlsx</title>
+    <updated>2026-01-28T14:30:51-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260128.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260128.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1563</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260121.xlsx</title>
+    <updated>2026-01-21T14:30:46-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260121.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260121.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1562</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260114.xlsx</title>
+    <updated>2026-01-16T09:00:28-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260114.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260114.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1561</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260107.xlsx</title>
+    <updated>2026-01-07T14:30:43-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260107.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260107.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1560</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20260102.xlsx</title>
+    <updated>2026-01-02T14:30:38-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260102.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20260102.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1559</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20251226.xlsx</title>
+    <updated>2025-12-26T14:30:39-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20251226.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20251226.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1558</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20251217.xlsx</title>
+    <updated>2025-12-17T14:30:39-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20251217.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20251217.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1557</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20251210.xlsx</title>
+    <updated>2025-12-15T09:00:29-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20251210.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20251210.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1556</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20251203.xlsx</title>
+    <updated>2025-12-03T14:30:43-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20251203.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20251203.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1555</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20251126.xlsx</title>
+    <updated>2025-11-26T14:30:39-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20251126.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20251126.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1554</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20251119.xlsx</title>
+    <updated>2025-11-19T14:30:36-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20251119.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20251119.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1548</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20251112.xlsx</title>
+    <updated>2025-11-17T09:00:26-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20251112.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20251112.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1536</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20251105.xlsx</title>
+    <updated>2025-11-05T14:30:38-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20251105.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20251105.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1535</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20251029.xlsx</title>
+    <updated>2025-10-29T14:30:34-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20251029.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20251029.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1534</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20251022.xlsx</title>
+    <updated>2025-10-22T14:30:45-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20251022.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20251022.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1533</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20251015.xlsx</title>
+    <updated>2025-10-16T09:00:27-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20251015.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20251015.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1532</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20251008.xlsx</title>
+    <updated>2025-10-08T14:30:37-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20251008.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20251008.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1531</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20251001.xlsx</title>
+    <updated>2025-10-01T14:30:41-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20251001.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20251001.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1530</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20250924.xlsx</title>
+    <updated>2025-09-24T14:30:38-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250924.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250924.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1529</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20250917.xlsx</title>
+    <updated>2025-09-17T14:30:34-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250917.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250917.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1528</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20250910.xlsx</title>
+    <updated>2025-09-15T09:00:30-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250910.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250910.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1525</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20250903.xlsx</title>
+    <updated>2025-09-03T14:30:37-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250903.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250903.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1524</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20250827.xlsx</title>
+    <updated>2025-08-27T14:30:38-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250827.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250827.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1523</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20250820.xlsx</title>
+    <updated>2025-08-20T14:30:40-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250820.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250820.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1522</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20250813.xlsx</title>
+    <updated>2025-08-18T09:00:33-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250813.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250813.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1521</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20250806.xlsx</title>
+    <updated>2025-08-06T14:30:39-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250806.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250806.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1520</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20250730.xlsx</title>
+    <updated>2025-07-30T14:30:34-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250730.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250730.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1519</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20250723.xlsx</title>
+    <updated>2025-07-23T14:30:38-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250723.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250723.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1518</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20250716.xlsx</title>
+    <updated>2025-07-16T14:30:40-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250716.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250716.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1517</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20250709.xlsx</title>
+    <updated>2025-07-14T09:00:32-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250709.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250709.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1516</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20250702.xlsx</title>
+    <updated>2025-07-02T14:30:43-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250702.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250702.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1515</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20250625.xlsx</title>
+    <updated>2025-06-25T14:30:42-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250625.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250625.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1514</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20250618.xlsx</title>
+    <updated>2025-06-18T14:30:37-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250618.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250618.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1513</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20250611.xlsx</title>
+    <updated>2025-06-16T09:00:29-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250611.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250611.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1512</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20250604.xlsx</title>
+    <updated>2025-06-04T14:30:37-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250604.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250604.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1511</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20250528.xlsx</title>
+    <updated>2025-05-28T14:30:42-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250528.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250528.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1510</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20250521.xlsx</title>
+    <updated>2025-05-21T14:30:47-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250521.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250521.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1509</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20250514.xlsx</title>
+    <updated>2025-05-19T09:00:31-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250514.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250514.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1508</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20250507.xlsx</title>
+    <updated>2025-05-07T14:30:35-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250507.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250507.xlsx" />
+  </entry>
+  <entry>
+    <id>sitefeeds_1507</id>
+    <title type="text">BC - Indicadores Selecionados - IES-20250430.xlsx</title>
+    <updated>2025-04-30T14:30:34-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250430.xlsx" />
+    <content type="html" src="https://www.bcb.gov.br//content/indeco/indicadoresselecionados/IES-20250430.xlsx" />
+  </entry>
+</feed>

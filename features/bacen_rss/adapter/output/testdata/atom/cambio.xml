@@ -1,0 +1,38 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title type="text">RSS - Feeds do BC</title>
+  <subtitle type="text"></subtitle>
+  <id>sitefeeds</id>
+  <updated>2026-12-04T10:58:41-03:00</updated>
+  <category term="RSS - Feeds do BC" />
+  <category term="Itens Fora do Menu" />
+  <link rel="alternate" href="https://www.bcb.gov.br/" />
+  <entry>
+    <id>sitefeeds_INDICADOR_CAMBIO_DOLAR_PTAX</id>
+    <title type="text">BC - Taxas de Câmbio - Dólar (PTAX)</title>
+    <updated>2026-12-03T13:07:19-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//api/servico/sitebcb/indicadorCambio" />
+    <content type="html">&lt;div id=rate&gt;&lt;div id=label&gt;Compra&lt;/div&gt;&lt;div id=value&gt;5,6059&lt;/div&gt;&lt;/div&gt;&lt;div id=rate&gt;&lt;div id=label&gt;Venda&lt;/div&gt;&lt;div id=value&gt;5,6065&lt;/div&gt;&lt;/div&gt;&lt;div id=data&gt;em 03/12/2026 16:07:19&lt;/div&gt;</content>
+  </entry>
+  <entry>
+    <id>sitefeeds_INDICADOR_CAMBIO_DOLAR</id>
+    <title type="text">BC - Taxas de Câmbio - Dólar</title>
+    <updated>2026-12-04T10:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//api/servico/sitebcb/indicadorCambio" />
+    <content type="html">&lt;div id=rate&gt;&lt;div id=label&gt;Compra&lt;/div&gt;&lt;div id=value&gt;5,7001&lt;/div&gt;&lt;/div&gt;&lt;div id=rate&gt;&lt;div id=label&gt;Venda&lt;/div&gt;&lt;div id=value&gt;5,7007&lt;/div&gt;&lt;/div&gt;&lt;div id=data&gt;em 04/12/2026 13:00:00&lt;/div&gt;</content>
+  </entry>
+  <entry>
+    <id>sitefeeds_INDICADOR_CAMBIO_EURO_PTAX</id>
+    <title type="text">BC - Taxas de Câmbio - Euro (PTAX)</title>
+    <updated>2026-12-03T13:07:19-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//api/servico/sitebcb/indicadorCambio" />
+    <content type="html">&lt;div id=rate&gt;&lt;div id=label&gt;Compra&lt;/div&gt;&lt;div id=value&gt;6,0678&lt;/div&gt;&lt;/div&gt;&lt;div id=rate&gt;&lt;div id=label&gt;Venda&lt;/div&gt;&lt;div id=value&gt;6,0696&lt;/div&gt;&lt;/div&gt;&lt;div id=data&gt;em 03/12/2026 16:07:19&lt;/div&gt;</content>
+  </entry>
+  <entry>
+    <id>sitefeeds_INDICADOR_CAMBIO_EURO</id>
+    <title type="text">BC - Taxas de Câmbio - Euro</title>
+    <updated>2026-12-04T10:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//api/servico/sitebcb/indicadorCambio" />
+    <content type="html">&lt;div id=rate&gt;&lt;div id=label&gt;Compra&lt;/div&gt;&lt;div id=value&gt;6,1572&lt;/div&gt;&lt;/div&gt;&lt;div id=rate&gt;&lt;div id=label&gt;Venda&lt;/div&gt;&lt;div id=value&gt;6,159&lt;/div&gt;&lt;/div&gt;&lt;div id=data&gt;em 04/12/2026 13:00:00&lt;/div&gt;</content>
+  </entry>
+</feed>

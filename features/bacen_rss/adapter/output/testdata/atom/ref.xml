@@ -1,0 +1,80 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title type="text">RSS - Feeds do BC</title>
+  <subtitle type="text"></subtitle>
+  <id>sitefeeds</id>
+  <updated>2026-12-04T10:59:19-03:00</updated>
+  <category term="RSS - Feeds do BC" />
+  <category term="Itens Fora do Menu" />
+  <link rel="alternate" href="https://www.bcb.gov.br/" />
+  <entry>
+    <id>sitefeeds_1434</id>
+    <title type="text">BC - REF: outubro/2026</title>
+    <updated>2026-10-30T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/ref/202610" />
+    <content type="html">O Relatório de Estabilidade Financeira (REF) é uma publicação semestral do Banco Central do Brasil (BC) que apresenta o panorama da evolução recente e as perspectivas para a estabilidade financeira no Brasil, com foco nos principais riscos e na resiliência do Sistema Financeiro Nacional (SFN), bem como comunica a visão do Comitê de Estabilidade Financeira (Comef) sobre a política e as medidas para preservação da estabilidade financeira.</content>
+  </entry>
+  <entry>
+    <id>sitefeeds_1429</id>
+    <title type="text">BC - REF: maio/2026</title>
+    <updated>2026-05-31T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/ref/202605" />
+    <content type="html">O Relatório de Estabilidade Financeira (REF) é uma publicação semestral do Banco Central do Brasil (BC) que apresenta o panorama da evolução recente e as perspectivas para a estabilidade financeira no Brasil, com foco nos principais riscos e na resiliência do Sistema Financeiro Nacional (SFN), bem como comunica a visão do Comitê de Estabilidade Financeira (Comef) sobre a política e as medidas para preservação da estabilidade financeira.</content>
+  </entry>
+  <entry>
+    <id>sitefeeds_1422</id>
+    <title type="text">BC - REF: novembro/2025</title>
+    <updated>2025-11-30T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/ref/202510" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_1417</id>
+    <title type="text">BC - REF: abril/2025</title>
+    <updated>2025-04-30T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/ref/202504" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_1414</id>
+    <title type="text">BC - REF: novembro/2024</title>
+    <updated>2024-11-30T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/ref/202410" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_1409</id>
+    <title type="text">BC - REF: abril/2024</title>
+    <updated>2024-04-30T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/ref/202404" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_1398</id>
+    <title type="text">BC - REF: novembro/2023</title>
+    <updated>2023-11-09T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/ref/202310" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_1393</id>
+    <title type="text">BC - REF: maio/2023</title>
+    <updated>2023-05-10T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/ref/202304" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_1384</id>
+    <title type="text">BC - REF: novembro/2022</title>
+    <updated>2022-11-03T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/ref/202210" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_1381</id>
+    <title type="text">BC - REF: abril/2022</title>
+    <updated>2022-04-30T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/ref/202204" />
+    <content type="html"></content>
+  </entry>
+</feed>

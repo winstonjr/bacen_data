@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title type="text">RSS - Feeds do BC</title>
+  <subtitle type="text"></subtitle>
+  <id>sitefeeds</id>
+  <updated>2026-12-04T10:59:43-03:00</updated>
+  <category term="RSS - Feeds do BC" />
+  <category term="Itens Fora do Menu" />
+  <link rel="alternate" href="https://www.bcb.gov.br/" />
+  <entry>
+    <id>sitefeeds_5</id>
+    <title type="text">BC - RP - Relatório de Poupança Diária</title>
+    <updated>2026-11-27T13:54:12-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//content/estatisticas/relatoriopoupanca/Poupan%C3%A7a%20Di%C3%A1ria.xls" />
+    <content type="html">O Relatório de poupança apresenta dados diários dos depósitos na caderneta de poupança além de dados diversos sobre o Sistema Brasileiro de Poupança e Empréstimo (SBPE), a poupança rural, captação líquida, entre outros.</content>
+  </entry>
+</feed>

@@ -1,0 +1,80 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title type="text">RSS - Feeds do BC</title>
+  <subtitle type="text"></subtitle>
+  <id>sitefeeds</id>
+  <updated>2026-12-04T10:59:29-03:00</updated>
+  <category term="RSS - Feeds do BC" />
+  <category term="Itens Fora do Menu" />
+  <link rel="alternate" href="https://www.bcb.gov.br/" />
+  <entry>
+    <id>sitefeeds_13</id>
+    <title type="text">BC - Relatório Anual de Atividades de Auditoria Interna - Raint de dezembro 2025</title>
+    <updated>2025-12-31T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/raint/raint2025" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_12</id>
+    <title type="text">BC - Relatório Anual de Atividades de Auditoria Interna - Raint de dezembro 2024</title>
+    <updated>2024-12-31T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/raint/raint2024" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_11</id>
+    <title type="text">BC - Relatório Anual de Atividades de Auditoria Interna - Raint de dezembro 2023</title>
+    <updated>2023-12-31T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/raint/raint2023" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_10</id>
+    <title type="text">BC - Relatório Anual de Atividades de Auditoria Interna - Raint de dezembro 2022</title>
+    <updated>2022-12-31T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/raint/Raint_2022" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_9</id>
+    <title type="text">BC - Relatório Anual de Atividades de Auditoria Interna - Raint de dezembro 2021</title>
+    <updated>2021-12-31T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/raint/Raint_2021" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_8</id>
+    <title type="text">BC - Relatório Anual de Atividades de Auditoria Interna - Raint de dezembro 2020</title>
+    <updated>2020-12-31T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/raint/Raint-2020" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_6</id>
+    <title type="text">BC - Relatório Anual de Atividades de Auditoria Interna - Raint de dezembro 2019</title>
+    <updated>2019-12-31T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/raint/Raint-2019" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_5</id>
+    <title type="text">BC - Relatório Anual de Atividades de Auditoria Interna - Raint de dezembro 2018</title>
+    <updated>2018-12-31T00:00:00-02:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/raint/raint2018" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_2</id>
+    <title type="text">BC - Relatório Anual de Atividades de Auditoria Interna - Raint de dezembro 2017</title>
+    <updated>2017-12-31T00:00:00-02:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/raint/31122017" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_3</id>
+    <title type="text">BC - Relatório Anual de Atividades de Auditoria Interna - Raint de dezembro 2016</title>
+    <updated>2016-12-31T00:00:00-02:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/raint/31122016" />
+    <content type="html"></content>
+  </entry>
+</feed>

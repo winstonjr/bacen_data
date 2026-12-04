@@ -1,0 +1,80 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title type="text">RSS - Feeds do BC</title>
+  <subtitle type="text"></subtitle>
+  <id>sitefeeds</id>
+  <updated>2026-12-04T10:59:12-03:00</updated>
+  <category term="RSS - Feeds do BC" />
+  <category term="Itens Fora do Menu" />
+  <link rel="alternate" href="https://www.bcb.gov.br/" />
+  <entry>
+    <id>sitefeeds_154</id>
+    <title type="text">BC - Boletim Derop - Crédito Rural e Proagro - de junho 2025</title>
+    <updated>2025-06-01T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/boletimderop/01062025" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_153</id>
+    <title type="text">BC - Boletim Derop - Crédito Rural e Proagro - de maio 2025</title>
+    <updated>2025-05-01T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/boletimderop/01052025" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_152</id>
+    <title type="text">BC - Boletim Derop - Crédito Rural e Proagro - de abril 2025</title>
+    <updated>2025-04-01T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/boletimderop/01042025" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_151</id>
+    <title type="text">BC - Boletim Derop - Crédito Rural e Proagro - de março 2025</title>
+    <updated>2025-03-01T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/boletimderop/01032025" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_150</id>
+    <title type="text">BC - Boletim Derop - Crédito Rural e Proagro - de fevereiro 2025</title>
+    <updated>2025-02-01T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/boletimderop/01022025" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_149</id>
+    <title type="text">BC - Boletim Derop - Crédito Rural e Proagro - de janeiro 2025</title>
+    <updated>2025-01-01T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/boletimderop/01012025" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_148</id>
+    <title type="text">BC - Boletim Derop - Crédito Rural e Proagro - de dezembro 2024</title>
+    <updated>2024-12-01T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/boletimderop/01122024" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_147</id>
+    <title type="text">BC - Boletim Derop - Crédito Rural e Proagro - de novembro 2024</title>
+    <updated>2024-11-01T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/boletimderop/01112024" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_146</id>
+    <title type="text">BC - Boletim Derop - Crédito Rural e Proagro - de outubro 2024</title>
+    <updated>2024-10-01T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/boletimderop/01102024" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_145</id>
+    <title type="text">BC - Boletim Derop - Crédito Rural e Proagro - de setembro 2024</title>
+    <updated>2024-09-01T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/boletimderop/01092024" />
+    <content type="html"></content>
+  </entry>
+</feed>

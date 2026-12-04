@@ -3,7 +3,7 @@
 > Plan: `docs/plans/bacen_rss_sync.md` · Spec: `docs/specs/bacen_rss_sync.md`
 
 ## A. Foundations
-- [ ] A1 Repo & scaffold (git `uat`, branch, go mod, makefile, air, main.go)
+- [x] A1 Repo & scaffold (git `uat`, branch, go mod, makefile, air, main.go)
 - [ ] A2 Fixture capture script + testdata
 - [ ] A3 SQLite helper (WAL, writer/reader pools, migrations)
 

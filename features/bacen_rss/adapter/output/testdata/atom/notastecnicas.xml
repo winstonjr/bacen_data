@@ -1,0 +1,162 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title type="text">RSS - Feeds do BC</title>
+  <subtitle type="text"></subtitle>
+  <id>sitefeeds</id>
+  <updated>2026-12-04T10:58:55-03:00</updated>
+  <category term="RSS - Feeds do BC" />
+  <category term="Itens Fora do Menu" />
+  <link rel="alternate" href="https://www.bcb.gov.br/" />
+  <entry>
+    <id>sitefeeds_68</id>
+    <title type="text">BC - Nota Técnica de setembro 2026</title>
+    <updated>2026-09-01T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/notastecnicas/NT_60_202609" />
+    <content type="html">O Banco Central do Brasil (BC) passa a divulgar mensalmente indicadores de reajustes salariais
+construídos com base nas convenções coletivas de trabalho (CCT) registradas no Ministério do
+Trabalho e Emprego (MTE). Esses indicadores abrangem os reajustes nominais, os reajustes
+reais, obtidos a partir da deflação pelo Índice Nacional de Preços ao Consumidor (INPC), e a
+distribuição dos reajustes em relação à inflação. Esta nota técnica descreve a metodologia
+empregada na obtenção, no tratamento e na consolidação dos dados utilizados na construção
+dos indicadores. O processo combina a extração automatizada das informações das CCT, a
+classificação setorial automática, a marcação de observações relativas à estrutura dos reajustes
+e o cálculo dos indicadores finais. Essas etapas contribuem para tornar o tratamento dos dados
+mais ágil e padronizado.</content>
+  </entry>
+  <entry>
+    <id>sitefeeds_67</id>
+    <title type="text">BC - Nota Técnica de junho 2026</title>
+    <updated>2026-06-01T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/notastecnicas/NT_59_202606" />
+    <content type="html">A variação de taxas entre períodos é frequentemente decomposta em efeitos taxa e
+composição nos estudos econômicos. Com base no manual Standardization and Decomposition
+of Rates publicado pelo U.S. Bureau of the Census (Das Gupta, 1993), esta nota recapitula o rigor
+metodológico nos procedimentos de decomposição via padronização. O trabalho explicita a
+relação entre padronização e decomposição, apresenta formulações matemáticas que tratam
+implicitamente o efeito interação, organiza os casos de decomposição e apresenta códigos em
+linguagem R. A análise é estendida para além do caso clássico com um único efeito composição
+na comparação entre dois períodos, explorando casos com múltiplos efeitos de composição e
+com múltiplos períodos (ou populações). Por fim, ilustra-se a aplicação da abordagem a partir
+da análise do mercado de trabalho entre 2024 e 2025.</content>
+  </entry>
+  <entry>
+    <id>sitefeeds_66</id>
+    <title type="text">BC - Nota Técnica de abril 2026</title>
+    <updated>2026-04-01T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/notastecnicas/NT_58_202604" />
+    <content type="html">Este trabalho apresenta um mapeamento dos riscos climáticos físicos no Brasil, combinando
+exposições de crédito geocodificadas com mapas de risco de inundação. Geocodificamos mais
+de seis milhões de empresas a partir do Sistema de Informações de Créditos (SCR) e cruzamos
+suas localizações com projeções de profundidade de enchente associadas a um período de
+retorno de 25 anos. O risco de inundação é traduzido em impacto econômico por meio de
+funções de dano por profundidade para edificações comerciais, instalações industriais e
+propriedades agrícolas, permitindo a construção de um índice de dano esperado (Expected
+Damage Ratio – EDR) para cada tomador. Os resultados mostram que, embora as médias
+sistêmicas sejam baixas — o EDR médio ponderado pelo crédito é de cerca de 1% —, persiste
+uma cauda não desprezível: 3% do crédito está em locais com EDR ≥10%, 1,8% com EDR ≥25%
+e 0,3% com EDR ≥50%. Apesar de os indicadores nacionais serem modestos, o fato de as
+exposições estarem regionalmente concentradas eleva o potencial de perdas correlacionadas.
+A relevância do estudo é dupla: além de fornecer indicadores de supervisão imediatos e mapas
+de risco, propõe também uma metodologia replicável que pode ser utilizada por instituições
+financeiras e reguladores para estruturar sistemas de monitoramento de risco climático e
+subsidiar exercícios de teste de estresse.</content>
+  </entry>
+  <entry>
+    <id>sitefeeds_63</id>
+    <title type="text">BC - Nota Técnica de dezembro 2025</title>
+    <updated>2025-12-01T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/notastecnicas/NT_57_202512" />
+    <content type="html">O Banco Central do Brasil (BC) calcula diversas séries analíticas derivadas do Índice Nacional de
+Preços ao Consumidor Amplo (IPCA). Esta nota técnica tem como objetivo principal consolidar,
+em um único documento, a metodologia de cálculo dessas séries. A metodologia consolidada
+incorpora ajustes pontuais nos procedimentos de cálculo, visando corrigir eventuais
+inconsistências e promover maior uniformidade metodológica. Esses ajustes preservam as
+principais mensagens econômicas subjacentes a cada série, com resultados praticamente
+inalterados no período pós-2012. Além disso, a consolidação da metodologia permitiu
+disponibilizar séries históricas mais longas, com início tipicamente em janeiro de 1991.</content>
+  </entry>
+  <entry>
+    <id>sitefeeds_61</id>
+    <title type="text">BC - Nota Técnica de outubro 2025</title>
+    <updated>2025-10-17T15:30:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/notastecnicas/NT_56_202510" />
+    <content type="html">O comportamento das prestações em contratos imobiliários corrigidos pela inflação gera
+insegurança nos mutuários devido ao crescimento nominal das prestações, enquanto
+a renda não aumenta necessariamente na mesma magnitude e periodicidade. Embora a
+renda tenda a acompanhar a inflação, o descompasso temporal nesse processo pode
+comprometer a renda disponível para o pagamento das prestações, levando o mutuário à
+inadimplência.
+Este artigo apresenta uma proposta para adaptar as funções dos sistemas de amortização
+(Price e SAC), incluindo um componente que aumenta a amortização e diminui a sensibilidade
+das prestações à inflação. Isso faz com que as prestações nominais, em contratos corrigidos
+pela inflação, apresentem o comportamento esperado conforme o sistema de amortização
+utilizado, mesmo em ambientes com alta inflação.
+A comparação entre o método atual de correção pela inflação e o método proposto indica
+que o comportamento das prestações no método proposto é mais aderente ao esperado
+em cada sistema de amortização, sem colocar em risco a sustentabilidade do contrato e sem
+alterar significativamente o comprometimento de renda contratado pelo mutuário.
+</content>
+  </entry>
+  <entry>
+    <id>sitefeeds_59</id>
+    <title type="text">BC - Nota Técnica de dezembro 2021</title>
+    <updated>2021-12-14T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/notastecnicas/NT_55_202112" />
+    <content type="html">Esta nota técnica apresenta a definição e a metodologia de cálculo da estimativa mensal da Renda Nacional Disponível Bruta das Famílias (RNDBF) realizada pelo Banco Central do Brasil (BCB). Essa nova medida de renda das famílias aprimora e substitui a medida da Massa Salarial Ampliada Disponível (MSAD) calculada pelo BCB, aproximando-a do conceito utilizado no Sistema de Contas Nacionais (SCN). A estimação de uma medida mensal da renda disponível das famílias em frequência e tempestividade maiores que as dos dados oficiais é importante para o acompanhamento da conjuntura econômica, particularmente do potencial de consumo
+e de poupança das famílias e de medidas relativas derivadas, como os graus de endividamento e de comprometimento da renda com o pagamento de dívidas. A metodologia proposta
+utiliza séries auxiliares como guias para a mensalização e impõe que essa estimativa coincida com os dados anuais divulgados no SCN quando estes já estão disponíveis, o que significa um aprimoramento em relação à metodologia da MSAD. A presente nota descreve o conceito da RNDBF e o método adotado na estimação mensal e apresenta as séries históricas resultantes. As séries da RNDBF serão publicadas no Sistema Gerenciador de Séries Temporais (SGS) do Banco Central do Brasil.</content>
+  </entry>
+  <entry>
+    <id>sitefeeds_58</id>
+    <title type="text">BC - Nota Técnica de agosto 2021</title>
+    <updated>2021-08-25T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/notastecnicas/NT_54_202108" />
+    <content type="html">Eventos de fusão e aquisição (F&amp;A) possuem o potencial de gerar ganhos de eficiência, mas podem também diminuir a competição, especialmente ao nível local. Essa Nota Técnica foca nos aspectos competitivos de eventos de F&amp;A, avaliando os efeitos de variações na concorrência bancária sobre os mercados regionais de crédito para pessoa física no Brasil. 
+
+Os resultados agregados mostram um aumento relativo das taxas de juros e uma redução relativa do volume do crédito, do número de operações, e de clientes nos mercados de crédito para pessoa física nas regiões afetadas por eventos de F&amp;A, em horizontes de 12 a 36 meses após os eventos.  
+
+No entanto, tais resultados são diferentes dependendo da modalidade. Ao contrário das outras modalidades, observa-se no cheque especial aumento relativo no volume do crédito, da taxa de juros e do número de operações e de clientes. Assim, é possível que parte do aumento relativo das taxas de juros no agregado seja uma consequência da migração de modalidades mais baratas para modalidades mais caras.
+</content>
+  </entry>
+  <entry>
+    <id>sitefeeds_57</id>
+    <title type="text">BC - Nota Técnica de agosto 2021</title>
+    <updated>2021-08-06T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/notastecnicas/NT_53_202107" />
+    <content type="html">Este trabalho apresenta a governança de processos adotada pelo Banco Central do Brasil (BCB)
+para conduzir a Pesquisa de Estabilidade Financeira (PEF). A PEF fornece visão prospectiva
+dos riscos à estabilidade financeira na visão das entidades reguladas e, assim, complementa
+as análises de supervisão do BCB sobre a resiliência do Sistema Financeiro Nacional (SFN).
+O Trabalho apresenta uma análise da composição dos respondentes da PEF, incluindo-se
+características dos bancos respondentes em termos de atividade e controle bancários, o perfil
+dos cargos dos respondentes e a representatividade da amostra em termos da participação
+nos ativos do SFN. Traz também referências de pesquisas correlatas que são conduzidas por
+outros bancos centrais e que inspiraram a concepção da PEF. Alguns resultados agregados das
+PEFs de 2013 a 2020 são apresentados: análise textual automatizada dos riscos descritos em
+texto-livre pelos respondentes e a trajetória de frequência de grupos de riscos mais citados.</content>
+  </entry>
+  <entry>
+    <id>sitefeeds_54</id>
+    <title type="text">BC - Nota Técnica de julho 2021</title>
+    <updated>2021-07-27T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/notastecnicas/NT_52_202107" />
+    <content type="html">Esta nota técnica apresenta a atualização da metodologia para estimação do Produto Interno
+Bruto (PIB) em frequência mensal, realizada pelo Banco Central do Brasil. Várias grandezas
+importantes para o acompanhamento da conjuntura econômica, disponíveis em periodicidade
+mensal, são divulgadas como proporção do PIB nominal em reais ou em dólares, fazendo
+necessário estimar séries mensais do PIB coerentes com os dados oficiais, de frequência
+mais baixa. Para transformação da frequência dos dados do PIB, buscou-se um método
+com embasamento econômico e estatístico, utilizando séries auxiliares como guia para a
+distribuição mensal. O presente artigo descreve a revisão do método adotado e apresenta as
+séries históricas resultantes. Séries do PIB nominal em reais e em dólares, em periodicidade
+mensal, são disponibilizadas no Sistema Gerenciador de Séries Temporais (SGS) do Banco
+Central do Brasil.</content>
+  </entry>
+  <entry>
+    <id>sitefeeds_53</id>
+    <title type="text">BC - Nota Técnica de agosto 2019</title>
+    <updated>2019-08-29T12:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/notastecnicas/nota_tecnica_51_082019" />
+    <content type="html">Esta Nota Metodológica, elaborada pela Divisão Monetária e Bancária (Dimob) do Departamento de Estatísticas (Dstat), descreve o processo de dessazonalização das séries monetárias e de crédito divulgadas pelo BCB.</content>
+  </entry>
+</feed>
