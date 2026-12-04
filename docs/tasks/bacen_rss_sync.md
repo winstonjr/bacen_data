@@ -8,12 +8,12 @@
 - [x] A3 SQLite helper (WAL, writer/reader pools, migrations)
 
 ## B. Domain
-- [ ] B1 Feed, kinds, strategies, table-name validation, seed list (S05)
-- [ ] B2 ItemKey rules (S19, S20, S21)
-- [ ] B3 Normalisation & content hash (S16)
-- [ ] B4 Version decision (S16, S17, S18, S21)
-- [ ] B5 Backfill cursors, stop rules, gap rule (S07, S08, S09, S22, S23)
-- [ ] B6 Settings defaults & RunSummary (S06, S15)
+- [x] B1 Feed, kinds, strategies, table-name validation, seed list (S05)
+- [x] B2 ItemKey rules (S19, S20, S21)
+- [x] B3 Normalisation & content hash (S16)
+- [x] B4 Version decision (S16, S17, S18, S21)
+- [x] B5 Backfill cursors, stop rules, gap rule (S07, S08, S09, S22, S23)
+- [x] B6 Settings defaults & RunSummary (S06, S15)
 
 ## C. Store
 - [ ] C1 Control-table migrations (S01)
