@@ -1,5 +1,7 @@
 package domain
 
+import "time"
+
 // BackfillStatus is the lifecycle of a feed's one-time history load.
 type BackfillStatus string
 
@@ -48,4 +50,16 @@ func (w *WindowWalk) Observe(rows int) (done bool) {
 		return w.EmptyStreak >= MaxEmptyAfterData
 	}
 	return w.EmptyStreak >= MaxEmptyBeforeData
+}
+
+// FeedState is the per-feed bookkeeping row (`feed_state`).
+type FeedState struct {
+	Slug          string
+	Status        BackfillStatus
+	Cursor        string // strategy-specific JSON; "" = start from the newest
+	StartedAt     time.Time
+	FinishedAt    time.Time
+	LastPolledAt  time.Time
+	LastSuccessAt time.Time
+	LastError     string
 }

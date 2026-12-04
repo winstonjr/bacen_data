@@ -16,11 +16,11 @@
 - [x] B6 Settings defaults & RunSummary (S06, S15)
 
 ## C. Store
-- [ ] C1 Control-table migrations (S01)
-- [ ] C2 Registry seed-if-empty & settings repo (S01, S02)
-- [ ] C3 Per-feed DDL with validation (S01, S03, S05)
-- [ ] C4 Item repo with transactional versioning (S15, S16, S17, S21)
-- [ ] C5 State & run log (S10, S11, S28)
+- [x] C1 Control-table migrations (S01)
+- [x] C2 Registry seed-if-empty & settings repo (S01, S02)
+- [x] C3 Per-feed DDL with validation (S01, S03, S05)
+- [x] C4 Item repo with transactional versioning (S15, S16, S17, S21)
+- [x] C5 State & run log (S10, S11, S28)
 
 ## D. Outbound adapters
 - [ ] D1 HTTP client: per-host rate limit, retry, UA (S26, S27, S29)
