@@ -4,8 +4,8 @@
 
 ## A. Foundations
 - [x] A1 Repo & scaffold (git `uat`, branch, go mod, makefile, air, main.go)
-- [ ] A2 Fixture capture script + testdata
-- [ ] A3 SQLite helper (WAL, writer/reader pools, migrations)
+- [x] A2 Fixture capture script + testdata
+- [x] A3 SQLite helper (WAL, writer/reader pools, migrations)
 
 ## B. Domain
 - [ ] B1 Feed, kinds, strategies, table-name validation, seed list (S05)
