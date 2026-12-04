@@ -1,0 +1,31 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title type="text">RSS - Feeds do BC</title>
+  <subtitle type="text"></subtitle>
+  <id>sitefeeds</id>
+  <updated>2026-12-04T10:58:46-03:00</updated>
+  <category term="RSS - Feeds do BC" />
+  <category term="Itens Fora do Menu" />
+  <link rel="alternate" href="https://www.bcb.gov.br/" />
+  <entry>
+    <id>sitefeeds_SML</id>
+    <title type="text">SML BRL/ARS</title>
+    <updated>2026-12-03T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//estabilidadefinanceira/sml" />
+    <content type="html">0,0035</content>
+  </entry>
+  <entry>
+    <id>sitefeeds_SML</id>
+    <title type="text">SML BRL/UYU</title>
+    <updated>2026-12-03T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//estabilidadefinanceira/sml" />
+    <content type="html">0,1364</content>
+  </entry>
+  <entry>
+    <id>sitefeeds_SML</id>
+    <title type="text">SML BRL/PYG</title>
+    <updated>2026-12-03T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//estabilidadefinanceira/sml" />
+    <content type="html">0,00088405</content>
+  </entry>
+</feed>

@@ -1,0 +1,80 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title type="text">RSS - Feeds do BC</title>
+  <subtitle type="text"></subtitle>
+  <id>sitefeeds</id>
+  <updated>2026-12-04T10:59:33-03:00</updated>
+  <category term="RSS - Feeds do BC" />
+  <category term="Itens Fora do Menu" />
+  <link rel="alternate" href="https://www.bcb.gov.br/" />
+  <entry>
+    <id>sitefeeds_50</id>
+    <title type="text">BC - Relatório de Investimento Direto de novembro 2026</title>
+    <updated>2026-11-26T08:40:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/relatorioid/RelatorialID2025" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_46</id>
+    <title type="text">BC - Relatório de Investimento Direto de novembro 2025</title>
+    <updated>2025-11-25T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/relatorioid/RelatoriaID2024" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_42</id>
+    <title type="text">BC - Relatório de Investimento Direto de dezembro 2024</title>
+    <updated>2024-12-23T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/relatorioid/RelatoriaID2023" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_37</id>
+    <title type="text">BC - Relatório de Investimento Direto de maio 2024</title>
+    <updated>2024-05-02T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/relatorioid/RelatorioID2022" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_33</id>
+    <title type="text">BC - Relatório de Investimento Direto de março 2023</title>
+    <updated>2023-03-27T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/relatorioid/RelatorioID2021" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_29</id>
+    <title type="text">BC - Relatório de Investimento Direto de dezembro 2021</title>
+    <updated>2021-12-22T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/relatorioid/RelatorioID2020" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_25</id>
+    <title type="text">BC - Relatório de Investimento Direto de dezembro 2020</title>
+    <updated>2020-12-18T09:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/relatorioid/RelatorioID2019" />
+    <content type="html">O Relatório de Investimento Direto apresenta estatísticas e análises relacionadas ao investimento direto em 2019. Compreende os fluxos e as posições ativas e passivas de investimento direto, nas formas de Participação no Capital das empresas, principal foco desta publicação, e de Operações Intercompanhia. Inclui, ainda, os fluxos de rendas associados ao investimento direto. O investimento direto é a categoria de investimento de maior destaque no relacionamento econômico e financeiro do Brasil com o resto do mundo.</content>
+  </entry>
+  <entry>
+    <id>sitefeeds_15</id>
+    <title type="text">BC - Relatório de Investimento Direto de novembro 2019</title>
+    <updated>2019-11-25T09:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/relatorioid/RelatorioID2018" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_8</id>
+    <title type="text">BC - Relatório de Investimento Direto de novembro 2018</title>
+    <updated>2018-11-27T00:00:00-02:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/relatorioid/RelatorioID2017" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_11</id>
+    <title type="text">BC - Relatório de Investimento Direto de maio 2018</title>
+    <updated>2018-05-02T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/relatorioid/RelatorioID2016" />
+    <content type="html"></content>
+  </entry>
+</feed>

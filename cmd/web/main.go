@@ -1,0 +1,81 @@
+// Command web is the composition root: it opens the databases, wires stores,
+// services and adapters, starts background jobs and registers HTTP routes.
+package main
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+)
+
+func main() {
+	if err := run(); err != nil {
+		slog.Error("fatal", "err", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	cfg := config{
+		Addr:   envOr("ADDR", ":8080"),
+		DBPath: envOr("BACEN_RAW_DB", "./raw_bc_rss.db"),
+		Log:    slog.Default(),
+	}
+	a, err := build(ctx, cfg)
+	if err != nil {
+		return err
+	}
+	defer a.Close()
+
+	schedDone := make(chan error, 1)
+	go func() { schedDone <- a.sched.Run(ctx) }()
+
+	srv := &http.Server{Addr: cfg.Addr, Handler: a.mux, ReadHeaderTimeout: 10 * time.Second}
+	httpErr := make(chan error, 1)
+	go func() {
+		slog.Info("http server listening", "addr", cfg.Addr, "db", cfg.DBPath)
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			httpErr <- err
+		}
+		close(httpErr)
+	}()
+
+	var runErr error
+	schedFinished := false
+	select {
+	case err := <-httpErr:
+		runErr = err
+	case err := <-schedDone: // bootstrap failed, or ctx was cancelled
+		runErr, schedFinished = err, true
+	case <-ctx.Done():
+	}
+
+	slog.Info("shutting down")
+	stop() // cancels the scheduler; in-flight work resumes from cursors next start
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	if err := srv.Shutdown(shutdownCtx); err != nil && runErr == nil {
+		runErr = err
+	}
+	if !schedFinished {
+		if err := <-schedDone; err != nil && runErr == nil {
+			runErr = err
+		}
+	}
+	return runErr
+}
+
+func envOr(key, def string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return def
+}

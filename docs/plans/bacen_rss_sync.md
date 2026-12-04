@@ -16,7 +16,7 @@ Every task lists the scenarios it must make pass. The IDs follow the order of th
 | S05 | Registry row with an unsafe table name is rejected | S21 | Overwritten spreadsheet becomes a new version |
 | S06 | Poll interval comes from settings with per-feed override | S22 | Gap detected on a feed with a history source |
 | S07 | Fresh database triggers a full backfill, newest to oldest | S23 | Gap detected on a feed without a history source |
-| S08 | Backfill has no date floor | S24 | Feed declaring an invalid XML encoding is parsed |
+| S08 | Backfill has no date floor | S24 | Feed with a BOM or an unknown encoding label is parsed |
 | S09 | Date-window backfill for PTAX walks back until exhausted | S25 | Required ano parameter is preserved |
 | S10 | Interrupted backfill resumes from its cursor | S26 | Transient server error is retried |
 | S11 | Failed backfill keeps its cursor | S27 | Persistent failure on one feed does not block others |

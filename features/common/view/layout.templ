@@ -1,0 +1,74 @@
+package view
+
+// NavItem is one sidebar entry.
+type NavItem struct {
+	Href   string
+	Icon   string
+	Label  string
+	Active bool
+}
+
+// Layout is the base page ported from docs/base_template (header, sidebar,
+// content area). Interactivity comes from HTMX only.
+templ Layout(title string, nav []NavItem) {
+	<!DOCTYPE html>
+	<html lang="pt-BR">
+		<head>
+			<meta charset="UTF-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+			<link rel="stylesheet" href="/static/css/styles.css"/>
+			<link rel="stylesheet" href="/static/css/all.css"/>
+			<script src="/static/js/htmx.min.js"></script>
+			<title>{ title } | BACEN RSS</title>
+		</head>
+		<body>
+			<div class="mx-auto bg-grey-lightest">
+				<div class="min-h-screen flex flex-col">
+					<header class="bg-nav">
+						<div class="flex justify-between">
+							<div class="p-1 mx-3 inline-flex items-center">
+								<i class="fas fa-rss pr-2 text-white"></i>
+								<h1 class="text-white p-2">BACEN RSS</h1>
+							</div>
+						</div>
+					</header>
+					<div class="flex flex-1">
+						<aside id="sidebar" class="bg-side-nav w-1/2 md:w-1/6 lg:w-1/6 border-r border-side-nav hidden md:block lg:block">
+							<ul class="list-reset flex flex-col">
+								for _, n := range nav {
+									<li class={ "w-full h-full py-3 px-2 border-b border-light-border", templ.KV("bg-white", n.Active) }>
+										<a href={ templ.SafeURL(n.Href) } class="font-sans font-hairline hover:font-normal text-sm text-nav-item no-underline">
+											<i class={ "fas float-left mx-2", n.Icon }></i>
+											{ n.Label }
+											<span><i class="fas fa-angle-right float-right"></i></span>
+										</a>
+									</li>
+								}
+							</ul>
+						</aside>
+						<main class="bg-white-500 flex-1 p-3 overflow-hidden">
+							<div class="flex flex-col">
+								{ children... }
+							</div>
+						</main>
+					</div>
+					<footer class="bg-grey-darkest text-white p-2">
+						<div class="flex flex-1 mx-auto text-sm">Dados públicos do Banco Central do Brasil, armazenados sem transformação.</div>
+					</footer>
+				</div>
+			</div>
+		</body>
+	</html>
+}
+
+// Card is the bordered panel used across the template.
+templ Card(title string) {
+	<div class="flex flex-1 flex-col md:flex-row lg:flex-row mx-2">
+		<div class="mb-2 border-solid border-gray-300 rounded border shadow-sm w-full">
+			<div class="bg-gray-200 px-2 py-3 border-solid border-gray-200 border-b">{ title }</div>
+			<div class="p-3">
+				{ children... }
+			</div>
+		</div>
+	</div>
+}

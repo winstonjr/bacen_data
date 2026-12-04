@@ -1,0 +1,92 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title type="text">RSS - Feeds do BC</title>
+  <subtitle type="text"></subtitle>
+  <id>sitefeeds</id>
+  <updated>2026-12-04T10:59:31-03:00</updated>
+  <category term="RSS - Feeds do BC" />
+  <category term="Itens Fora do Menu" />
+  <link rel="alternate" href="https://www.bcb.gov.br/" />
+  <entry>
+    <id>sitefeeds_30</id>
+    <title type="text">BC - Relatório de Economia Bancária (REB) de 2023</title>
+    <updated>2023-12-31T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/relatorioeconomiabancaria/reb2023p" />
+    <content type="html">O Relatório de Economia Bancária (REB) trata de um amplo espectro de questões atinentes ao Sistema Financeiro Nacional (SFN) e às relações entre instituições e seus clientes.</content>
+  </entry>
+  <entry>
+    <id>sitefeeds_26</id>
+    <title type="text">BC - Relatório de Economia Bancária (REB) de 2022</title>
+    <updated>2022-12-31T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/relatorioeconomiabancaria/reb2022p" />
+    <content type="html">O Relatório de Economia Bancária (REB) trata de um amplo espectro de questões atinentes ao Sistema Financeiro Nacional (SFN) e às relações entre instituições e seus clientes.</content>
+  </entry>
+  <entry>
+    <id>sitefeeds_23</id>
+    <title type="text">BC - Relatório de Economia Bancária (REB) de 2021</title>
+    <updated>2021-12-31T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/relatorioeconomiabancaria/reb_2021" />
+    <content type="html">O Relatório de Economia Bancária (REB) trata de um amplo espectro de questões atinentes ao Sistema Financeiro Nacional (SFN) e às relações entre instituições e seus clientes.</content>
+  </entry>
+  <entry>
+    <id>sitefeeds_22</id>
+    <title type="text">BC - Relatório de Economia Bancária (REB) de 2020</title>
+    <updated>2020-12-31T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/relatorioeconomiabancaria/reb_2020" />
+    <content type="html">O Relatório de Economia Bancária (REB) trata de um amplo espectro de questões atinentes ao Sistema Financeiro 
+Nacional (SFN) e às relações entre instituições e seus clientes.</content>
+  </entry>
+  <entry>
+    <id>sitefeeds_21</id>
+    <title type="text">BC - Relatório de Economia Bancária (REB) de 2019</title>
+    <updated>2019-12-31T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/relatorioeconomiabancaria/REB_2019" />
+    <content type="html">O Relatório de Economia Bancária (REB) trata de um amplo espectro de questões atinentes ao Sistema Financeiro Nacional (SFN) e às relações entre instituições e seus clientes.</content>
+  </entry>
+  <entry>
+    <id>sitefeeds_20</id>
+    <title type="text">BC - Relatório de Economia Bancária (REB) de 2018</title>
+    <updated>2018-12-31T00:00:00-02:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/relatorioeconomiabancaria/31122018" />
+    <content type="html">O Relatório de Economia Bancária (REB) trata de um amplo espectro de questões atinentes ao Sistema Financeiro Nacional (SFN) e às relações entre instituições e seus clientes.</content>
+  </entry>
+  <entry>
+    <id>sitefeeds_18</id>
+    <title type="text">BC - Relatório de Economia Bancária (REB) de 2017</title>
+    <updated>2017-12-31T00:00:00-02:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/relatorioeconomiabancaria/31122017" />
+    <content type="html">Entre 1999 e 2015, o Banco Central do Brasil (BCB)
+publicou, anualmente, o Relatório de Economia Bancária
+e Crédito (REBC), que tratava principalmente de aspectos
+relacionados ao crédito bancário, como volume, taxas de
+juros e decomposição do spread bancário.
+
+O BC apresenta aqui o Relatório de Economia Bancária
+(REB), um novo relatório, com escopo mais amplo,
+cobrindo um espectro variado de questões atinentes ao
+Sistema Financeiro Nacional (SFN). Adicionalmente, o
+Relatório busca ampliar o público-alvo, trazendo também
+textos voltados ao público menos especializado.</content>
+  </entry>
+  <entry>
+    <id>sitefeeds_2</id>
+    <title type="text">BC - Relatório de Economia Bancária (REB) de 2014</title>
+    <updated>2014-12-11T09:44:00-02:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/relatorioeconomiabancaria/11122014" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_3</id>
+    <title type="text">BC - Relatório de Economia Bancária (REB) de 2013</title>
+    <updated>2013-12-18T13:43:00-02:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/relatorioeconomiabancaria/18122013" />
+    <content type="html"></content>
+  </entry>
+  <entry>
+    <id>sitefeeds_4</id>
+    <title type="text">BC - Relatório de Economia Bancária (REB) de 2012</title>
+    <updated>2012-11-22T15:00:00-02:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/relatorioeconomiabancaria/22112012" />
+    <content type="html"></content>
+  </entry>
+</feed>

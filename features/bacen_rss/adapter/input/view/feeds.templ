@@ -1,0 +1,119 @@
+package view
+
+import (
+	"fmt"
+	common "bacen/features/common/view"
+)
+
+func nav() []common.NavItem {
+	return []common.NavItem{{Href: "/feeds", Icon: "fa-rss", Label: "Feeds", Active: true}}
+}
+
+// FeedsPage is the full /feeds page.
+templ FeedsPage(rows []FeedRow, totals Totals) {
+	@common.Layout("Feeds", nav()) {
+		@common.Card("Feeds do Banco Central") {
+			@FeedsTable(rows, totals)
+		}
+		@common.Card("Última execução") {
+			<div id="run-summary" class="text-sm text-grey-darker">Clique em <i class="fas fa-eye"></i> para ver o que a última execução de um feed adicionou.</div>
+		}
+	}
+}
+
+// FeedsTable is the auto-refreshing fragment (S32).
+templ FeedsTable(rows []FeedRow, totals Totals) {
+	<div id="feeds-table" hx-get="/feeds/table" hx-trigger="every 10s" hx-swap="outerHTML">
+		<p class="text-sm mb-3">
+			{ fmt.Sprint(totals.Feeds) } feeds ({ fmt.Sprint(totals.Active) } ativos) ·
+			{ fmt.Sprint(totals.Rows) } itens ·
+			backfill: { fmt.Sprint(totals.Done) } concluídos, { fmt.Sprint(totals.Running) } em andamento,
+			{ fmt.Sprint(totals.Failed) } com falha, { fmt.Sprint(totals.Unavailable) } sem histórico
+		</p>
+		<table class="table-responsive w-full rounded">
+			<thead>
+				<tr>
+					<th class="border px-4 py-2">Feed</th>
+					<th class="border px-4 py-2">Categoria</th>
+					<th class="border px-4 py-2">Ativo</th>
+					<th class="border px-4 py-2">Itens</th>
+					<th class="border px-4 py-2">Backfill</th>
+					<th class="border px-4 py-2">Último sucesso</th>
+					<th class="border px-4 py-2">Última execução</th>
+					<th class="border px-4 py-2">Último erro</th>
+					<th class="border px-4 py-2"></th>
+				</tr>
+			</thead>
+			<tbody>
+				for _, r := range rows {
+					<tr>
+						<td class="border px-4 py-2">{ r.Name }<br/><span class="text-xs text-grey-dark">{ r.Slug }</span></td>
+						<td class="border px-4 py-2">{ r.Category }</td>
+						<td class="border px-4 py-2">
+							if r.Active {
+								<i class="fas fa-check text-green-500 mx-2"></i>
+							} else {
+								<i class="fas fa-times text-red-500 mx-2"></i>
+							}
+						</td>
+						<td class="border px-4 py-2 text-right">{ fmt.Sprint(r.Rows) }</td>
+						<td class="border px-4 py-2">
+							<span class={ "rounded px-2 py-1 text-white text-xs", BadgeClass(r.Backfill) }>{ r.Backfill }</span>
+							<br/><span class="text-xs text-grey-dark">{ r.Strategy }</span>
+						</td>
+						<td class="border px-4 py-2 text-sm">
+							if r.LastSuccess == "" {
+								—
+							} else {
+								{ r.LastSuccess }
+							}
+						</td>
+						<td class="border px-4 py-2 text-sm">{ r.LatestRun }</td>
+						<td class="border px-4 py-2 text-xs text-red-500">{ r.LastError }</td>
+						<td class="border px-4 py-2">
+							<a
+								class="bg-teal-300 cursor-pointer rounded p-1 mx-1 text-white"
+								title="Resumo da última execução"
+								hx-get={ "/feeds/" + r.Slug + "/runs/latest" }
+								hx-target="#run-summary"
+								hx-swap="innerHTML"
+							><i class="fas fa-eye"></i></a>
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+}
+
+// RunSummaryPanel is the fragment loaded into #run-summary.
+templ RunSummaryPanel(s RunSummary) {
+	<div>
+		<h3 class="mb-2">{ s.Name } <span class="text-xs text-grey-dark">({ s.Slug })</span></h3>
+		if s.Empty {
+			<p class="text-sm">Nenhuma execução concluída ainda.</p>
+		} else {
+			<p class="text-sm mb-2">{ s.Kind } · { s.Status } · { s.RunAt }</p>
+			<p class="text-sm font-bold">Novos itens ({ fmt.Sprint(len(s.New)) })</p>
+			<ul class="list-reset text-sm mb-2">
+				for _, it := range s.New {
+					<li><span class="text-grey-dark">{ it.Key }</span> — { it.Title }</li>
+				}
+			</ul>
+			<p class="text-sm font-bold">Novas versões ({ fmt.Sprint(len(s.NewVersions)) })</p>
+			<ul class="list-reset text-sm mb-2">
+				for _, it := range s.NewVersions {
+					<li><span class="text-grey-dark">{ it.Key }</span> — { it.Title }</li>
+				}
+			</ul>
+			if len(s.Warnings) > 0 {
+				<p class="text-sm font-bold text-red-500">Avisos</p>
+				<ul class="list-reset text-sm">
+					for _, w := range s.Warnings {
+						<li>{ w }</li>
+					}
+				</ul>
+			}
+		}
+	</div>
+}

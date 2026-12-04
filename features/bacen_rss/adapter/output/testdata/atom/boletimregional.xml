@@ -1,0 +1,84 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title type="text">RSS - Feeds do BC</title>
+  <subtitle type="text"></subtitle>
+  <id>sitefeeds</id>
+  <updated>2026-12-04T10:59:14-03:00</updated>
+  <category term="RSS - Feeds do BC" />
+  <category term="Itens Fora do Menu" />
+  <link rel="alternate" href="https://www.bcb.gov.br/" />
+  <entry>
+    <id>sitefeeds_944</id>
+    <title type="text">BC - Boletim Regional: dezembro/2025</title>
+    <updated>2025-12-31T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/boletimregional/202512" />
+    <content type="html">O Boletim Regional é uma publicação do Banco Central do Brasil voltada à análise da conjuntura macroeconômica doméstica em nível regional, cobrindo atividade econômica, mercado de trabalho, crédito, balança comercial e inflação. A publicação teve periodicidade trimestral de 2007, quando foi lançado, até 2023. Desde então, a periodicidade é anual.</content>
+  </entry>
+  <entry>
+    <id>sitefeeds_914</id>
+    <title type="text">BC - Boletim Regional: dezembro/2024</title>
+    <updated>2024-12-01T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/boletimregional/202412" />
+    <content type="html">O Boletim Regional é uma publicação do Banco Central do Brasil voltada à análise da conjuntura macroeconômica doméstica em nível regional, cobrindo atividade econômica, mercado de trabalho, crédito, balança comercial e inflação. A publicação teve periodicidade trimestral de 2007, quando foi lançado, até 2023. Desde então, a periodicidade é anual.</content>
+  </entry>
+  <entry>
+    <id>sitefeeds_887</id>
+    <title type="text">BC - Boletim Regional: dezembro/2023</title>
+    <updated>2023-12-31T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/boletimregional/202312" />
+    <content type="html">O Boletim Regional é uma publicação do Banco Central do Brasil voltada à análise da conjuntura macroeconômica doméstica em nível regional, cobrindo atividade econômica, mercado de trabalho, crédito, balança comercial e inflação. A publicação teve periodicidade trimestral de 2007, quando foi lançado, até 2023. Desde então, a periodicidade é anual.</content>
+  </entry>
+  <entry>
+    <id>sitefeeds_881</id>
+    <title type="text">BC - Boletim Regional: fevereiro/2023</title>
+    <updated>2023-02-28T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/boletimregional/202302" />
+    <content type="html">O Boletim Regional (BR) é uma publicação do Banco Central do Brasil (BCB) que apresenta as condições da economia por regiões e por alguns estados do país, enfatizando a evolução de indicadores que repercutem as decisões de política monetária – produção, vendas, emprego, preços, comércio exterior, entre outros. Nesse contexto, a publicação contribui para a avaliação do impacto das políticas da Autoridade Monetária sobre os diferentes entes da Federação, à luz das características econômicas locais e das gestões políticas regionais.</content>
+  </entry>
+  <entry>
+    <id>sitefeeds_868</id>
+    <title type="text">BC - Boletim Regional: novembro/2022</title>
+    <updated>2022-11-01T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/boletimregional/202211" />
+    <content type="html">O Boletim Regional (BR) é uma publicação trimestral do Banco Central do Brasil (BCB) que apresenta as condições da economia por regiões e por alguns estados do país, enfatizando a evolução de indicadores que repercutem as decisões de política monetária – produção, vendas, emprego, preços, comércio exterior, entre outros. Nesse contexto, a publicação contribui para a avaliação do impacto das políticas da Autoridade Monetária sobre os diferentes entes da Federação, à luz das características econômicas locais e das gestões políticas regionais.</content>
+  </entry>
+  <entry>
+    <id>sitefeeds_850</id>
+    <title type="text">BC - Boletim Regional: agosto/2022</title>
+    <updated>2022-08-01T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/boletimregional/202208" />
+    <content type="html">O Boletim Regional (BR) é uma publicação trimestral do Banco Central do Brasil (BCB) que apresenta as condições da economia por regiões e por alguns estados do país, enfatizando a evolução de indicadores que repercutem as decisões de política monetária – produção, vendas, emprego, preços, comércio exterior, entre outros. Nesse contexto, a publicação contribui para a avaliação do impacto das políticas da Autoridade Monetária sobre os diferentes entes da Federação, à luz das características econômicas locais e das gestões políticas regionais.</content>
+  </entry>
+  <entry>
+    <id>sitefeeds_838</id>
+    <title type="text">BC - Boletim Regional: maio/2022</title>
+    <updated>2022-05-11T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/boletimregional/202205" />
+    <content type="html">O Boletim Regional (BR) é uma publicação trimestral do Banco Central do Brasil (BCB) que apresenta as condições da economia por regiões e por alguns estados do país, enfatizando a evolução de indicadores que repercutem as decisões de política monetária – produção, vendas, emprego, preços, comércio exterior, entre outros. Nesse contexto, a publicação contribui para a avaliação do impacto das políticas da Autoridade Monetária sobre os diferentes entes da Federação, à luz das características econômicas locais e das gestões políticas regionais.</content>
+  </entry>
+  <entry>
+    <id>sitefeeds_812</id>
+    <title type="text">BC - Boletim Regional: fevereiro/2022</title>
+    <updated>2022-02-22T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/boletimregional/202202" />
+    <content type="html">O Boletim Regional (BR) é uma publicação trimestral do Banco Central do Brasil (BCB) que apresenta as condições da economia por regiões e por alguns estados do país, enfatizando a evolução de indicadores que repercutem as decisões de política monetária – produção, vendas, emprego, preços, comércio exterior, entre outros. Nesse contexto, a publicação contribui para a avaliação do impacto das políticas da Autoridade Monetária sobre os diferentes entes da Federação, à luz das características econômicas locais e das gestões políticas regionais.
+&lt;br&gt;
+&lt;br&gt;</content>
+  </entry>
+  <entry>
+    <id>sitefeeds_801</id>
+    <title type="text">BC - Boletim Regional: novembro/2021</title>
+    <updated>2021-11-24T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/boletimregional/202111" />
+    <content type="html">O Boletim Regional (BR) é uma publicação trimestral do Banco Central do Brasil (BCB) que apresenta as condições da economia por regiões e por alguns estados do país, enfatizando a evolução de indicadores que repercutem as decisões de política monetária – produção, vendas, emprego, preços, comércio exterior, entre outros. Nesse contexto, a publicação contribui para a avaliação do impacto das políticas da Autoridade Monetária sobre os diferentes entes da Federação, à luz das características econômicas locais e das gestões políticas regionais.
+&lt;br&gt;&lt;br&gt;</content>
+  </entry>
+  <entry>
+    <id>sitefeeds_790</id>
+    <title type="text">BC - Boletim Regional: agosto/2021</title>
+    <updated>2021-08-26T00:00:00-03:00</updated>
+    <link rel="alternate" href="https://www.bcb.gov.br//publicacoes/boletimregional/202108" />
+    <content type="html">O Boletim Regional (BR) é uma publicação trimestral do Banco Central do Brasil (BCB) que apresenta as condições da economia por regiões e por alguns estados do país, enfatizando a evolução de indicadores que repercutem as decisões de política monetária – produção, vendas, emprego, preços, comércio exterior, entre outros. Nesse contexto, a publicação contribui para a avaliação do impacto das políticas da Autoridade Monetária sobre os diferentes entes da Federação, à luz das características econômicas locais e das gestões políticas regionais.
+&lt;br&gt;&lt;br&gt;</content>
+  </entry>
+</feed>

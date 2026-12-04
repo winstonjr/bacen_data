@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Status
 
-Greenfield. The repo currently holds only docs (`docs/`) and Claude config (`.claude/`). There is no Go module, `makefile`, `features/` or `cmd/` yet. When scaffolding, follow `docs/architecture.md`, and update it and this file as real code lands.
+First feature implemented: `features/bacen_rss` (raw ingestion of all BCB feeds into `raw_bc_rss.db`, status page at `/feeds`). Spec, plan and task list are under `docs/`. Keep `docs/architecture.md` and this file current as features land.
 
 ## Architecture
 
@@ -30,7 +30,10 @@ templ generate         # regenerate *_templ.go from .templ files
 go test ./...                                    # all tests
 go test ./features/<feature>/...                 # one feature
 go test ./features/<feature>/... -run TestName   # one test
+./scripts/capture_fixtures.sh                    # refresh BCB fixtures in features/bacen_rss/adapter/output/testdata
 ```
+
+Runtime env: `ADDR` (default `:8080`), `BACEN_RAW_DB` (default `./raw_bc_rss.db`). Runtime knobs (poll interval, rate limit, retries) live in the `settings` table; feeds live in the `feeds` table.
 
 Every `makefile` build target must run `templ generate` first. Air should watch `.go`, `.templ`, `.css`, `.js`.
 
