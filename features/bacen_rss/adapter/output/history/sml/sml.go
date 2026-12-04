@@ -124,9 +124,11 @@ func Candidates(pairName string, rows []json.RawMessage) ([]domain.Candidate, er
 		if err != nil {
 			return nil, fmt.Errorf("sml date %q: %w", date, err)
 		}
-		v, ok := m[p.Field].(float64)
-		if !ok {
-			return nil, fmt.Errorf("sml row %s: missing %s", date, p.Field)
+		// Some days have no rate (null, e.g. holidays in the partner
+		// country). The raw row is still stored; the body is just empty.
+		body := ""
+		if v, ok := m[p.Field].(float64); ok {
+			body = strings.Replace(strconv.FormatFloat(v, 'f', -1, 64), ".", ",", 1)
 		}
 		key, _ := domain.PairDateKey(p.Pair, day)
 		out = append(out, domain.Candidate{
@@ -134,7 +136,7 @@ func Candidates(pairName string, rows []json.RawMessage) ([]domain.Candidate, er
 			Title:        "SML " + p.Pair,
 			PublishedAt:  day,
 			PublishedRaw: date,
-			Body:         strings.Replace(strconv.FormatFloat(v, 'f', -1, 64), ".", ",", 1),
+			Body:         body,
 			RawFormat:    domain.RawJSON,
 			Raw:          string(raw),
 		})

@@ -54,5 +54,5 @@
 ## I. Hardening & docs
 - [ ] I1 Live smoke run
 - [ ] I2 Full live backfill, record counts
-- [ ] I3 Update architecture.md and CLAUDE.md
+- [x] I3 Update architecture.md and CLAUDE.md
 - [ ] I4 PR to `uat`

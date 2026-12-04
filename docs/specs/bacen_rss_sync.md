@@ -1,6 +1,6 @@
 # Spec: BACEN RSS Sync (raw ingestion)
 
-> Status: **Approved 2026-12-04**: decisions D1–D8 confirmed; plan in `docs/plans/bacen_rss_sync.md`
+> Status: **Approved 2026-12-04, implemented**: decisions D1–D8 confirmed; plan in `docs/plans/bacen_rss_sync.md`. Spike results and design adjustments made during implementation are in §11.
 > Feature slice: `features/bacen_rss/` · Background job: `bacen_rss_sync` · Database: `raw_bc_rss.db`
 
 ## 1. Goal
@@ -423,39 +423,39 @@ Feature: BACEN RSS raw ingestion
 
 ## 9. Feed registry (seed)
 
-`kind`: P = publication, S = snapshot. Strategies marked *spike* start as `none` and are updated in the registry once a source is confirmed.
+`kind`: P = publication, S = snapshot. Final v1 strategies after the spikes (§11): **20 of 29 feeds backfill**; 9 collect from now on.
 
 | Category | Name | slug | kind | URL (path on `https://www.bcb.gov.br`) | History strategy (v1) |
 |---|---|---|---|---|---|
 | Cotações e indicadores | Câmbio | cambio | S | `/api/feed/sitebcb/sitefeeds/cambio` | ptax_olinda |
 | Cotações e indicadores | Indicadores selecionados | indicadoresselecionados | S | `/api/feed/sitebcb/sitefeeds/indicadoresselecionados` | none (D2b) |
 | Cotações e indicadores | Taxa SML | sml | S | `/api/feed/sitebcb/sitefeeds/sml` | sml_olinda |
-| Normativos | Comunicados do Banco Central | atosecomunicados | P | `/api/feed/app/demaisnormativos/atosecomunicados?ano=2021` | normativos_search (spike: querytext) |
-| Normativos | Resoluções e Instruções Normativas | normativos | P | `/api/feed/app/normativos/normativos?ano=2021` | normativos_search |
-| Notícias e notas | Comunicados Copom | comunicadoscopom | P | `/api/feed/sitebcb/sitefeeds/comunicadoscopom` | *spike* |
-| Notícias e notas | Nota à imprensa | notasimprensa | P | `/api/feed/sitebcb/sitefeeds/notasImprensa?ano=2021` | servico_list (spike: paging) |
-| Notícias e notas | Notas técnicas | notastecnicas | P | `/api/feed/sitebcb/sitefeeds/notastecnicas` | *spike* |
-| Notícias e notas | Notícias | noticias | P | `/api/feed/sitebcb/sitefeeds/noticias?ano=2024` | servico_list (spike: paging) |
-| Publicações | Atas do Comef | atascomef | P | `/api/feed/sitebcb/sitefeeds/atascomef` | *spike* |
-| Publicações | Atas do Copom | atascopom | P | `/api/feed/sitebcb/sitefeeds/atascopom` | *spike* |
-| Publicações | Atas e pautas do Copas | atascopat | P | `/api/feed/sitebcb/sitefeeds/atascopat` | *spike* |
-| Publicações | Blog do BC | blogdobc | P | `/api/feed/sitebcb/sitefeeds/blogdobc` | *spike* |
-| Publicações | Boletim Derop | boletimderop | P | `/api/feed/sitebcb/sitefeeds/boletimderop` | *spike* |
-| Publicações | Boletim regional | boletimregional | P | `/api/feed/sitebcb/sitefeeds/boletimregional` | *spike* |
-| Publicações | Diário eletrônico do PAS | diarioeletronico | P | `/api/feed/sitebcb/sitefeeds/diarioeletronico` | *spike* |
-| Publicações | Relatório de estabilidade financeira | ref | P | `/api/feed/sitebcb/sitefeeds/ref` | *spike* |
-| Publicações | NEF: Setor externo | historicosetorexterno | P | `/api/feed/sitebcb/sitefeeds/historicosetorexterno` | *spike* |
-| Publicações | NEF: Monetárias e crédito | historicomonetariascredito | P | `/api/feed/sitebcb/sitefeeds/historicomonetariascredito` | *spike* |
-| Publicações | NEF: Fiscais | historicofiscais | P | `/api/feed/sitebcb/sitefeeds/historicofiscais` | *spike* |
-| Publicações | NEF: Mercado aberto | historicomercadoaberto | P | `/api/feed/sitebcb/sitefeeds/historicomercadoaberto` | *spike* |
-| Publicações | Relatório de auditoria interna (RAINT) | raint | P | `/api/feed/sitebcb/sitefeeds/raint` | *spike* |
-| Publicações | Relatório de economia bancária | relatorioeconomiabancaria | P | `/api/feed/sitebcb/sitefeeds/relatorioeconomiabancaria` | *spike* |
-| Publicações | Relatório de investimento direto | relatorioid | P | `/api/feed/sitebcb/sitefeeds/relatorioid` | *spike* |
-| Publicações | Relatório de Política Monetária | ri | P | `/api/feed/sitebcb/sitefeeds/ri` | *spike* |
-| Publicações | Relatório Focus | focus | P | `/api/feed/sitebcb/sitefeeds/focus` | *spike* |
-| Publicações | Relatório de pesquisa em economia e finanças | relatorioeconofinancas | P | `/api/feed/sitebcb/sitefeeds/relatorioeconofinancas` | *spike* |
-| Publicações | Relatório de poupança | relatoriopoupanca | P | `/api/feed/sitebcb/sitefeeds/relatoriopoupanca` | *spike* |
-| Publicações | Resenha do Mercado Aberto | resenhamercadoaberto | P | `/api/feed/sitebcb/sitefeeds/resenhamercadoaberto` | servico_list |
+| Normativos | Comunicados do Banco Central | atosecomunicados | P | `/api/feed/app/demaisnormativos/atosecomunicados?ano=2021` | normativos_search (type filter: Atos/Comunicados) |
+| Normativos | Resoluções e Instruções Normativas | normativos | P | `/api/feed/app/normativos/normativos?ano=2021` | normativos_search (type filter: all other types) |
+| Notícias e notas | Comunicados Copom | comunicadoscopom | P | `/api/feed/sitebcb/sitefeeds/comunicadoscopom` | servico_ano (list ends May 2024) |
+| Notícias e notas | Nota à imprensa | notasimprensa | P | `/api/feed/sitebcb/sitefeeds/notasImprensa?ano=2021` | servico_list (latest 100 only) |
+| Notícias e notas | Notas técnicas | notastecnicas | P | `/api/feed/sitebcb/sitefeeds/notastecnicas` | servico_ano |
+| Notícias e notas | Notícias | noticias | P | `/api/feed/sitebcb/sitefeeds/noticias?ano=2024` | servico_list (latest 100 only) |
+| Publicações | Atas do Comef | atascomef | P | `/api/feed/sitebcb/sitefeeds/atascomef` | servico_ano |
+| Publicações | Atas do Copom | atascopom | P | `/api/feed/sitebcb/sitefeeds/atascopom` | servico_ano |
+| Publicações | Atas e pautas do Copas | atascopat | P | `/api/feed/sitebcb/sitefeeds/atascopat` | servico_ano |
+| Publicações | Blog do BC | blogdobc | P | `/api/feed/sitebcb/sitefeeds/blogdobc` | none |
+| Publicações | Boletim Derop | boletimderop | P | `/api/feed/sitebcb/sitefeeds/boletimderop` | servico_ano |
+| Publicações | Boletim regional | boletimregional | P | `/api/feed/sitebcb/sitefeeds/boletimregional` | servico_ano |
+| Publicações | Diário eletrônico do PAS | diarioeletronico | P | `/api/feed/sitebcb/sitefeeds/diarioeletronico` | none |
+| Publicações | Relatório de estabilidade financeira | ref | P | `/api/feed/sitebcb/sitefeeds/ref` | servico_ano |
+| Publicações | NEF: Setor externo | historicosetorexterno | P | `/api/feed/sitebcb/sitefeeds/historicosetorexterno` | none |
+| Publicações | NEF: Monetárias e crédito | historicomonetariascredito | P | `/api/feed/sitebcb/sitefeeds/historicomonetariascredito` | none |
+| Publicações | NEF: Fiscais | historicofiscais | P | `/api/feed/sitebcb/sitefeeds/historicofiscais` | none |
+| Publicações | NEF: Mercado aberto | historicomercadoaberto | P | `/api/feed/sitebcb/sitefeeds/historicomercadoaberto` | none |
+| Publicações | Relatório de auditoria interna (RAINT) | raint | P | `/api/feed/sitebcb/sitefeeds/raint` | servico_ano |
+| Publicações | Relatório de economia bancária | relatorioeconomiabancaria | P | `/api/feed/sitebcb/sitefeeds/relatorioeconomiabancaria` | servico_ano |
+| Publicações | Relatório de investimento direto | relatorioid | P | `/api/feed/sitebcb/sitefeeds/relatorioid` | none |
+| Publicações | Relatório de Política Monetária | ri | P | `/api/feed/sitebcb/sitefeeds/ri` | servico_ano |
+| Publicações | Relatório Focus | focus | P | `/api/feed/sitebcb/sitefeeds/focus` | servico_ano |
+| Publicações | Relatório de pesquisa em economia e finanças | relatorioeconofinancas | P | `/api/feed/sitebcb/sitefeeds/relatorioeconofinancas` | servico_ano |
+| Publicações | Relatório de poupança | relatoriopoupanca | P | `/api/feed/sitebcb/sitefeeds/relatoriopoupanca` | none |
+| Publicações | Resenha do Mercado Aberto | resenhamercadoaberto | P | `/api/feed/sitebcb/sitefeeds/resenhamercadoaberto` | servico_list (full, since 2003) |
 
 ## 10. Plan outline (detailed in `docs/plans/` once this spec is signed off)
 
@@ -468,3 +468,31 @@ Feature: BACEN RSS raw ingestion
 7. **Sync**: scheduler (backfill workers + poll ticker + daily discovery) and graceful shutdown.
 8. **Status page**: `/feeds` templ view, an HTMX polling fragment, and an expandable run summary.
 9. **Docs**: update `docs/architecture.md` and `CLAUDE.md`.
+
+## 11. Implementation notes (2026-12-04)
+
+### 11.1 Spike results
+| # | Finding | Effect |
+|---|---|---|
+| F13 | The normativos search index (`ContentType:normativo`, 61,176 rows) holds **both** normativos feeds. The exact refinement filter `TipodoNormativoOWSCHCS:or("Comunicado","Comunicado Conjunto","Ato do Presidente","Ato de Diretor","Ato Normativo Conjunto")` returns 46,246 rows (`atosecomunicados`), and `not(or(...))` returns 14,930 (`normativos`): together all 61,176. `listItemId` = Atom id suffix. Oldest rows are from the 1960s. | One `normativos_search` source, filter per feed, 500 rows/page. |
+| F14 | Atom `<updated>` is a **last-modified time**, not the document date the history APIs return. | Publication hashes use (title, body) only; snapshot hashes also include the timestamp (§11.2). |
+| F15 | `cambio`: `*_PTAX` entries = PTAX **Fechamento** bulletin (same values, timestamp to the second). `DOLAR`/`EURO` = latest intraday bulletin, timestamp truncated to the hour. PTAX all-bulletin history: USD from Dec 1984, EUR from Dec 1998. | Fechamento keys = Atom keys (`DOLAR_PTAX@…`). Other bulletins: own keys `DOLAR_ABERTURA@<full ts>`, `DOLAR_INTERMEDIARIO@<full ts>`. One-year windows, USD then EUR. |
+| F16 | SML entity sets page newest first with `$orderby=Data desc&$top&$skip`; `$count` is forbidden. Some days have `null` rates (partner-country holidays). | `sml_olinda`; null rate → row stored with empty body. |
+| F17 | `/api/servico/sitebcb/<slug>/Anos` lists years; `<slug>?ano=YYYY` returns that year's items with `Id` = Atom id suffix. Works for 13 feeds. Titles differ from the Atom titles. `comunicadoscopom` lists stop in May 2024. | New strategy `servico_ano` (not hash-compatible). |
+| F18 | Notícias and Notas à imprensa: the site itself only exposes the latest 100 (`?ano=` ignored). Resenha: full list (1,193 weekly PDFs since 2003) in one call, no `Id`. | `servico_list`. Older notícias/notas would need the site-wide search API (follow-up). Resenha key = PDF name (`W20261123-20261127`). |
+
+### 11.2 Design adjustments
+- **`feeds.key_rule`** column added (`numeric_suffix` | `series_timestamp` | `title_pair_date`), so a feed added via SQL declares how its items are keyed instead of the code dispatching on slugs.
+- **Hash** (§5.2): publication = sha256(title, body); snapshot = sha256(title, published_at, body). See F14.
+- **`HistorySource.HashCompatible(feed)`** is per feed. Compatible (verified against fixtures): `normativos_search`, `ptax_olinda`, `sml_olinda`, `servico_list` for noticias/resenha. Not compatible: `servico_ano`, `servico_list` for notasimprensa. For those, an item first stored by backfill and later seen in RSS with different content raises `cross_source_mismatch` on each poll it appears in (S18).
+- **Restore**: if an item flips back to an earlier, deprecated content, that row becomes `current` again (the primary key forbids a duplicate). Only version columns change.
+- **Gap detection** (S22/S23) runs only when the feed's backfill is `done`/`unavailable` and its table is non-empty; reconcile stops at the first item already stored before the poll and never touches the current Atom window.
+- **Backfill runs**: one `sync_runs` row per committed page (bounded summaries, visible progress). Failed backfills retry once per process start, from their cursor.
+- **Concurrency**: at most 4 backfills run at once; requests are rate-limited per host (`www.bcb.gov.br` and `olinda.bcb.gov.br` separately).
+- `sync_runs.kind` adds `registry` (invalid registry rows, reported once per process); `sync_runs.status` adds `running`.
+
+### 11.3 Follow-ups
+- Older Notícias / Notas à imprensa via the site search API (`/api/search/sitebcb/buscaconteudo`).
+- History for the 9 `none` feeds if BCB exposes a source.
+- `comunicadoscopom` items between May 2024 and the start of RSS collection.
+- Decide whether to silence repeated `cross_source_mismatch` warnings for non-compatible strategies.

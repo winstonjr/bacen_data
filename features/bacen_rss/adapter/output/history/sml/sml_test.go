@@ -103,3 +103,13 @@ func joinRows(rows []string) string {
 	}
 	return out
 }
+
+func TestNullRateIsStoredWithEmptyBody(t *testing.T) {
+	row := json.RawMessage(`{"Data":"2019-04-18","TaxaReferenciaPesoDolar":null,"TaxaSmlPesoReal":null,"TaxaPTAXRealDolar":3.93670000,"TaxaSmlRealPeso":null}`)
+	cands, err := sml.Candidates("BRL/ARS", []json.RawMessage{row})
+	require.NoError(t, err)
+	require.Len(t, cands, 1)
+	assert.Equal(t, domain.ItemKey("BRL/ARS@2019-04-18"), cands[0].Key)
+	assert.Empty(t, cands[0].Body)
+	assert.Equal(t, string(row), cands[0].Raw)
+}
