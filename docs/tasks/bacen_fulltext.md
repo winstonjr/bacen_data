@@ -7,13 +7,13 @@
 - [x] A2 Shared nav in `features/common` (Feeds, Full text)
 
 ## B. Domain
-- [ ] B1 Sources & settings defaults (S01, S02, S05, S22e)
-- [ ] B2 Endpoint map, number normalisation, Atom link parsing (S07, S08, S09, S10)
-- [ ] B3 Content decode, HasText, canonical hash (S11, S13, S14, S15)
-- [ ] B4 Documentos parsing, PDF selection, IsPDF (S17, S18, S19, S20)
-- [ ] B5 Tiering & backoff (S04, S16, S23)
-- [ ] B6 Change-feed walk + property tests (S21, S22a, S22b, S22d)
-- [ ] B7 Run summary (S10, S22d, S27)
+- [x] B1 Sources & settings defaults (S01, S02, S05, S22e)
+- [x] B2 Endpoint map, number normalisation, Atom link parsing (S07, S08, S09, S10)
+- [x] B3 Content decode, HasText, canonical hash (S11, S13, S14, S15)
+- [x] B4 Documentos parsing, PDF selection, IsPDF (S17, S18, S19, S20)
+- [x] B5 Tiering & backoff (S04, S16, S23)
+- [x] B6 Change-feed walk + property tests (S21, S22a, S22a', S22b, S22d)
+- [x] B7 Run summary (S10, S22d, S27)
 
 ## C. Store
 - [ ] C1 Migrations, seed, per-source DDL (S01)

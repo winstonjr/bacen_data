@@ -14,7 +14,7 @@ Every task lists the scenarios it must make pass. IDs follow `## 9. Acceptance T
 | S03 | New feed rows become pending | S20 | Non-PDF response is rejected |
 | S04 | Priority order | S21 | A changed normativo is re-fetched |
 | S05 | Batch size | S22 | Unchanged documents are never re-fetched |
-| S06 | Resume after restart | S22a | Stop rule needs 3 consecutive known keys |
+| S06 | Resume after restart | S22a | Stop rule needs the 3 highest-ranked unseen previous keys (+ S22a') |
 | S07 | Endpoint chosen by type | S22b | First change check only records the head |
 | S08 | Number normalisation | S22c | Changed keys unknown to the feed table are ignored |
 | S09 | Atom-only rows | S22d | Page limit |
@@ -122,10 +122,10 @@ refresh_days 0, retry_max_hours 168), parsing with fallback to defaults. → S01
 **B5. Tiering & backoff** (S): `Tier()` per spec §4.1 (0 changed/new feed version, 1 priority dept, 2 normativos,
 3 rest); `NextAttempt(attempts)` = `min(2^attempts h, retry_max_hours)`. → S04, S16, S23
 **B6. Change-feed walk** (M): a pure state machine. Input: the previous head plus pages of keys, fed one page at a time.
-Output: changed keys, a `Stop | NeedMore` decision, and the new head. Rules: 3 consecutive in-order matches with the
+Output: changed keys, a `Stop | NeedMore` decision, and the new head. Rules: the 3 highest-ranked unseen keys of the
 previous head, an empty previous head (first check: no changes), the page limit, and keys repeated across pages.
-Property test: for random permutations made by moving k keys to the top, the walk reports exactly those k keys
-(when k is less than the head size minus 3). → S21, S22a, S22b, S22d
+Property test (5,000 random cases, k keys moved to the top): the walk never reports an unmodified key, and it misses
+modified keys only when the listing is indistinguishable from an unmodified one. → S21, S22a, S22a', S22b, S22d
 **B7. Run summary** (S): counts per status, per-document errors, warnings (`unknown_type:<t>`,
 `change_check_page_limit`), JSON. → S10, S22d, S27
 

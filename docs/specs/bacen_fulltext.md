@@ -82,10 +82,20 @@ Documents are re-fetched **only when BCB signals a change** (decision Q2), using
 - Every `change_check_minutes` (default 60), for each source, request the search API with that source's refinement filter and
   `sortlist=LastModifiedTime:descending`, in pages of `change_page_size` (default 50).
 - **Stop rule.** The response has no timestamps, so `ft_change_state` keeps the ordered `item_key`s seen at the head of the
-  previous check (the first `change_page_size`). The walk stops at the first point where 3 consecutive keys match, in
-  order, keys of the previous head. Everything above that point changed since the last check. A single matching key is not
-  enough, because the previous head document may itself have been modified again and moved up. The walk also stops after
-  `change_max_pages` (default 20) pages, with a warning in the run summary.
+  previous check (the first `change_page_size`). Since the last check, modified documents moved to the top and the others
+  kept their relative order. So the walk stops at the first point where the next 3 keys are **the 3 highest-ranked
+  previous-head keys not yet seen above that point**, in their previous order (fewer if fewer remain). Everything above
+  that point changed since the last check.
+  - A single matching key is not enough: the previous head document may itself have been modified again and moved up.
+  - "Any 3 previous keys in order" is not enough either: modified documents can keep their previous relative order on
+    top (B,C,D modified while A was not gives "B,C,D,A,…"). Requiring the highest-ranked unseen keys catches this.
+    *(Corrected during implementation, B6.)*
+  - Known limit: changes that leave the listing identical to an unmodified one cannot be seen by any ordering-based
+    check. That happens only when the modified documents end up exactly in their previous order, ahead of every
+    unmodified one. A randomised test (5,000 cases) checks that this is the only case missed, and that an unmodified
+    document is never reported as changed.
+
+  The walk also stops after `change_max_pages` (default 20) pages, with a warning in the run summary.
 - **First check** (no previous head): store the head and re-fetch nothing. The initial load already fetched current versions.
 - Each changed key that is stored in `ft_state` gets `next_attempt_at = now` and is marked `changed`. It is fetched
   ahead of the historical backlog, and versioning (§4.3) decides whether anything actually changed. Keys not yet in the
@@ -349,13 +359,20 @@ Feature: BACEN full text
     When the scheduler ticks with no pending documents
     Then neither is fetched
 
-  Scenario: S22a Stop rule needs 3 consecutive known keys
+  Scenario: S22a Stop rule needs the 3 highest-ranked unseen previous keys
     Given the previous head was "A,B,C,D,E"
     And the current modification order is "X,A,Y,B,C,D,E"
     When the change check runs
     Then "X", "A" and "Y" are marked as changed
     And the walk stops at "B,C,D"
     And the new head stored is "X,A,Y,B,C,…"
+
+  Scenario: S22a' Modified documents that keep their previous order are found
+    Given the previous head was "A,B,C,D,E,F"
+    And the current modification order is "B,C,D,A,E,F,G"
+    When the change check runs
+    Then "B", "C" and "D" are marked as changed
+    And the walk stops at "A,E,F"
 
   Scenario: S22b First change check only records the head
     Given ft_change_state has no row for "atosecomunicados"
@@ -370,7 +387,7 @@ Feature: BACEN full text
     And it is fetched later, once bacen_rss stores it (S03)
 
   Scenario: S22d Page limit
-    Given change_max_pages is "20" and no 3 consecutive known keys appear in 20 pages
+    Given change_max_pages is "20" and the stop point is not found in 20 pages
     When the change check runs
     Then the walk stops after 20 pages
     And every listed key is marked as changed
