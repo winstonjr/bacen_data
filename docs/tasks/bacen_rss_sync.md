@@ -31,7 +31,7 @@
 - [x] E1 normativos_search: normativos (S07, S08, S10, S22)
 - [x] E2 normativos_search: atosecomunicados (S07)
 - [x] E3 ptax_olinda: cambio (S09, S19)
-- [ ] E4 sml_olinda: sml (S09, S20)
+- [x] E4 sml_olinda: sml (S09, S20)
 - [ ] E5 servico_list: noticias, notasimprensa, resenhamercadoaberto (S07, S16, S18)
 - [ ] E6 Spike remaining ~20 feeds (2 d box) and update spec §9 (S14)
 
