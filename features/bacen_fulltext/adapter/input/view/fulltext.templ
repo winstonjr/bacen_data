@@ -1,0 +1,99 @@
+package view
+
+import (
+	"fmt"
+	common "bacen/features/common/view"
+)
+
+// FullTextPage is the full /fulltext page (S28).
+templ FullTextPage(rows []SourceRow, totals Totals, runs []RunRow) {
+	@common.Layout("Texto integral", common.Nav(common.SectionFullText)) {
+		@common.Card("Texto integral de atos, comunicados e normativos") {
+			@FullTextTable(rows, totals, runs)
+		}
+	}
+}
+
+// FullTextTable is the auto-refreshing fragment (every 10 s).
+templ FullTextTable(rows []SourceRow, totals Totals, runs []RunRow) {
+	<div id="fulltext-table" hx-get="/fulltext/table" hx-trigger="every 10s" hx-swap="outerHTML">
+		<p class="text-sm mb-3">
+			if !totals.Enabled {
+				<span class="rounded px-2 py-1 text-white text-xs bg-gray-500">desativado</span>
+			}
+			{ fmt.Sprint(totals.Done) } de { fmt.Sprint(totals.Total) } documentos com texto integral ·
+			{ fmt.Sprint(totals.Pending) } pendentes
+			if totals.ETA != "" {
+				· tempo restante estimado: { totals.ETA }
+			}
+		</p>
+		<table class="table-responsive w-full rounded mb-4">
+			<thead>
+				<tr>
+					<th class="border px-4 py-2">Fonte</th>
+					<th class="border px-4 py-2">Documentos</th>
+					<th class="border px-4 py-2">Progresso</th>
+					<th class="border px-4 py-2">Só PDF</th>
+					<th class="border px-4 py-2">Pendentes</th>
+					<th class="border px-4 py-2">Alterados</th>
+					<th class="border px-4 py-2">Não encontrados</th>
+					<th class="border px-4 py-2">Erros</th>
+				</tr>
+			</thead>
+			<tbody>
+				for _, r := range rows {
+					<tr>
+						<td class="border px-4 py-2">{ r.Name }<br/><span class="text-xs text-grey-dark">{ r.Slug }</span></td>
+						<td class="border px-4 py-2 text-right">{ fmt.Sprint(r.Total) }</td>
+						<td class="border px-4 py-2">
+							<div class="w-full bg-gray-200 rounded h-2 mb-1">
+								<div class="bg-green-500 rounded h-2" style={ fmt.Sprintf("width: %d%%", r.Bar) }></div>
+							</div>
+							<span class="text-xs">{ fmt.Sprint(r.Done) } · { r.Percent }</span>
+						</td>
+						<td class="border px-4 py-2 text-right">{ fmt.Sprint(r.PDFOnly) }</td>
+						<td class="border px-4 py-2 text-right">{ fmt.Sprint(r.Pending) }</td>
+						<td class="border px-4 py-2 text-right">{ fmt.Sprint(r.Changed) }</td>
+						<td class="border px-4 py-2 text-right">{ fmt.Sprint(r.NotFound) }</td>
+						<td class="border px-4 py-2 text-right text-red-500">{ fmt.Sprint(r.Errors) }</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+		<h3 class="mb-2">Últimas execuções</h3>
+		if len(runs) == 0 {
+			<p class="text-sm">Nenhuma execução ainda.</p>
+		} else {
+			<table class="table-responsive w-full rounded">
+				<thead>
+					<tr>
+						<th class="border px-4 py-2">Início</th>
+						<th class="border px-4 py-2">Tipo</th>
+						<th class="border px-4 py-2">Status</th>
+						<th class="border px-4 py-2">Duração</th>
+						<th class="border px-4 py-2">Docs</th>
+						<th class="border px-4 py-2">Novos</th>
+						<th class="border px-4 py-2">Versões</th>
+						<th class="border px-4 py-2">PDFs</th>
+						<th class="border px-4 py-2">Observações</th>
+					</tr>
+				</thead>
+				<tbody>
+					for _, r := range runs {
+						<tr>
+							<td class="border px-4 py-2 text-sm">{ r.Started }</td>
+							<td class="border px-4 py-2 text-sm">{ r.Kind }</td>
+							<td class="border px-4 py-2"><span class={ "rounded px-2 py-1 text-white text-xs", StatusBadge(r.Status) }>{ r.Status }</span></td>
+							<td class="border px-4 py-2 text-sm">{ r.Duration }</td>
+							<td class="border px-4 py-2 text-right">{ fmt.Sprint(r.Seen) }</td>
+							<td class="border px-4 py-2 text-right">{ fmt.Sprint(r.Inserted) }</td>
+							<td class="border px-4 py-2 text-right">{ fmt.Sprint(r.Versions) }</td>
+							<td class="border px-4 py-2 text-right">{ fmt.Sprint(r.Files) }</td>
+							<td class="border px-4 py-2 text-xs">{ r.Note }</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		}
+	</div>
+}

@@ -34,10 +34,10 @@
 - [x] E4 Progress (S28)
 
 ## F. Scheduler, wiring, UI
-- [ ] F1 Scheduler (S02, S05, S22e)
-- [ ] F2 Composition root with shared HTTP client (S24, S25)
-- [ ] F3 /fulltext status page (S28)
-- [ ] F4 Integration test (S01, S13, S15, S17, S21, S24, S26)
+- [x] F1 Scheduler (S02, S05, S22e)
+- [x] F2 Composition root with shared HTTP client (S24, S25)
+- [x] F3 /fulltext status page (S28)
+- [x] F4 Integration test (S01, S13, S15, S17, S21, S24, S26)
 
 ## G. Hardening & docs
 - [ ] G1 Live smoke run

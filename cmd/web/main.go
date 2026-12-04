@@ -37,6 +37,8 @@ func run() error {
 
 	schedDone := make(chan error, 1)
 	go func() { schedDone <- a.sched.Run(ctx) }()
+	ftDone := make(chan error, 1)
+	go func() { ftDone <- a.ftSched.Run(ctx) }()
 
 	srv := &http.Server{Addr: cfg.Addr, Handler: a.mux, ReadHeaderTimeout: 10 * time.Second}
 	httpErr := make(chan error, 1)
@@ -69,6 +71,9 @@ func run() error {
 		if err := <-schedDone; err != nil && runErr == nil {
 			runErr = err
 		}
+	}
+	if err := <-ftDone; err != nil && runErr == nil { // returns once ctx is cancelled
+		runErr = err
 	}
 	return runErr
 }
