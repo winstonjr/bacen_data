@@ -16,11 +16,11 @@
 - [x] B7 Run summary (S10, S22d, S27)
 
 ## C. Store
-- [ ] C1 Migrations, seed, per-source DDL (S01)
-- [ ] C2 Queue query with tiering and backoff filter (S03, S04, S05, S06, S16, S23)
-- [ ] C3 Versioned document and file repos (S11–S15, S17, S20, S23)
-- [ ] C4 Change state, runs, progress (S22b, S22c, S27, S28)
-- [ ] C5 rss_* isolation test (S26)
+- [x] C1 Migrations, seed, per-source DDL (S01)
+- [x] C2 Queue query with tiering and backoff filter (S03, S04, S05, S06, S16, S23); real DB copy: 110 ms atos, 18 ms normativos
+- [x] C3 Versioned document and file repos (S11–S15, S17, S20, S23)
+- [x] C4 Change state, runs, progress (S22b, S22c, S27, S28)
+- [x] C5 rss_* isolation test (S26)
 
 ## D. Outbound adapters
 - [ ] D1 Content fetcher (S07, S08, S10, S12)

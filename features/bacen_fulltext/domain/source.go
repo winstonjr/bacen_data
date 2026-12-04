@@ -32,6 +32,7 @@ const (
 	TierPriority = 1
 	TierFixed    = 2
 	TierRest     = 3
+	TierRefresh  = 4 // blind safety-net refresh, only when refresh_days > 0
 )
 
 // Source is one row of ft_sources: a bacen_rss feed whose documents get full text.
