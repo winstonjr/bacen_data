@@ -32,3 +32,24 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# --- project ---
+# build output
+tmp/
+bin/
+
+# local databases
+*.db
+*.db-wal
+*.db-shm
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# local Claude settings
+.claude/settings.local.json
+
+# node (base_template reference only)
+node_modules/
