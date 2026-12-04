@@ -125,4 +125,3 @@ func TestUnknownFeedAndBadCursor(t *testing.T) {
 	_, err = src.Page(context.Background(), domain.Feed{Slug: "normativos"}, "not json")
 	assert.Error(t, err)
 }
-
