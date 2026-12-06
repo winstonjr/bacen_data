@@ -46,7 +46,7 @@
 - [x] G4 Integration test (K01, K05, K26, K28)
 
 ## H. Hardening & docs
-- [ ] H1 Live smoke
+- [x] H1 Live smoke (found and fixed: DST-shifted listing dates, shutdown inside a save)
 - [ ] H2 Live load, results in spec §11
-- [ ] H3 architecture.md, CLAUDE.md
+- [x] H3 architecture.md, CLAUDE.md
 - [ ] H4 PR to `uat`

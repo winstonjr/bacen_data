@@ -7,8 +7,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Implemented:
 - `features/bacen_rss`: raw ingestion of all BCB feeds into `raw_bc_rss.db`; status page at `/feeds`.
 - `features/bacen_fulltext`: full text of atos, comunicados and normativos, plus PDFs for documents without text, in the same DB; status page at `/fulltext`.
+- `features/bacen_cadastro`: registry of supervised institutions (Unicad monthly files since 2007, IF.data cadastro quarters since 2000, BaaS and verified-domain snapshots) in the same DB; page with CNPJ lookup at `/cadastro`.
 
-Next: `bacen_cadastro` → `bacen_refined` → `bacen_search` (`docs/ideas/bacen_refined_layer.md`). Specs, plans and task lists are under `docs/`. Keep `docs/architecture.md` and this file current as features land.
+Next: `bacen_refined` → `bacen_search` (`docs/ideas/bacen_refined_layer.md`). Specs, plans and task lists are under `docs/`. Keep `docs/architecture.md` and this file current as features land.
 
 ## Architecture
 
@@ -37,9 +38,10 @@ go test ./features/<feature>/... -run TestName   # one test
 ./scripts/capture_fixtures.sh                    # refresh BCB fixtures in features/bacen_rss/adapter/output/testdata
 ./scripts/capture_fulltext_fixtures.sh           # refresh full-text fixtures (repo is public: no personal data in fixtures)
 ./scripts/capture_cadastro_fixtures.sh           # refresh registry fixtures; masks e-mail local parts and verifies cell by cell
+BACEN_CAD_SWEEP=<dir> go test ./features/bacen_cadastro/parse -run TestSweep -v   # parse a full Unicad download (local only)
 ```
 
-Runtime env: `ADDR` (default `:8080`), `BACEN_RAW_DB` (default `./raw_bc_rss.db`). Runtime knobs (poll interval, rate limit, retries) live in the `settings` table; feeds live in the `feeds` table. Full-text knobs (batch size, priority departments, change-check cadence) live in `ft_settings`; `enabled=0` pauses it.
+Runtime env: `ADDR` (default `:8080`), `BACEN_RAW_DB` (default `./raw_bc_rss.db`). Runtime knobs (poll interval, rate limit, retries) live in the `settings` table; feeds live in the `feeds` table. Full-text knobs (batch size, priority departments, change-check cadence) live in `ft_settings`; `enabled=0` pauses it. Cadastro knobs (check cadence, batch size, first IF.data quarter, parser version) live in `cad_settings`; `enabled=0` pauses it.
 
 Every `makefile` build target must run `templ generate` first. Air should watch `.go`, `.templ`, `.css`, `.js`.
 
