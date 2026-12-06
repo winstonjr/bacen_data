@@ -18,6 +18,7 @@ type fakeSvc struct {
 	boots, ticks atomic.Int32
 	failBoot     atomic.Bool
 	block        chan struct{}
+	panicNext    atomic.Bool
 }
 
 func (f *fakeSvc) Bootstrap(context.Context) error {
@@ -32,6 +33,9 @@ func (f *fakeSvc) Settings(context.Context) (domain.Settings, error) {
 }
 func (f *fakeSvc) Tick(context.Context) (input.TickResult, error) {
 	f.ticks.Add(1)
+	if f.panicNext.CompareAndSwap(true, false) {
+		panic("boom")
+	}
 	if f.block != nil {
 		<-f.block
 	}
@@ -71,4 +75,13 @@ func TestRunStopsOnCancel(t *testing.T) {
 	cancel()
 	<-done
 	s.Wait()
+}
+
+func TestPanicDoesNotStopTheJob(t *testing.T) {
+	f := &fakeSvc{}
+	f.panicNext.Store(true)
+	s := dousync.New(f, dousync.Config{Tick: time.Millisecond})
+	assert.NotPanics(t, func() { s.Tick(context.Background()) })
+	s.Tick(context.Background())
+	assert.Equal(t, int32(2), f.ticks.Load(), "the next tick runs")
 }

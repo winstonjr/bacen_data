@@ -8,7 +8,7 @@ import (
 
 // ParserVersion is the version of the decision parser. Raise it when a change
 // should re-parse stored pages (D8).
-const ParserVersion = 1
+const ParserVersion = 2
 
 // Deciding bodies (the heading above a group of decisions).
 const (
@@ -60,7 +60,10 @@ var (
 	spaces      = regexp.MustCompile(`\s+`)
 	blockStart  = regexp.MustCompile(`DEPARTAMENTO DE ORGANIZAÇÃO DO SISTEMA FINANCEIRO A ?V ?I ?S ?O ?S?`)
 	heading     = regexp.MustCompile(`PROCESSOS? (?:DECIDIDOS?|APROVADOS?) PEL[OA] (DEPARTAMENTO DE ORGANIZAÇÃO DO SISTEMA FINANCEIRO|DIRETORIA COLEGIADA|DIRETOR[A-ZÀ-Ý ]*?) ?:?(?: |$)`)
-	decStart    = regexp.MustCompile(`(\d{5,6}) - (.{2,300}?) ?\(CNPJ:? ?(\d{2}\.\d{3}\.\d{3})\)\.? ?Assuntos?: ?`)
+	decMarker   = regexp.MustCompile(`(?:^| )(\d{5,6}) - [A-ZÀ-Ý0-9]`)
+	decHead     = regexp.MustCompile(`^(\d{5,6}) - `)
+	assuntoRx   = regexp.MustCompile(`Assuntos?: ?`)
+	cnpjRx      = regexp.MustCompile(`\(CNPJ:? ?(\d{2}\.\d{3}\.\d{3})\)`)
 	signature   = regexp.MustCompile(`[A-ZÀ-Ý][A-ZÀ-Ý.' -]{3,80} Chefe(?: Substitut[oa])?\b`)
 	nextArea    = regexp.MustCompile(`ÁREA DE [A-ZÀ-Ý]`)
 	dataRx      = regexp.MustCompile(`Data: ?(\d{1,2})\.(\d{1,2})\.(\d{4})\.?`)
@@ -117,12 +120,15 @@ func parse(t string, firstLen int) Block {
 }
 
 // parseBlock splits a block body into decisions and tells whether it is cut.
+// Decisions start at "NNNNNN - <Name>"; each piece runs to the next start,
+// the next heading or the block end, so a decision without CNPJ (a foreign
+// institution's representation) never swallows the next one.
 func parseBlock(body string) ([]Decision, bool) {
-	ds := decStart.FindAllStringSubmatchIndex(body, -1)
+	marks := decMarker.FindAllStringSubmatchIndex(body, -1)
 	end, found := -1, false
 	searchFrom := 0
-	if len(ds) > 0 {
-		searchFrom = ds[0][0]
+	if len(marks) > 0 {
+		searchFrom = marks[0][2]
 	}
 	for _, rx := range []*regexp.Regexp{signature, nextArea} {
 		if loc := rx.FindStringIndex(body[searchFrom:]); loc != nil {
@@ -136,50 +142,69 @@ func parseBlock(body string) ([]Decision, bool) {
 	}
 	heads := heading.FindAllStringSubmatchIndex(body, -1)
 	var out []Decision
-	for i, m := range ds {
-		if m[0] >= end {
+	for i, m := range marks {
+		start := m[2] // the process number
+		if start >= end {
 			break
 		}
 		stop := end
-		if i+1 < len(ds) && ds[i+1][0] < end {
-			stop = ds[i+1][0]
+		if i+1 < len(marks) && marks[i+1][2] < end {
+			stop = marks[i+1][2]
 		}
-		text := strings.TrimSpace(body[m[0]:stop])
-		// A heading for the next group sits between two decisions: cut it off.
 		for _, h := range heads {
-			if h[0] > m[0] && h[0] < stop {
-				text = strings.TrimSpace(body[m[0]:h[0]])
+			if h[0] > start && h[0] < stop {
+				stop = h[0]
 				break
 			}
 		}
-		d := Decision{
-			Processo:    body[m[2]:m[3]],
-			Instituicao: strings.TrimSpace(body[m[4]:m[5]]),
-			CNPJRaiz:    strings.ReplaceAll(body[m[6]:m[7]], ".", ""),
-			Orgao:       orgaoAt(body, heads, m[0]),
-			Texto:       text,
+		d, ok := parseDecision(strings.TrimSpace(body[start:stop]))
+		if !ok {
+			continue // a number followed by a name but no subject: not a decision
 		}
-		rest := text[m[1]-m[0]:]
-		if dm := lastMatch(dataRx, rest); dm != nil {
-			d.DataDecisao = isoDate(rest[dm[2]:dm[3]], rest[dm[4]:dm[5]], rest[dm[6]:dm[7]])
-			head := rest[:dm[0]]
-			if dl := decisaoRx.FindStringIndex(head); dl != nil {
-				d.Decisao = strings.TrimRight(strings.TrimSpace(head[dl[1]:]), ". ")
-				head = head[:dl[0]]
-			}
-			d.Assuntos = SplitAssuntos(head)
-		} else {
-			d.Assuntos = SplitAssuntos(rest)
-			d.Flags = append(d.Flags, FlagParseError)
-		}
+		d.Orgao = orgaoAt(body, heads, start)
 		out = append(out, d)
 	}
-	// Cut: no end marker, or the last decision is incomplete at the end of the text.
-	cut := !found
-	if n := len(out); n > 0 && out[n-1].HasFlag(FlagParseError) && !found {
-		cut = true
+	// Cut: no end marker after the decisions.
+	return out, !found
+}
+
+// parseDecision reads one decision: "NNNNNN - <name> [(CNPJ 00.000.000)]
+// [. Sede: …]. Assunto(s): … [Decisão: ….] Data: d.m.aaaa."
+func parseDecision(text string) (Decision, bool) {
+	m := decHead.FindStringSubmatch(text)
+	if m == nil {
+		return Decision{}, false
 	}
-	return out, cut
+	al := assuntoRx.FindStringIndex(text)
+	if al == nil {
+		return Decision{}, false
+	}
+	d := Decision{Processo: m[1], Texto: text}
+	head := text[len(m[0]):al[0]]
+	if c := cnpjRx.FindStringSubmatchIndex(head); c != nil {
+		d.CNPJRaiz = strings.ReplaceAll(head[c[2]:c[3]], ".", "")
+		d.Instituicao = strings.TrimSpace(head[:c[0]])
+	} else {
+		// No CNPJ (a foreign institution): the name ends at ". Sede:" or before "Assunto".
+		if i := strings.Index(head, ". Sede:"); i >= 0 {
+			head = head[:i]
+		}
+		d.Instituicao = strings.TrimSuffix(strings.TrimSpace(head), ".")
+	}
+	rest := text[al[1]:]
+	if dm := lastMatch(dataRx, rest); dm != nil {
+		d.DataDecisao = isoDate(rest[dm[2]:dm[3]], rest[dm[4]:dm[5]], rest[dm[6]:dm[7]])
+		subj := rest[:dm[0]]
+		if dl := decisaoRx.FindStringIndex(subj); dl != nil {
+			d.Decisao = strings.TrimRight(strings.TrimSpace(subj[dl[1]:]), ". ")
+			subj = subj[:dl[0]]
+		}
+		d.Assuntos = SplitAssuntos(subj)
+	} else {
+		d.Assuntos = SplitAssuntos(rest)
+		d.Flags = append(d.Flags, FlagParseError)
+	}
+	return d, true
 }
 
 func orgaoAt(body string, heads [][]int, pos int) string {

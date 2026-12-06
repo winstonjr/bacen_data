@@ -21,6 +21,7 @@ const (
 	SettingParserVersion = "parser_version"
 	SettingTickSeconds   = "tick_seconds"
 	SettingCheckHours    = "check_hours"
+	SettingBlockCooldown = "block_cooldown_minutes"
 )
 
 // Settings are the runtime knobs of the DOU job.
@@ -34,12 +35,14 @@ type Settings struct {
 	ParserVersion int
 	Tick          time.Duration
 	CheckEvery    time.Duration // time between two daily checks once the backfill is done
+	BlockCooldown time.Duration // pause of the whole job after a firewall answer
 }
 
 // DefaultSettings returns the spec defaults.
 func DefaultSettings() Settings {
-	return Settings{Enabled: true, FromMonth: "2020-01", CheckDays: 5, Gap: 3 * time.Second, BatchPages: 100,
-		RetryMaxHours: 168, ParserVersion: ParserVersion, Tick: 60 * time.Second, CheckEvery: 12 * time.Hour}
+	return Settings{Enabled: true, FromMonth: "2020-01", CheckDays: 5, Gap: 5 * time.Second, BatchPages: 100,
+		RetryMaxHours: 168, ParserVersion: ParserVersion, Tick: 60 * time.Second, CheckEvery: 12 * time.Hour,
+		BlockCooldown: 15 * time.Minute}
 }
 
 // DefaultSettingsMap is what gets seeded into dou_settings (missing keys only).
@@ -49,8 +52,9 @@ func DefaultSettingsMap() map[string]string {
 		SettingEnabled: "1", SettingFromMonth: d.FromMonth, SettingCheckDays: strconv.Itoa(d.CheckDays),
 		SettingGapSeconds: strconv.Itoa(int(d.Gap / time.Second)), SettingBatchPages: strconv.Itoa(d.BatchPages),
 		SettingRetryMaxHours: strconv.Itoa(d.RetryMaxHours), SettingParserVersion: strconv.Itoa(d.ParserVersion),
-		SettingTickSeconds: strconv.Itoa(int(d.Tick / time.Second)),
-		SettingCheckHours:  strconv.Itoa(int(d.CheckEvery / time.Hour)),
+		SettingTickSeconds:   strconv.Itoa(int(d.Tick / time.Second)),
+		SettingCheckHours:    strconv.Itoa(int(d.CheckEvery / time.Hour)),
+		SettingBlockCooldown: strconv.Itoa(int(d.BlockCooldown / time.Minute)),
 	}
 }
 
@@ -106,6 +110,9 @@ func ParseSettings(kv map[string]string) (Settings, error) {
 	hours := int(s.CheckEvery / time.Hour)
 	intIn(SettingCheckHours, 1, &hours)
 	s.CheckEvery = time.Duration(hours) * time.Hour
+	cool := int(s.BlockCooldown / time.Minute)
+	intIn(SettingBlockCooldown, 1, &cool)
+	s.BlockCooldown = time.Duration(cool) * time.Minute
 	return s, firstErr
 }
 

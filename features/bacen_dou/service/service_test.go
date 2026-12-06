@@ -5,6 +5,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"strconv"
 	"testing"
 	"time"
 
@@ -87,7 +88,7 @@ func TestBackfill_D2_D7_D10(t *testing.T) {
 	assert.Equal(t, domain.RunOK, r.Status)
 	assert.Equal(t, 4, r.Summary.Searches, "2 terms × (November, December)")
 	assert.Equal(t, 4, r.Summary.PagesFetched, "180, its continuation 181, 98, 150")
-	assert.Equal(t, 3*time.Second, e.pt.gap, "gap_seconds applied")
+	assert.Equal(t, 5*time.Second, e.pt.gap, "gap_seconds applied")
 
 	st, _ := e.st.MonthStates(e.ctx)
 	assert.Equal(t, domain.MonthDone, st["2026-11"].Status)
@@ -164,8 +165,12 @@ func TestFirewallStopsTheTick_D12(t *testing.T) {
 	assert.Equal(t, []string{"2026-11"}, e.st.failedSearch)
 	st, _ := e.st.MonthStates(e.ctx)
 	assert.False(t, st["2026-11"].NextAttemptAt.IsZero(), "backoff")
+	e.pt.blockAll = false
 	r = e.tick()
-	assert.Equal(t, domain.RunKindBackfill, r.Kind, "December can still be searched")
+	assert.True(t, r.Idle, "the whole job pauses for block_cooldown_minutes")
+	e.clock.t = e.clock.t.Add(16 * time.Minute)
+	r = e.tick()
+	assert.Equal(t, domain.RunKindBackfill, r.Kind, "after the cooldown, December can be searched")
 
 	e2 := newEnv(t)
 	e2.pt.blockPage = true
@@ -195,11 +200,12 @@ func TestReparse_D8(t *testing.T) {
 	e := newEnv(t)
 	e.tick()
 	fetched := len(e.pt.fetched)
-	e.st.set(domain.SettingParserVersion, "2")
+	next := domain.ParserVersion + 1
+	e.st.set(domain.SettingParserVersion, strconv.Itoa(next))
 	r := e.tick()
 	assert.Equal(t, domain.RunKindReparse, r.Kind)
 	assert.Equal(t, fetched, len(e.pt.fetched), "no download")
-	assert.Equal(t, 2, e.st.pages[key("2026-12-04", 150)].version)
+	assert.Equal(t, next, e.st.pages[key("2026-12-04", 150)].version)
 	assert.Equal(t, 9, r.Summary.Decisions, "3 on each relevant page (180 completed by 181, 98, 150)")
 }
 

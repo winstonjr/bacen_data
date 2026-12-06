@@ -119,6 +119,10 @@ func (c *Client) do(ctx context.Context, req *http.Request) (int, []byte, error)
 		return 0, nil, &output.FetchError{URL: req.URL.String(), Err: err}
 	}
 	if rejectedRx.Match(body) {
+		// Start over with a fresh session after a firewall answer.
+		c.mu.Lock()
+		c.action, c.cookies = "", map[string]string{}
+		c.mu.Unlock()
 		return status, body, &output.FetchError{URL: req.URL.String(), Status: status, Err: output.ErrBlocked}
 	}
 	return status, body, nil

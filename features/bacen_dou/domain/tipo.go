@@ -51,7 +51,7 @@ var tipoRules = []struct {
 	{TipoFusao, regexp.MustCompile(`\bfusao\b`)},
 	{TipoCisao, regexp.MustCompile(`\bcisao\b`)},
 	{TipoTransformacao, regexp.MustCompile(`transformacao`)},
-	{TipoAutorizacao, regexp.MustCompile(`autorizacao para (funcionamento|funcionar|operar)|constituicao`)},
+	{TipoAutorizacao, regexp.MustCompile(`autorizacao|constituicao`)},
 	{TipoDenominacao, regexp.MustCompile(`denominacao`)},
 	{TipoObjetoSocial, regexp.MustCompile(`objeto social`)},
 	{TipoSede, regexp.MustCompile(`\bsede\b`)},

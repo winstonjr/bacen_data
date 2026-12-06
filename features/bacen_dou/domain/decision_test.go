@@ -155,9 +155,44 @@ func TestSplitAssuntos_D5(t *testing.T) {
 		{"arquivamento do pedido de autorização", TipoArquivamento},
 		{"redução do capital de R$ 10,00 para R$ 5,00", TipoCapital},
 		{"mudança de categoria para cooperativa de crédito plena", TipoOutro},
+		{"autorização para representação no País", TipoAutorizacao},
+		{"autorização para prestar de serviços de pagamento relativos à modalidade emissor de moeda eletrônica", TipoAutorizacao},
+		{"cancelamento da autorização para funcionamento", TipoCancelamento},
+		{"arquivamento do pedido de autorização para funcionar", TipoArquivamento},
 	} {
 		assert.Equal(t, c.tipo, ClassifyAssunto(c.in), c.in)
 	}
 	assert.Equal(t, int64(9247368800), SplitAssuntos("alteração do capital de R$ 9.000.000,00 para R$ 92.473.688,00")[0].CapitalPara)
 	assert.Zero(t, Reais("1.000"))
+}
+
+func TestParsePage_ForeignWithoutCNPJ(t *testing.T) {
+	b := ParsePage(text(t, "dou3_20200731_p51_foreign.txt"))
+	require.True(t, b.Relevant)
+	assert.False(t, b.Cut)
+	require.Len(t, b.Decisions, 5, "the foreign representation does not swallow the next decision")
+	m := byProc(b)
+	mir := m["156691"]
+	assert.Equal(t, "Mirabaud SCA", mir.Instituicao)
+	assert.Empty(t, mir.CNPJRaiz)
+	assert.Equal(t, OrgaoDiretor, mir.Orgao)
+	assert.Equal(t, "2020-06-25", mir.DataDecisao)
+	our := m["176611"]
+	assert.Equal(t, "Banco Ourinvest S.A.", our.Instituicao)
+	assert.Equal(t, "78632767", our.CNPJRaiz)
+	assert.Equal(t, OrgaoDeorf, our.Orgao)
+	assert.Equal(t, int64(50000000), m["176407"].Assuntos[0].CapitalPara, `"alteração do capital social de"`)
+	for _, d := range b.Decisions {
+		assert.Empty(t, d.Flags, d.Processo)
+	}
+}
+
+func TestParsePage_NeverPanics(t *testing.T) {
+	// Truncations of real pages at every length must not panic.
+	for _, name := range []string{"dou3_20200731_p51_foreign.txt", "dou3_20261204_p150.txt"} {
+		full := text(t, name)
+		for n := 0; n < len(full); n += 97 {
+			assert.NotPanics(t, func() { ParsePage(full[:n]) })
+		}
+	}
 }

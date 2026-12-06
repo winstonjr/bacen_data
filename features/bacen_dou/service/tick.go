@@ -26,6 +26,9 @@ func (s *Service) Tick(ctx context.Context) (input.TickResult, error) {
 	}
 	s.d.Portal.SetGap(st.Gap)
 	now := s.d.Clock.Now()
+	s.mu.Lock()
+	cooling := now.Before(s.blockedUntil)
+	s.mu.Unlock()
 	pv := st.EffectiveParserVersion()
 
 	// 1. Re-parse stored pages first: no network (D8).
@@ -36,9 +39,16 @@ func (s *Service) Tick(ctx context.Context) (input.TickResult, error) {
 	if len(stored) > 0 {
 		return s.run(ctx, domain.RunKindReparse, func(sum *domain.RunSummary) error {
 			for _, p := range stored {
-				b := domain.ParsePage(p.Text)
-				if p.NextText != "" {
-					b = domain.ParseContinued(p.Text, p.NextText)
+				text, next := p.Text, p.NextText
+				b, err := safeParse(func() domain.Block {
+					if next != "" {
+						return domain.ParseContinued(text, next)
+					}
+					return domain.ParsePage(text)
+				})
+				if err != nil {
+					sum.Fail(fmt.Sprintf("reparse %s p.%d", p.Key.Data, p.Key.Pagina), err.Error())
+					continue
 				}
 				if err := s.d.Pages.SaveReparse(ctx, p.SHA256, b, pv); err != nil {
 					return err
@@ -47,6 +57,11 @@ func (s *Service) Tick(ctx context.Context) (input.TickResult, error) {
 			}
 			return nil
 		})
+	}
+
+	if cooling {
+		res.Idle = true // the portal blocked us recently
+		return res, nil
 	}
 
 	months := domain.Months(st.FromMonth, now)
@@ -140,6 +155,15 @@ func (s *Service) run(ctx context.Context, kind string, work func(*domain.RunSum
 		res.Summary.Fail("run", werr.Error())
 	}
 	res.Status = status
+	for _, w := range res.Summary.Warnings {
+		if w == domain.WarnBlocked {
+			if st, err := s.Settings(ctx); err == nil {
+				s.mu.Lock()
+				s.blockedUntil = s.d.Clock.Now().Add(st.BlockCooldown)
+				s.mu.Unlock()
+			}
+		}
+	}
 	if err := s.d.Runs.FinishRun(context.WithoutCancel(ctx), output.RunResult{ID: id, Status: status, Summary: res.Summary,
 		Finished: s.d.Clock.Now()}); err != nil && werr == nil {
 		werr = err
@@ -246,7 +270,10 @@ func (s *Service) fetchPage(ctx context.Context, st domain.Settings, k domain.Pa
 		return 1, nil // recorded as failed
 	}
 	used := 1
-	b := domain.ParsePage(text)
+	b, err := safeParse(func() domain.Block { return domain.ParsePage(text) })
+	if err != nil {
+		return used, s.failPage(ctx, st, k, err, sum)
+	}
 	if b.Cut {
 		nk := domain.PageKey{Data: k.Data, Jornal: k.Jornal, Pagina: k.Pagina + 1}
 		nextText, err := s.d.Pages.PageText(ctx, nk)
@@ -260,14 +287,20 @@ func (s *Service) fetchPage(ctx context.Context, st domain.Settings, k domain.Pa
 				return used, err
 			}
 			if np != nil {
-				if err := s.save(ctx, pv, nk, np, nt, domain.ParsePage(nt), sum); err != nil {
+				nb, perr := safeParse(func() domain.Block { return domain.ParsePage(nt) })
+				if perr != nil {
+					return used, s.failPage(ctx, st, nk, perr, sum)
+				}
+				if err := s.save(ctx, pv, nk, np, nt, nb, sum); err != nil {
 					return used, err
 				}
 				nextText = nt
 			}
 		}
 		if nextText != "" {
-			b = domain.ParseContinued(text, nextText)
+			if cb, err := safeParse(func() domain.Block { return domain.ParseContinued(text, nextText) }); err == nil {
+				b = cb
+			}
 		}
 	}
 	return used, s.save(ctx, pv, k, page, text, b, sum)
@@ -309,4 +342,21 @@ func (s *Service) save(ctx context.Context, pv int, k domain.PageKey, pdf []byte
 		sum.AddDecisions(b.Decisions)
 	}
 	return nil
+}
+
+// safeParse runs a parse and turns a panic into an error, so one odd page is
+// recorded as failed instead of stopping the app.
+func safeParse(f func() domain.Block) (b domain.Block, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("parser panic: %v", r)
+		}
+	}()
+	return f(), nil
+}
+
+// failPage records a page that could not be read; it is retried with backoff.
+func (s *Service) failPage(ctx context.Context, st domain.Settings, k domain.PageKey, cause error, sum *domain.RunSummary) error {
+	sum.Fail(fmt.Sprintf("page %s p.%d", k.Data, k.Pagina), cause.Error())
+	return s.d.Months.FailCandidate(context.WithoutCancel(ctx), k, cause.Error(), 0, s.d.Clock.Now(), st.RetryMaxHours)
 }

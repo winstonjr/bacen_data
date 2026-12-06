@@ -90,6 +90,11 @@ func (s *Scheduler) Tick(ctx context.Context) {
 		s.running = false
 		s.mu.Unlock()
 	}()
+	defer func() {
+		if r := recover(); r != nil {
+			s.cfg.Log.Error("bacen_dou: tick panicked; the job goes on next tick", "panic", r)
+		}
+	}()
 	if !s.bootstrap(ctx) {
 		return
 	}

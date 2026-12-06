@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"sync"
+	"time"
 
 	"bacen/features/bacen_dou/domain"
 	"bacen/features/bacen_dou/port/input"
@@ -28,7 +30,12 @@ type Deps struct {
 }
 
 // Service implements input.Dou and input.Status.
-type Service struct{ d Deps }
+type Service struct {
+	d Deps
+
+	mu           sync.Mutex
+	blockedUntil time.Time // after a firewall answer the whole job pauses (block_cooldown_minutes)
+}
 
 var (
 	_ input.Dou    = (*Service)(nil)
