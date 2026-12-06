@@ -216,3 +216,43 @@ func isoDate(d, m, y string) string {
 	}
 	return t.Format("2006-01-02")
 }
+
+// Search terms (spec §4.1). The portal matches all words, accent-sensitive;
+// they never contain double quotes (F6).
+const (
+	TermStrict = "processos decididos pelo departamento de organização do sistema financeiro"
+	TermLoose  = "departamento de organização do sistema financeiro"
+)
+
+var edicaoRx = regexp.MustCompile(`ISSN 1677-7069 Nº (\d+)`)
+
+// Edicao reads the edition number from a page's header ("" if absent).
+func Edicao(text string) string {
+	if m := edicaoRx.FindStringSubmatch(text); m != nil {
+		return m[1]
+	}
+	return ""
+}
+
+// CNPJRaiz turns a lookup query (8 or 14 digits, any punctuation) into a
+// CNPJ raiz; ok is false otherwise.
+func CNPJRaiz(q string) (string, bool) {
+	var b strings.Builder
+	for _, r := range q {
+		switch {
+		case r >= '0' && r <= '9':
+			b.WriteRune(r)
+		case strings.ContainsRune("./- ", r):
+		default:
+			return "", false
+		}
+	}
+	d := b.String()
+	switch len(d) {
+	case 8:
+		return d, true
+	case 14:
+		return d[:8], true
+	}
+	return "", false
+}

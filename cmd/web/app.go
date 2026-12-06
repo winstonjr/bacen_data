@@ -15,6 +15,11 @@ import (
 	cadservice "bacen/features/bacen_cadastro/service"
 	cadstore "bacen/features/bacen_cadastro/store"
 	cadsync "bacen/features/bacen_cadastro/sync"
+	doupdf "bacen/features/bacen_dou/adapter/output/pdftext"
+	douportal "bacen/features/bacen_dou/adapter/output/portal"
+	douservice "bacen/features/bacen_dou/service"
+	doustore "bacen/features/bacen_dou/store"
+	dousync "bacen/features/bacen_dou/sync"
 	ftchangefeed "bacen/features/bacen_fulltext/adapter/output/changefeed"
 	ftcontent "bacen/features/bacen_fulltext/adapter/output/content"
 	ftpdf "bacen/features/bacen_fulltext/adapter/output/pdf"
@@ -43,6 +48,8 @@ type config struct {
 	Tick       time.Duration // bacen_rss scheduler tick (0 = default)
 	FTTick     time.Duration // bacen_fulltext scheduler tick (0 = ft_settings.tick_sec)
 	CadTick    time.Duration // bacen_cadastro scheduler tick (0 = cad_settings.tick_seconds)
+	DouTick    time.Duration // bacen_dou scheduler tick (0 = dou_settings.tick_seconds)
+	DouNoWait  bool          // tests: no gap between DOU portal requests
 	HTTPClient *http.Client  // nil = default; tests inject a redirecting transport
 	Log        *slog.Logger
 }
@@ -57,6 +64,9 @@ type app struct {
 	ftSched  *ftsync.Scheduler
 	cad      *cadservice.Service
 	cadSched *cadsync.Scheduler
+	dou      *douservice.Service
+	douSched *dousync.Scheduler
+	douPDF   *doupdf.Extractor
 	client   *bcbhttp.Client // shared by every feature
 	mux      *http.ServeMux
 }
@@ -94,6 +104,13 @@ func build(ctx context.Context, cfg config) (*app, error) {
 	if err := cads.Migrate(ctx); err != nil {
 		_ = db.Close()
 		return nil, fmt.Errorf("migrate bacen_cadastro %s: %w", cfg.DBPath, err)
+	}
+	// bacen_dou shares the file, writes only dou_* tables and reads the
+	// cad_instituicao view (its migrations run after bacen_cadastro's).
+	dous := doustore.New(db)
+	if err := dous.Migrate(ctx); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("migrate bacen_dou %s: %w", cfg.DBPath, err)
 	}
 
 	// 2. Outbound adapters (one shared, rate-limited client)
@@ -144,10 +161,27 @@ func build(ctx context.Context, cfg config) (*app, error) {
 		return nil, err
 	}
 
+	// bacen_dou: the DOU search portal through the same client (its own host
+	// slot) plus its own gap between requests; PDF text by PDFium (WASM).
+	portal := douportal.New(client)
+	if cfg.DouNoWait {
+		portal = portal.WithoutWait()
+	}
+	douPDF := doupdf.New()
+	dou, err := douservice.New(douservice.Deps{
+		Clock: realClock{}, Settings: dous, Months: dous, Pages: dous, Runs: dous, Status: dous,
+		Portal: portal, Extractor: douPDF, Log: cfg.Log,
+	})
+	if err != nil {
+		_ = db.Close()
+		return nil, err
+	}
+
 	// 4. Background jobs
 	sched := bsync.New(svc, bsync.Config{Tick: cfg.Tick, Configure: client.Configure, Log: cfg.Log})
 	ftSched := ftsync.New(ft, ftsync.Config{Tick: cfg.FTTick, Log: cfg.Log})
 	cadSched := cadsync.New(cad, cadsync.Config{Tick: cfg.CadTick, Log: cfg.Log})
+	douSched := dousync.New(dou, dousync.Config{Tick: cfg.DouTick, Log: cfg.Log})
 
 	// 5. Routes
 	mux := http.NewServeMux()
@@ -155,10 +189,13 @@ func build(ctx context.Context, cfg config) (*app, error) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok"))
 	})
-	registerRoutes(mux, svc, ft, cad)
+	registerRoutes(mux, svc, ft, cad, dou)
 
 	return &app{db: db, store: st, svc: svc, sched: sched, ft: ft, ftSched: ftSched, cad: cad, cadSched: cadSched,
-		client: client, mux: mux}, nil
+		dou: dou, douSched: douSched, douPDF: douPDF, client: client, mux: mux}, nil
 }
 
-func (a *app) Close() error { return a.db.Close() }
+func (a *app) Close() error {
+	_ = a.douPDF.Close()
+	return a.db.Close()
+}

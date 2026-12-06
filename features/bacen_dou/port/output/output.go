@@ -146,6 +146,8 @@ type RunLog interface {
 	StartRun(ctx context.Context, kind string, now time.Time) (string, error)
 	FinishRun(ctx context.Context, r RunResult) error
 	CloseStaleRuns(ctx context.Context, now time.Time) (int, error)
+	// LastFinished is when the latest run of a kind finished (zero if never).
+	LastFinished(ctx context.Context, kind string) (time.Time, error)
 }
 
 // YearStatus is one year on the status page.

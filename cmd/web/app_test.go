@@ -86,6 +86,9 @@ func (f *bcbFake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if f.cadastro(w, r) {
 		return
 	}
+	if f.dou(w, r) {
+		return
+	}
 	switch p := r.URL.Path; {
 	case strings.HasPrefix(p, "/api/feed/"):
 		file, ok := f.atom[uri]
@@ -139,6 +142,7 @@ func setup(t *testing.T) (*app, *bcbFake, context.Context) {
 	a, err := build(ctx, config{
 		DBPath:     filepath.Join(t.TempDir(), "raw_bc_rss.db"),
 		HTTPClient: &http.Client{Transport: redirect{target}},
+		DouNoWait:  true,
 		Log:        slog.New(slog.NewTextHandler(io.Discard, nil)),
 	})
 	require.NoError(t, err)

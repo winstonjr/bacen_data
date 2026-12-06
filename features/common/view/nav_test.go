@@ -30,3 +30,11 @@ func TestNav_UnknownSectionHasNoActiveEntry(t *testing.T) {
 		assert.False(t, it.Active)
 	}
 }
+
+func TestNav_DOU(t *testing.T) {
+	items := Nav(SectionDOU)
+	assert.Len(t, items, 4)
+	assert.Equal(t, "/bko/dou", items[3].Href)
+	assert.True(t, items[3].Active)
+	assert.False(t, items[2].Active)
+}

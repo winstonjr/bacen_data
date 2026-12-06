@@ -1,0 +1,139 @@
+package view
+
+import (
+	"fmt"
+	common "bacen/features/common/view"
+)
+
+// DouPage is the full /bko/dou page (D16).
+templ DouPage(h Header, years []YearRow, runs []RunRow, l Lookup) {
+	@common.Layout("DOU Seção 3", common.Nav(common.SectionDOU)) {
+		@common.Card("Decisões do BCB por CNPJ") {
+			<form class="w-full flex items-center mb-2" action="/bko/dou" method="get"
+				hx-get="/bko/dou/lookup" hx-target="#dou-lookup" hx-swap="outerHTML" hx-push-url="false">
+				<input class="bg-grey-200 appearance-none border-1 border-grey-200 rounded w-64 py-2 px-4 mr-2 text-grey-darker leading-tight focus:outline-none focus:bg-white"
+					type="search" name="cnpj" value={ l.Query } placeholder="CNPJ ou raiz (8 dígitos)" inputmode="numeric" autocomplete="off"/>
+				<button class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded" type="submit">Consultar</button>
+			</form>
+			@DouLookup(l)
+		}
+		@common.Card("DOU Seção 3: decisões do BCB desde 2020") {
+			@DouTable(h, years, runs)
+		}
+	}
+}
+
+// DouLookup is the lookup fragment.
+templ DouLookup(l Lookup) {
+	<div id="dou-lookup">
+		if l.Invalid {
+			<p class="text-sm text-red-500">"{ l.Query }" não é um CNPJ.</p>
+		} else if l.CNPJRaiz != "" && len(l.Decisions) == 0 {
+			<p class="text-sm">Nenhuma decisão para o CNPJ raiz { l.CNPJRaiz }.</p>
+		} else if len(l.Decisions) > 0 {
+			<table class="table-responsive w-full rounded">
+				<thead>
+					<tr>
+						<th class="border px-4 py-2">Publicação</th>
+						<th class="border px-4 py-2">Processo</th>
+						<th class="border px-4 py-2">Assuntos</th>
+						<th class="border px-4 py-2">Capital</th>
+						<th class="border px-4 py-2">Órgão</th>
+						<th class="border px-4 py-2">Decisão</th>
+						<th class="border px-4 py-2">Página</th>
+					</tr>
+				</thead>
+				<tbody>
+					for _, d := range l.Decisions {
+						<tr>
+							<td class="border px-4 py-2 text-sm">{ d.Publicacao }</td>
+							<td class="border px-4 py-2 text-sm">{ d.Processo }<br/><span class="text-xs text-grey-dark">{ d.Instituicao }</span></td>
+							<td class="border px-4 py-2 text-sm">{ d.Tipos }
+								if d.Flags != "" {
+									<br/><span class="text-xs text-yellow-600">{ d.Flags }</span>
+								}
+							</td>
+							<td class="border px-4 py-2 text-sm">{ d.Capital }</td>
+							<td class="border px-4 py-2 text-sm">{ d.Orgao }</td>
+							<td class="border px-4 py-2 text-sm">{ d.Data }<br/><span class="text-xs text-grey-dark">{ d.Decisao }</span></td>
+							<td class="border px-4 py-2 text-sm"><a href={ templ.SafeURL(d.Link) } target="_blank" rel="noopener">ver</a></td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		}
+	</div>
+}
+
+// DouTable is the auto-refreshing fragment (every 10 s).
+templ DouTable(h Header, years []YearRow, runs []RunRow) {
+	<div id="dou-table" hx-get="/bko/dou/table" hx-trigger="every 10s" hx-swap="outerHTML">
+		<p class="text-sm mb-3">
+			if !h.Enabled {
+				<span class="rounded px-2 py-1 text-white text-xs bg-gray-500">desativado</span>
+			}
+			if h.LatestPublication != "" {
+				Última publicação lida: { h.LatestPublication }
+			} else {
+				Nenhuma página lida ainda.
+			}
+		</p>
+		<table class="table-responsive w-full rounded mb-4">
+			<thead>
+				<tr>
+					<th class="border px-4 py-2">Ano</th>
+					<th class="border px-4 py-2">Meses concluídos</th>
+					<th class="border px-4 py-2">Parciais</th>
+					<th class="border px-4 py-2">Pendentes</th>
+					<th class="border px-4 py-2">Páginas com decisões</th>
+					<th class="border px-4 py-2">Outras páginas</th>
+					<th class="border px-4 py-2">Decisões</th>
+					<th class="border px-4 py-2">Erros de leitura</th>
+					<th class="border px-4 py-2">Por tipo</th>
+				</tr>
+			</thead>
+			<tbody>
+				for _, y := range years {
+					<tr>
+						<td class="border px-4 py-2">{ fmt.Sprint(y.Year) }</td>
+						<td class="border px-4 py-2 text-right">{ fmt.Sprint(y.Done) }</td>
+						<td class="border px-4 py-2 text-right">{ fmt.Sprint(y.Partial) }</td>
+						<td class="border px-4 py-2 text-right">{ fmt.Sprint(y.Pending) }</td>
+						<td class="border px-4 py-2 text-right">{ fmt.Sprint(y.PagesRelevant) }</td>
+						<td class="border px-4 py-2 text-right">{ fmt.Sprint(y.PagesOther) }</td>
+						<td class="border px-4 py-2 text-right">{ fmt.Sprint(y.Decisions) }</td>
+						<td class="border px-4 py-2 text-right text-yellow-600">{ fmt.Sprint(y.ParseErrors) }</td>
+						<td class="border px-4 py-2 text-xs">{ y.Tipos }</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+		<h3 class="mb-2">Últimas execuções</h3>
+		if len(runs) == 0 {
+			<p class="text-sm">Nenhuma execução ainda.</p>
+		} else {
+			<table class="table-responsive w-full rounded">
+				<thead>
+					<tr>
+						<th class="border px-4 py-2">Início</th>
+						<th class="border px-4 py-2">Tipo</th>
+						<th class="border px-4 py-2">Status</th>
+						<th class="border px-4 py-2">Duração</th>
+						<th class="border px-4 py-2">Observações</th>
+					</tr>
+				</thead>
+				<tbody>
+					for _, r := range runs {
+						<tr>
+							<td class="border px-4 py-2 text-sm">{ r.Started }</td>
+							<td class="border px-4 py-2 text-sm">{ r.Kind }</td>
+							<td class="border px-4 py-2"><span class={ "rounded px-2 py-1 text-white text-xs", StatusBadge(r.Status) }>{ r.Status }</span></td>
+							<td class="border px-4 py-2 text-sm">{ r.Duration }</td>
+							<td class="border px-4 py-2 text-xs">{ r.Note }</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		}
+	</div>
+}

@@ -210,3 +210,10 @@ func viewerURL(data, jornal string, pagina int) string {
 	}
 	return fmt.Sprintf("https://pesquisa.in.gov.br/imprensa/jsp/visualiza/index.jsp?jornal=%s&pagina=%d&data=%s", jornal, pagina, d.Format("02/01/2006"))
 }
+
+// LastFinished implements output.RunLog.
+func (s *Store) LastFinished(ctx context.Context, kind string) (time.Time, error) {
+	var t sql.NullString
+	err := s.r.QueryRowContext(ctx, `SELECT MAX(finished_at) FROM dou_runs WHERE kind = ? AND finished_at IS NOT NULL`, kind).Scan(&t)
+	return parseTS(t), err
+}
