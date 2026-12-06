@@ -53,7 +53,7 @@ var ftIndex = func() map[string]string {
 func (f *bcbFake) record(r *http.Request) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.hits = append(f.hits, hit{host: r.Host, at: time.Now()})
+	f.hits = append(f.hits, hit{host: r.Host, path: r.URL.Path, at: time.Now()})
 	if r.URL.Path == "/api/search/app/normativos/buscanormativos" {
 		q := r.URL.Query()
 		if f.filters[q.Get("sortlist")] == nil {
@@ -257,9 +257,10 @@ func TestEndToEndFullText(t *testing.T) {
 	}
 }
 
-// TestSharedRateLimit: both features use one client, so together they never
-// exceed rate_limit_per_sec on www.bcb.gov.br (S24). Burst is 1, so any
-// one-second window holds at most rate+1 requests.
+// TestSharedRateLimit: bacen_rss, bacen_fulltext and bacen_cadastro use one
+// client, so together they never exceed rate_limit_per_sec on www.bcb.gov.br
+// (bacen_fulltext S24, bacen_cadastro K28). Burst is 1, so any one-second
+// window holds at most rate+1 requests.
 func TestSharedRateLimit(t *testing.T) {
 	a, fake, ctx := setup(t)
 	settleRSS(t, a, ctx)
@@ -279,21 +280,30 @@ func TestSharedRateLimit(t *testing.T) {
 
 	runCtx, cancel := context.WithTimeout(ctx, 2500*time.Millisecond)
 	defer cancel()
-	done := make(chan struct{}, 2)
+	done := make(chan struct{}, 3)
 	go func() { a.sched.Tick(runCtx); a.sched.Wait(); done <- struct{}{} }()
 	go func() { a.ftSched.Tick(runCtx); done <- struct{}{} }()
+	go func() { a.cadSched.Tick(runCtx); done <- struct{}{} }()
+	<-done
 	<-done
 	<-done
 
 	fake.mu.Lock()
 	var times []time.Time
+	cadastro := 0
 	for _, h := range fake.hits {
 		if h.host == "www.bcb.gov.br" {
 			times = append(times, h.at)
+			switch {
+			case h.path == "/api/servico/sitebcb/conteudosite", h.path == "/api/servico/sitebcb/Documentos/byListGuid",
+				strings.HasPrefix(h.path, "/content/estabilidadefinanceira/"):
+				cadastro++
+			}
 		}
 	}
 	fake.mu.Unlock()
-	require.GreaterOrEqual(t, len(times), 8, "both features made requests")
+	require.GreaterOrEqual(t, len(times), 8, "the features made requests")
+	assert.Positive(t, cadastro, "bacen_cadastro made requests to www.bcb.gov.br during the window")
 	sort.Slice(times, func(i, j int) bool { return times[i].Before(times[j]) })
 	for i := range times {
 		inWindow := 0
@@ -303,6 +313,7 @@ func TestSharedRateLimit(t *testing.T) {
 		assert.LessOrEqual(t, inWindow, rps+1, "window starting at request %d", i)
 	}
 	assert.Greater(t, count(t, a.db.Read, `SELECT COUNT(*) FROM ft_runs`), 0, "bacen_fulltext ran during the window")
+	assert.Greater(t, count(t, a.db.Read, `SELECT COUNT(*) FROM cad_runs`), 0, "bacen_cadastro ran during the window")
 }
 
 func status(t *testing.T, a *app, slug, key string) string {

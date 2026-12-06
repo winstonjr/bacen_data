@@ -40,10 +40,10 @@
 - [x] F4 Status & lookup (K26, K27, K29)
 
 ## G. Scheduler, wiring, UI
-- [ ] G1 Scheduler (K02, K07)
-- [ ] G2 Composition root, shared client (K28)
-- [ ] G3 `/cadastro` page with lookup (K29)
-- [ ] G4 Integration test (K01, K05, K26, K28)
+- [x] G1 Scheduler (K02, K07)
+- [x] G2 Composition root, shared client (K28)
+- [x] G3 `/cadastro` page with lookup (K29)
+- [x] G4 Integration test (K01, K05, K26, K28)
 
 ## H. Hardening & docs
 - [ ] H1 Live smoke
