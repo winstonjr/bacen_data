@@ -118,7 +118,7 @@ An empty or failed response never marks rows as removed.
 ### 5.1 Control tables
 ```sql
 cad_sources(source TEXT PRIMARY KEY, kind TEXT NOT NULL, pasta TEXT, active INTEGER NOT NULL DEFAULT 1)
-cad_settings(key TEXT PRIMARY KEY, value TEXT NOT NULL)
+cad_settings(key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL)  -- missing keys are seeded at start; existing values are never overwritten
   -- enabled=1, check_minutes=1440, tick_seconds=60, batch_size=200,
   -- ifdata_from=200003, ifdata_recheck=2, parser_version=1
 cad_state(source TEXT, period TEXT, status TEXT CHECK (status IN ('done','empty','parse_error','error')),
@@ -146,7 +146,9 @@ cad_unicad_conglomerados(period, file_sha256, sheet, row_no, posicao, tipo_congl
   flags, extra_json, PRIMARY KEY (period, file_sha256, sheet, row_no))
 ```
 The current rows are those whose `file_sha256` belongs to the current file of that `(source, period)`.
-Indexes: `(cnpj_raiz, period)` on both row tables.
+Indexes: `(cnpj_raiz, period)` on both row tables, and a covering index `(source, period, sha256, version_status)` on `cad_unicad_files`, so that joining rows to their current file never reads the rows that hold the ZIP bytes.
+`cnpj_raiz` is NULL for `no_cnpj` rows. `flags` is comma-separated; `extra_json` is an object keyed by header text.
+If BCB publishes an older file again (same sha256), that stored file is made current again; it is not inserted twice.
 
 ### 5.3 IF.data and snapshots
 ```sql
@@ -160,6 +162,8 @@ cad_snapshot_rows(source, row_key, content_hash, raw_json, cnpj_raiz, first_seen
 ```
 
 ### 5.4 Views (read-only conveniences for `bacen_refined` and `bacen_search`)
+Helper views: `cad_unicad_sedes_current`, `cad_unicad_conglomerados_current` (rows of current files) and `cad_ifdata_current` (current and not removed).
+The two main views avoid window functions so that a filter on `cnpj_raiz` reaches the indexes. With the full Unicad history loaded (540,740 rows), a lookup takes ~1 ms and a full scan of `cad_instituicao` takes ~50 ms.
 - `cad_instituicao` has one row per `cnpj_raiz` with:
   - latest name and segment (latest Unicad month if present there, otherwise latest IF.data quarter);
   - `em_funcionamento` (in the latest Unicad month of its folder), `situacao_ifdata`, `sr`, `tc`;

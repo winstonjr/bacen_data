@@ -259,3 +259,14 @@ Spike code: session scratchpad `xlsspike/` (throwaway, not committed).
 | **Total** | **1,105** | **540,740** | 0 | 2,118 | 0 | 10 | 2 | **0** |
 
 Every file has a Posição date.
+
+**Store performance (D5, 2026-12-06).** All 1,105 files parsed and stored in a fresh database: 540,740 rows in 19 s, plus 5 IF.data quarters (~5k rows each). With ZIP bytes, the database is ~370 MB.
+
+| Query | First version (window functions) | Final |
+|---|---|---|
+| Lookup by CNPJ raiz (`cad_instituicao` + `cad_nome_historico`) | 10.3 s | 0.1–1.4 ms |
+| Full scan of `cad_instituicao` (5,529 rows) | 10.3 s | 47 ms |
+| Full scan of `cad_nome_historico` (20,821 rows) | 0.5 s | 0.47 s |
+
+Two changes did it. First, the views use correlated lookups through the `cnpj_raiz` indexes instead of window functions, which SQLite cannot narrow to one CNPJ. Second, a covering index `(source, period, sha256, version_status)` on `cad_unicad_files` keeps the row-to-current-file join off the pages that hold the ZIP bytes.
+Re-run: `BACEN_CAD_SWEEP=<dir> BACEN_CAD_IFDATA='<dir>/ifc_*.json' go test ./features/bacen_cadastro/store -run TestPerf -v`.

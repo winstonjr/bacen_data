@@ -22,11 +22,11 @@
 - [x] C4 Sweep test over all downloaded files
 
 ## D. Store
-- [ ] D1 Migrations & seed (K01)
-- [ ] D2 Unicad file repo (K05, K06, K15, K16)
-- [ ] D3 IF.data repo (K18, K20, K21)
-- [ ] D4 Snapshot repo (K22, K23)
-- [ ] D5 State, runs, status, views, lookup (K24, K26, K27, K29)
+- [x] D1 Migrations & seed (K01)
+- [x] D2 Unicad file repo (K05, K06, K15, K16)
+- [x] D3 IF.data repo (K18, K20, K21)
+- [x] D4 Snapshot repo (K22, K23)
+- [x] D5 State, runs, status, views, lookup (K24, K26, K27, K29)
 
 ## E. Adapters
 - [ ] E1 Unicad list + download (K03–K06)
