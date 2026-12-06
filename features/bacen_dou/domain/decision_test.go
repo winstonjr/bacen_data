@@ -196,3 +196,16 @@ func TestParsePage_NeverPanics(t *testing.T) {
 		}
 	}
 }
+
+func TestParsePage_OrdinalFirstDay(t *testing.T) {
+	page := "DEPARTAMENTO DE ORGANIZAÇÃO DO SISTEMA FINANCEIRO AVISOS PROCESSOS APROVADOS PELO DEPARTAMENTO DE ORGANIZAÇÃO DO SISTEMA FINANCEIRO " +
+		"169957 - Banco Arbi S.A. (CNPJ 54.403.563). Assunto: alteração do capital de R$64.633.173,87 para R$62.633.173,87 (AGE de 13.1.2020). " +
+		"Decisão: Gerente-Técnico da GTRJA. Data: 1º.6.2020. FULANO Chefe"
+	b := ParsePage(page)
+	require.Len(t, b.Decisions, 1)
+	d := b.Decisions[0]
+	assert.Empty(t, d.Flags)
+	assert.Equal(t, "2020-06-01", d.DataDecisao)
+	assert.Equal(t, "Gerente-Técnico da GTRJA", d.Decisao)
+	assert.Equal(t, int64(6263317387), d.Assuntos[0].CapitalPara)
+}

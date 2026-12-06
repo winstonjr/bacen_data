@@ -8,7 +8,7 @@ import (
 
 // ParserVersion is the version of the decision parser. Raise it when a change
 // should re-parse stored pages (D8).
-const ParserVersion = 2
+const ParserVersion = 3
 
 // Deciding bodies (the heading above a group of decisions).
 const (
@@ -66,7 +66,7 @@ var (
 	cnpjRx      = regexp.MustCompile(`\(CNPJ:? ?(\d{2}\.\d{3}\.\d{3})\)`)
 	signature   = regexp.MustCompile(`[A-ZÀ-Ý][A-ZÀ-Ý.' -]{3,80} Chefe(?: Substitut[oa])?\b`)
 	nextArea    = regexp.MustCompile(`ÁREA DE [A-ZÀ-Ý]`)
-	dataRx      = regexp.MustCompile(`Data: ?(\d{1,2})\.(\d{1,2})\.(\d{4})\.?`)
+	dataRx      = regexp.MustCompile(`Data: ?(\d{1,2})[ºo°]?\.(\d{1,2})\.(\d{4})\.?`)
 	decisaoRx   = regexp.MustCompile(`Decisão: ?`)
 )
 
