@@ -87,17 +87,15 @@ func (s RunSummary) Seen() int {
 // Failed is the number of items that ended parse_error or error.
 func (s RunSummary) Failed() int { return s.Counts[StatusError] + s.Counts[StatusParseError] }
 
-// RunStatus derives ok / partial / error from the counts. A run with nothing
-// counted is ok (nothing was due).
+// RunStatus derives ok or partial from the counts: any failed item makes the
+// run partial (K15, K23). A run with nothing counted is ok (nothing was due).
+// error is reserved for runs aborted by a persistence failure, which the
+// service sets itself.
 func (s RunSummary) RunStatus() string {
-	switch f := s.Failed(); {
-	case f == 0:
-		return RunOK
-	case f < s.Seen():
+	if s.Failed() > 0 {
 		return RunPartial
-	default:
-		return RunError
 	}
+	return RunOK
 }
 
 // JSON serialises the summary with empty lists as [] and sorted warnings.

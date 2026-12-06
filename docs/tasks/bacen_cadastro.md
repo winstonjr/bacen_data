@@ -34,10 +34,10 @@
 - [x] E3 Olinda snapshots (K22, K23)
 
 ## F. Services
-- [ ] F1 Check (K03, K04, K06, K07, K16)
-- [ ] F2 Process item (K05, K08–K24)
-- [ ] F3 RunBatch (K07, K25)
-- [ ] F4 Status & lookup (K26, K27, K29)
+- [x] F1 Check (K03, K04, K06, K07, K16)
+- [x] F2 Process item (K05, K08–K24)
+- [x] F3 RunBatch (K07, K25)
+- [x] F4 Status & lookup (K26, K27, K29)
 
 ## G. Scheduler, wiring, UI
 - [ ] G1 Scheduler (K02, K07)

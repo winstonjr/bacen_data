@@ -54,6 +54,21 @@ type IFDataFetcher interface {
 	Quarter(ctx context.Context, period string) ([]domain.IFDataRow, error)
 }
 
+// ParseMeta is what a parse learns about a file besides its rows.
+type ParseMeta struct {
+	Entry        string // spreadsheet name inside the ZIP
+	ExtraEntries int    // ignored ZIP entries
+	CNPJInvalid  int    // rows flagged cnpj_invalid
+}
+
+// Parser turns a Unicad ZIP into rows (implemented by parse/, which is pure).
+type Parser interface {
+	// Version is the code's parser version (K16).
+	Version() int
+	Sedes(zip []byte) ([]domain.Sede, ParseMeta, error)
+	Conglomerados(zip []byte, period string) ([]domain.Conglomerado, ParseMeta, error)
+}
+
 // SnapshotFetcher reads a full Olinda snapshot (BaaS or verified domains).
 type SnapshotFetcher interface {
 	Snapshot(ctx context.Context, source string) ([]domain.SnapshotRow, error)
@@ -237,4 +252,6 @@ type StatusReader interface {
 	LatestRuns(ctx context.Context, n int) ([]RunView, error)
 	// Lookup returns the institution of a CNPJ raiz and its names; nil when unknown.
 	Lookup(ctx context.Context, cnpjRaiz string) (*Institution, []NameHistory, error)
+	// LastCheckFinished is when the latest check run finished (zero if never).
+	LastCheckFinished(ctx context.Context) (time.Time, error)
 }

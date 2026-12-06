@@ -451,12 +451,18 @@ func TestRuns(t *testing.T) {
 		RowsInserted: 16, Summary: sum, Finished: now.Add(time.Minute)}))
 	assert.Error(t, e.st.FinishRun(e.ctx, output.RunResult{ID: "nope", Status: domain.RunOK, Finished: now}))
 
+	last, err := e.st.LastCheckFinished(e.ctx)
+	require.NoError(t, err)
+	assert.True(t, last.IsZero(), "no check finished yet")
 	stale, err := e.st.StartRun(e.ctx, domain.RunKindCheck, now.Add(time.Hour))
 	require.NoError(t, err)
 	n, err := e.st.CloseStaleRuns(e.ctx, now.Add(2*time.Hour))
 	require.NoError(t, err)
 	assert.Equal(t, 1, n)
 
+	last, err = e.st.LastCheckFinished(e.ctx)
+	require.NoError(t, err)
+	assert.True(t, last.Equal(now.Add(2*time.Hour)))
 	runs, err := e.st.LatestRuns(e.ctx, 10)
 	require.NoError(t, err)
 	require.Len(t, runs, 2)

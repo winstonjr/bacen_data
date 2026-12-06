@@ -59,18 +59,22 @@ func backoffElapsed(st State, now time.Time) bool {
 }
 
 // UnicadDue decides whether a listed file is due (K03, K04, K06, K16, K24).
-// A republished file (new date or size) is due even while backing off; a
-// parse_error is re-parsed from the stored ZIP only when the parser version
-// increased.
+// An item in error waits for its backoff whatever the listing says (a file
+// that never downloaded has no stored date, so it would otherwise look
+// changed on every check); a parse_error is re-parsed from the stored ZIP only
+// when the parser version increased.
 func UnicadDue(source string, it ListItem, st *State, parserVersion int, now time.Time) (Item, bool) {
 	item := Item{Source: source, Period: it.Period, File: &it}
 	switch {
 	case st == nil:
 		item.Reason = ReasonNew
+	case st.Status == StatusError:
+		if !backoffElapsed(*st, now) {
+			return Item{}, false
+		}
+		item.Reason = ReasonRetry
 	case !st.PublishedAt.Equal(it.PublishedAt) || st.Size != it.Size:
 		item.Reason = ReasonChanged
-	case st.Status == StatusError && backoffElapsed(*st, now):
-		item.Reason = ReasonRetry
 	case st.Status == StatusParseError && st.ParserVersion < parserVersion:
 		item.Reason = ReasonReparse
 	default:

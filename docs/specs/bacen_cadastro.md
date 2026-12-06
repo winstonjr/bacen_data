@@ -60,7 +60,7 @@ Each source is one row in `cad_sources`:
 | `olinda_baas`, `olinda_dominios` | olinda_snapshot | `current` |
 
 ### 4.2 Check cycle (scheduler)
-Every `check_minutes` (default 1440, once a day), and at start-up when no run has ever finished:
+At the first tick of every process start, then every `check_minutes` (default 1440, once a day). The due items are kept in memory until the next check, so a restart runs a check again (about 10 requests) instead of leaving due work waiting a day:
 1. **Unicad:** fetch the list for each folder (5 requests). An item is due when no file is stored for `(source, period)`, or when its `DataPublicacao` or `Tamanho` differs from the stored one.
 2. **IF.data:** due quarters are every quarter from `ifdata_from` to the current one that is not `done`, plus the last `ifdata_recheck` (default 2) `done` quarters. An empty `value` marks the quarter `empty`; it is tried again on the next cycle and is not an error.
 3. **Snapshots:** BaaS and domains are fetched once per cycle.
@@ -81,7 +81,7 @@ Every `check_minutes` (default 1440, once a day), and at start-up when no run ha
    - CEP keeps digits only and gets back the leading zero numeric cells lose ("6029900" → "06029900").
    - Dates become `YYYY-MM-DD`: Excel serials, `dd/mm/yyyy`, `dd.mm.yyyy`, `yyyy-mm-dd`, and `dd/mm/yy` (eight conglomerados files of 2019–2020; years 00–30 are 20yy, 31–99 are 19yy). A date that cannot be read is stored as written and marks the row `date_invalid`.
    - Rows with neither a valid CNPJ nor a name are skipped (blank lines and the "FONTE: …" footer).
-5. A file that cannot be parsed keeps its ZIP stored, gets state `parse_error` with the message, and is retried only when the file changes or the parser version (`parser_version`) increases.
+5. A file that cannot be parsed keeps its ZIP stored, gets state `parse_error` with the message, and is retried only when the file changes or the parser version increases. The effective version is the higher of the code's parser version and the `parser_version` setting, so an operator can force a re-parse; re-parsing uses the stored ZIP and covers files the listing no longer shows.
 
 ### 4.4 Storing an IF.data quarter
 One transaction per quarter. For each row, `content_hash = sha256(canonical JSON)`:
@@ -109,8 +109,8 @@ An empty or failed response never marks rows as removed.
 
 ### 4.6 Failures and politeness
 - Every request goes through the shared `bcbhttp.Client` (per-host limiter, retries).
-- Item failures are recorded in `cad_state` with `attempts` and `next_attempt_at = now + min(2^(attempts−1) h, 168 h)`.
-- A run with some failures is `partial`; a run that could not list anything is `error`.
+- Item failures are recorded in `cad_state` with `attempts` and `next_attempt_at = now + min(2^(attempts−1) h, 168 h)`. An item in `error` waits for its backoff even if the listing shows a new date or size (a file that never downloaded has no stored date, so it would otherwise look changed on every check). A parse error is not a fetch failure and has no backoff.
+- Any failed item (fetch error, parse error, failed folder listing) makes the run `partial`. `error` is reserved for a run aborted by a persistence failure; its unprocessed items stay queued.
 - A shutdown mid-item marks the run interrupted, not `error` (same rule as `bacen_fulltext`).
 
 ## 5. Data model (in `raw_bc_rss.db`, migration namespace `bacen_cadastro`, prefix `cad_`)

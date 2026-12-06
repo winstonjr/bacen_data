@@ -69,3 +69,11 @@ func (s *Store) LatestRuns(ctx context.Context, n int) ([]output.RunView, error)
 	}
 	return out, rows.Err()
 }
+
+// LastCheckFinished implements output.StatusReader.
+func (s *Store) LastCheckFinished(ctx context.Context) (time.Time, error) {
+	var t sql.NullString
+	err := s.r.QueryRowContext(ctx, `SELECT MAX(finished_at) FROM cad_runs WHERE kind = ? AND finished_at IS NOT NULL`,
+		domain.RunKindCheck).Scan(&t)
+	return parseTS(t), err
+}

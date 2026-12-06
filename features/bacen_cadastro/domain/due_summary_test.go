@@ -31,7 +31,9 @@ func TestUnicadDue(t *testing.T) {
 		{"size changed", ptr(with(stored, func(s *State) { s.Size++ })), 1, ReasonChanged, true},
 		{"K24 error backing off", ptr(with(stored, func(s *State) { s.Status = StatusError; s.NextAttemptAt = now.Add(time.Hour) })), 1, "", false},
 		{"error after backoff", ptr(with(stored, func(s *State) { s.Status = StatusError; s.NextAttemptAt = now })), 1, ReasonRetry, true},
-		{"changed while backing off", ptr(with(stored, func(s *State) { s.Status = StatusError; s.NextAttemptAt = now.Add(time.Hour); s.Size = 1 })), 1, ReasonChanged, true},
+		{"changed while backing off waits", ptr(with(stored, func(s *State) { s.Status = StatusError; s.NextAttemptAt = now.Add(time.Hour); s.Size = 1 })), 1, "", false},
+		{"K24 never downloaded, backing off", &State{Status: StatusError, Attempts: 1, NextAttemptAt: now.Add(time.Hour)}, 1, "", false},
+		{"never downloaded, backoff elapsed", &State{Status: StatusError, Attempts: 1, NextAttemptAt: now}, 1, ReasonRetry, true},
 		{"K15 parse_error same parser", ptr(with(stored, func(s *State) { s.Status = StatusParseError })), 1, "", false},
 		{"K16 parse_error older parser", ptr(with(stored, func(s *State) { s.Status = StatusParseError })), 2, ReasonReparse, true},
 		{"done is not re-parsed", &stored, 2, "", false},
@@ -118,7 +120,7 @@ func TestRunSummary(t *testing.T) {
 
 	var f RunSummary
 	f.Fail(SourceUnicadBancos, "list failed")
-	assert.Equal(t, RunError, f.RunStatus())
+	assert.Equal(t, RunPartial, f.RunStatus(), "item failures never make a run error")
 
 	var big RunSummary
 	for i := 0; i < MaxSummaryErrors+5; i++ {
