@@ -63,7 +63,7 @@ func TestPerf_FullLoad(t *testing.T) {
 	defer db.Close()
 	st := store.New(db)
 	require.NoError(t, st.Migrate(ctx))
-	_, err = st.SeedSourcesIfEmpty(ctx, domain.SeedSources())
+	_, err = st.SeedMissingSources(ctx, domain.SeedSources())
 	require.NoError(t, err)
 	run, err := st.StartRun(ctx, domain.RunKindBatch, time.Now())
 	require.NoError(t, err)

@@ -73,7 +73,7 @@ func New(d Deps) (*Service, error) {
 // Bootstrap implements input.Cadastro (K01, K25).
 func (s *Service) Bootstrap(ctx context.Context) error {
 	now := s.d.Clock.Now()
-	if _, err := s.d.Sources.SeedSourcesIfEmpty(ctx, domain.SeedSources()); err != nil {
+	if _, err := s.d.Sources.SeedMissingSources(ctx, domain.SeedSources()); err != nil {
 		return fmt.Errorf("seed sources: %w", err)
 	}
 	if _, err := s.d.Settings.SeedSettings(ctx, domain.DefaultSettingsMap(), now); err != nil {

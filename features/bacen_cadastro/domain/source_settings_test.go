@@ -10,7 +10,7 @@ import (
 
 func TestSeedSources_K01(t *testing.T) {
 	src := SeedSources()
-	require.Len(t, src, 8)
+	require.Len(t, src, 9)
 	kinds := map[Kind]int{}
 	names := map[string]bool{}
 	for _, s := range src {
@@ -19,8 +19,8 @@ func TestSeedSources_K01(t *testing.T) {
 		assert.True(t, s.Active)
 		assert.Equal(t, s.Kind == KindUnicadFile, s.Pasta != "", s.Name)
 	}
-	assert.Equal(t, map[Kind]int{KindOlindaQuarter: 1, KindUnicadFile: 5, KindOlindaSnapshot: 2}, kinds)
-	assert.Len(t, names, 8)
+	assert.Equal(t, map[Kind]int{KindOlindaQuarter: 1, KindUnicadFile: 5, KindOlindaSnapshot: 2, KindHTMLSnapshot: 1}, kinds)
+	assert.Len(t, names, 9)
 	assert.True(t, Source{Name: SourceUnicadConglomerado}.IsConglomerados())
 	assert.False(t, Source{Name: SourceUnicadBancos}.IsConglomerados())
 }
@@ -33,6 +33,15 @@ func TestSettings_DefaultsRoundTrip(t *testing.T) {
 	assert.Equal(t, 24*time.Hour, s.CheckInterval)
 	assert.Equal(t, "200003", s.IFDataFrom)
 	assert.Equal(t, 2, s.IFDataRecheck)
+	assert.True(t, s.CTWayback)
+}
+
+func TestSettings_CTWayback_T15(t *testing.T) {
+	s, err := ParseSettings(map[string]string{SettingCTWayback: "0"})
+	require.NoError(t, err)
+	assert.False(t, s.CTWayback)
+	_, err = ParseSettings(map[string]string{SettingCTWayback: "maybe"})
+	assert.Error(t, err)
 }
 
 func TestSettings_Disabled_K02(t *testing.T) {

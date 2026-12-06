@@ -78,8 +78,9 @@ type SnapshotFetcher interface {
 
 // SourceRepo manages cad_sources.
 type SourceRepo interface {
-	// SeedSourcesIfEmpty inserts the seed only into an empty cad_sources (K01).
-	SeedSourcesIfEmpty(ctx context.Context, sources []domain.Source) (bool, error)
+	// SeedMissingSources inserts the seed sources not in cad_sources yet and
+	// returns how many; existing rows (and their active flag) are kept (K01).
+	SeedMissingSources(ctx context.Context, sources []domain.Source) (int, error)
 	// ListSources returns every source, active or not, by name.
 	ListSources(ctx context.Context) ([]domain.Source, error)
 }

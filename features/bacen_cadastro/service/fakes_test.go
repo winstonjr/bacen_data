@@ -71,14 +71,21 @@ func newStore() *fakeStore {
 	}
 }
 
-func (f *fakeStore) SeedSourcesIfEmpty(_ context.Context, s []domain.Source) (bool, error) {
+func (f *fakeStore) SeedMissingSources(_ context.Context, s []domain.Source) (int, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if len(f.sources) > 0 {
-		return false, nil
+	have := map[string]bool{}
+	for _, x := range f.sources {
+		have[x.Name] = true
 	}
-	f.sources = append([]domain.Source(nil), s...)
-	return true, nil
+	n := 0
+	for _, x := range s {
+		if !have[x.Name] {
+			f.sources = append(f.sources, x)
+			n++
+		}
+	}
+	return n, nil
 }
 
 func (f *fakeStore) ListSources(context.Context) ([]domain.Source, error) {

@@ -86,7 +86,7 @@ func TestNew_MissingDependency(t *testing.T) {
 
 func TestBootstrap_SeedsAndClosesStaleRuns_K01_K25(t *testing.T) {
 	e := newEnv(t)
-	assert.Len(t, e.st.sources, 8)
+	assert.Len(t, e.st.sources, 9)
 	assert.Equal(t, "1", e.st.settings[domain.SettingEnabled])
 	e.st.set(domain.SettingBatchSize, "5")
 	e.st.stale = 2
