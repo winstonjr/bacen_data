@@ -1,0 +1,85 @@
+{
+  "@odata.context": "https://was-p.bcnet.bcb.gov.br/olinda/servico/Instituicoes_em_funcionamento/versao/v1/odata$metadata#_TomadoresDeServicosBaas",
+  "value": [
+    {
+      "CnpjInstituicaoFinanceira": "19540550",
+      "InstituicaoFinanceira": "ASAAS GESTÃO FINANCEIRA INSTITUIÇÃO DE PAGAMENTO S.A.",
+      "CnpjTomadorDeServicos": "33558910",
+      "TomadorDeServicos": "3035 TECH SISTEMAS E TREINAMENTO DE INFORMATICA LTDA",
+      "DataInicioVinculo": "24/06/2026",
+      "DataFimVinculo": "18/08/2026"
+    },
+    {
+      "CnpjInstituicaoFinanceira": "19540550",
+      "InstituicaoFinanceira": "ASAAS GESTÃO FINANCEIRA INSTITUIÇÃO DE PAGAMENTO S.A.",
+      "CnpjTomadorDeServicos": "32523541",
+      "TomadorDeServicos": "32.523.541 ALEXSANDRO FERREIRA DA SILVA",
+      "DataInicioVinculo": "05/04/2024",
+      "DataFimVinculo": "15/07/2026"
+    },
+    {
+      "CnpjInstituicaoFinanceira": "19540550",
+      "InstituicaoFinanceira": "ASAAS GESTÃO FINANCEIRA INSTITUIÇÃO DE PAGAMENTO S.A.",
+      "CnpjTomadorDeServicos": "49001386",
+      "TomadorDeServicos": "49.001.386 FELIPE ALVES DOS SANTOS",
+      "DataInicioVinculo": "29/12/2022",
+      "DataFimVinculo": "10/10/2026"
+    },
+    {
+      "CnpjInstituicaoFinanceira": "37715993",
+      "InstituicaoFinanceira": "ACCREDITO - SOCIEDADE DE CRÉDITO DIRETO S.A.",
+      "CnpjTomadorDeServicos": "30699142",
+      "TomadorDeServicos": "B.FACIL SERVICOS E TECNOLOGIA S.A",
+      "DataInicioVinculo": "17/10/2024",
+      "DataFimVinculo": "AINDA VIGENTE"
+    },
+    {
+      "CnpjInstituicaoFinanceira": "37715993",
+      "InstituicaoFinanceira": "ACCREDITO - SOCIEDADE DE CRÉDITO DIRETO S.A.",
+      "CnpjTomadorDeServicos": "24454190",
+      "TomadorDeServicos": "BNK SOLUCOES EM TECNOLOGIA LTDA",
+      "DataInicioVinculo": "11/04/2025",
+      "DataFimVinculo": "AINDA VIGENTE"
+    },
+    {
+      "CnpjInstituicaoFinanceira": "37715993",
+      "InstituicaoFinanceira": "ACCREDITO - SOCIEDADE DE CRÉDITO DIRETO S.A.",
+      "CnpjTomadorDeServicos": "18672547",
+      "TomadorDeServicos": "EDANPAY S.A.",
+      "DataInicioVinculo": "08/08/2025",
+      "DataFimVinculo": "AINDA VIGENTE"
+    },
+    {
+      "CnpjInstituicaoFinanceira": "37715993",
+      "InstituicaoFinanceira": "ACCREDITO - SOCIEDADE DE CRÉDITO DIRETO S.A.",
+      "CnpjTomadorDeServicos": "20277355",
+      "TomadorDeServicos": "FYN CASH S A",
+      "DataInicioVinculo": "23/09/2026",
+      "DataFimVinculo": "AINDA VIGENTE"
+    },
+    {
+      "CnpjInstituicaoFinanceira": "37715993",
+      "InstituicaoFinanceira": "ACCREDITO - SOCIEDADE DE CRÉDITO DIRETO S.A.",
+      "CnpjTomadorDeServicos": "51784198",
+      "TomadorDeServicos": "PSGO INTERMEDIACAO DE NEGOCIOS E TECNOLOGIA LTDA",
+      "DataInicioVinculo": "26/10/2026",
+      "DataFimVinculo": "AINDA VIGENTE"
+    },
+    {
+      "CnpjInstituicaoFinanceira": "19540550",
+      "InstituicaoFinanceira": "ASAAS GESTÃO FINANCEIRA INSTITUIÇÃO DE PAGAMENTO S.A.",
+      "CnpjTomadorDeServicos": "00177430",
+      "TomadorDeServicos": "00.177.430 LUIS ARAUJO RODRIGUES",
+      "DataInicioVinculo": "28/03/2022",
+      "DataFimVinculo": "AINDA VIGENTE"
+    },
+    {
+      "CnpjInstituicaoFinanceira": "19540550",
+      "InstituicaoFinanceira": "ASAAS GESTÃO FINANCEIRA INSTITUIÇÃO DE PAGAMENTO S.A.",
+      "CnpjTomadorDeServicos": "44612643",
+      "TomadorDeServicos": "001 TECNOLOGIA E INTERMEDIACAO DE PAGAMENTOS LTDA",
+      "DataInicioVinculo": "30/03/2022",
+      "DataFimVinculo": "AINDA VIGENTE"
+    }
+  ]
+}

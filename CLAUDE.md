@@ -36,6 +36,7 @@ go test ./features/<feature>/...                 # one feature
 go test ./features/<feature>/... -run TestName   # one test
 ./scripts/capture_fixtures.sh                    # refresh BCB fixtures in features/bacen_rss/adapter/output/testdata
 ./scripts/capture_fulltext_fixtures.sh           # refresh full-text fixtures (repo is public: no personal data in fixtures)
+./scripts/capture_cadastro_fixtures.sh           # refresh registry fixtures; masks e-mail local parts and verifies cell by cell
 ```
 
 Runtime env: `ADDR` (default `:8080`), `BACEN_RAW_DB` (default `./raw_bc_rss.db`). Runtime knobs (poll interval, rate limit, retries) live in the `settings` table; feeds live in the `feeds` table. Full-text knobs (batch size, priority departments, change-check cadence) live in `ft_settings`; `enabled=0` pauses it.

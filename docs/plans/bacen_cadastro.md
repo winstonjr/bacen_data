@@ -68,7 +68,8 @@ features/
       controller/routes.go              # GET /cadastro, /cadastro/table, /cadastro/lookup?cnpj=
       view/cadastro.templ, model.go
 cmd/web/app.go                          # wire: same *bcbhttp.Client, cadastro store/service/scheduler, routes
-scripts/capture_cadastro_fixtures.sh    # re-runnable capture + sanitising (e-mails, phones → placeholders)
+scripts/capture_cadastro_fixtures.sh    # re-runnable capture (1 req/s) + sanitising
+scripts/sanitize_cadastro_fixtures/     # masks e-mail local parts in place, verifies cell by cell
 ```
 
 Boundary rules (from `docs/architecture.md`):
@@ -91,8 +92,12 @@ Sizes: S ≤ ½ day, M ≈ 1 day.
   - IF.data 202606, trimmed to ~20 rows including TMB and one row each with `Situacao` I, LE and F;
   - an empty IF.data quarter;
   - BaaS and domains, trimmed.
-- The script rewrites e-mails, phones and sites in the spreadsheets to placeholders, re-zips them, and fails if a real-looking e-mail survives.
-- *Verify:* the fixture test loads every file, and grep finds no `@` outside `example.invalid`.
+- `scripts/sanitize_cadastro_fixtures` masks every e-mail local part with `x`, in place and with the same length:
+  - `.xlsx`: in the XML.
+  - `.xls`: it reads the cells, then finds each local part in the BIFF bytes. A match may be 8-bit or UTF-16 and may cross a `CONTINUE` boundary, and it counts only when a real `@` follows. A shared-string length byte 0x40 reads as `@` and must not count.
+  - It then re-reads both versions and requires **every cell to equal the original with only its local parts masked**. Otherwise it fails.
+  - `201111COOPERATIVAS` is avoided because one e-mail there spans non-contiguous OLE sectors. `201212` has the same stray `SCM` sheet.
+- *Verify:* `parse/fixtures_test.go` reads all 10 ZIPs and 10 JSON files and fails on any unmasked local part (and on any e-mail in the JSON).
 
 **A2. xls library spike** (S, done before this plan; result below)
 - Run every pre-2021 `.xls` through the candidate readers (`extrame/xls`, `shakinm/xlsReader`, `sergrom/xls-reader`). Check that the header, `Posição` and data rows are found.

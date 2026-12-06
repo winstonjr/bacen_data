@@ -3,9 +3,9 @@
 > Plan: `docs/plans/bacen_cadastro.md` · Spec: `docs/specs/bacen_cadastro.md`
 
 ## A. Foundations
-- [ ] A1 Fixture capture script with sanitising, testdata
+- [x] A1 Fixture capture script with sanitising, testdata
 - [x] A2 xls library spike: `sergrom/xls-reader` 655/655 (plan §6)
-- [ ] A3 Nav entry `/cadastro` (K29)
+- [x] A3 Nav entry `/cadastro` (K29)
 
 ## B. Domain
 - [ ] B1 Sources & settings (K01, K02, K07)

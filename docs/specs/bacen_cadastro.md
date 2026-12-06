@@ -31,7 +31,7 @@ No classification happens here.
 | C11 | Unicad lists only institutions **operating** that month: about 1,720 now (SOCIEDADES 705, cooperativas 735, bancos 153, consórcios 130). IF.data covers inactive ones too. Together they give "operating in month M" (Unicad, from 2007-09) and "known since quarter Q" (IF.data, from 2000-03). |
 | C12 | Change signal: each Unicad list item carries `DataPublicacao` and `Tamanho`, so a file is downloaded again only when one of them changes. IF.data has no change signal, so the last quarters are re-read and compared by hash. |
 | C13 | Data volume: about 106 IF.data requests (~1.5 MB JSON each) and about 1,105 ZIPs (~110 MB). At 1 req/s per host, the first load takes ≈ 20–25 min. Olinda is a different host from `www.bcb.gov.br`, so it has its own rate-limit slot. |
-| C14 | The files carry institutional contact data (phone, e-mail, address). This is public data and is stored as-is (decision D1 of the idea doc). **The repo is public, so fixtures are trimmed and e-mails and phones in them are replaced by placeholders.** |
+| C14 | The files carry institutional contact data (phone, e-mail, address). This is public data and is stored as-is (decision D1 of the idea doc). **The repo is public, so in the fixtures every e-mail local part is masked with `x`** (they often carry staff names, e.g. `4260.NAME@BANK.COM.BR`). Domains, addresses and switchboard phones are institutional and are kept. |
 
 ## 3. Scope
 
