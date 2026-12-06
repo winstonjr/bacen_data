@@ -33,10 +33,11 @@ normativos); persons as entities (names in the decisions are kept as text; `bace
 ## 4. Behaviour
 
 ### 4.1 Finding pages (per month)
-- For each month from `from_month` (default `2020-01`) to the current one, run two searches restricted to Seção 3:
-  the **strict** term "processos decididos pelo departamento de organização do sistema financeiro" and the **loose**
-  term "departamento de organização do sistema financeiro"; follow every result page (`paginaAtual`).
-- The union of (date, jornal, página) is the month's candidate set. A month is `done` when every candidate was
+- For each month from `from_month` (default `2020-01`) to the current one, search Seção 3 for the term
+  "departamento de organização do sistema financeiro" and follow every result page (`paginaAtual`). (Amended during
+  the live backfill: the portal matches all words, so the longer "processos decididos pelo departamento…" term only
+  found a subset of these pages; a second search doubled the requests that trigger the firewall.)
+- The (date, jornal, página) of the results are the month's candidate set. A month is `done` when every candidate was
   fetched and read; a month with a failed search or page stays `partial` and is retried with backoff.
 - Search terms never contain double quotes (F6).
 
@@ -122,10 +123,10 @@ Feature: bacen_dou, BCB corporate decisions from the DOU Seção 3
 
   @D2
   Scenario: Finding a month's pages with both searches
-    Given the portal returns pages 150 of 04/12/2026 for the strict term and 150 and 151 for the loose term
+    Given the portal returns pages 150 and 151 of 04/12/2026 over two result pages
     When the month 2026-12 is searched
     Then the candidate set is {04/12/2026 p.150, 04/12/2026 p.151}
-    And every result page of each search was followed
+    And every result page was followed
 
   @D3
   Scenario: Parse the 04/12/2026 page

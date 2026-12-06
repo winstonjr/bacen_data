@@ -48,8 +48,7 @@ func newEnv(t *testing.T) *env {
 	e := &env{t: t, ctx: context.Background(), clock: &clock{t: time.Date(2026, 12, 7, 13, 0, 0, 0, time.UTC)}, st: newStore()}
 	e.pt = &fakePortal{
 		hits: map[string][]output.SearchHit{
-			domain.TermStrict: {{Data: day("2026-11-05"), Jornal: "530", Pagina: 180}, {Data: day("2026-12-04"), Jornal: "530", Pagina: 150}},
-			domain.TermLoose: {{Data: day("2026-11-05"), Jornal: "530", Pagina: 180}, {Data: day("2026-11-25"), Jornal: "530", Pagina: 98},
+			domain.SearchTerm: {{Data: day("2026-11-05"), Jornal: "530", Pagina: 180}, {Data: day("2026-11-25"), Jornal: "530", Pagina: 98},
 				{Data: day("2026-12-04"), Jornal: "530", Pagina: 150}},
 		},
 		pages: map[domain.PageKey]string{
@@ -86,7 +85,7 @@ func TestBackfill_D2_D7_D10(t *testing.T) {
 	r := e.tick()
 	assert.Equal(t, domain.RunKindBackfill, r.Kind)
 	assert.Equal(t, domain.RunOK, r.Status)
-	assert.Equal(t, 4, r.Summary.Searches, "2 terms × (November, December)")
+	assert.Equal(t, 2, r.Summary.Searches, "one search per month (November, December)")
 	assert.Equal(t, 4, r.Summary.PagesFetched, "180, its continuation 181, 98, 150")
 	assert.Equal(t, 5*time.Second, e.pt.gap, "gap_seconds applied")
 
@@ -112,7 +111,7 @@ func TestBackfill_D2_D7_D10(t *testing.T) {
 	assert.Equal(t, 1, n)
 	// Searches went month by month, oldest first.
 	assert.Contains(t, e.pt.searches[0], "2026-11-01..2026-11-30")
-	assert.Contains(t, e.pt.searches[2], "2026-12-01..2026-12-07", "the current month up to today")
+	assert.Contains(t, e.pt.searches[1], "2026-12-01..2026-12-07", "the current month up to today")
 }
 
 func TestBatchLimitAndResume_D10(t *testing.T) {
@@ -137,7 +136,7 @@ func TestDailyCheck_D11(t *testing.T) {
 	e := newEnv(t)
 	e.tick() // backfill
 	// A new page appears on Monday 07/12.
-	e.pt.hits[domain.TermLoose] = append(e.pt.hits[domain.TermLoose], output.SearchHit{Data: day("2026-12-07"), Jornal: "530", Pagina: 120})
+	e.pt.hits[domain.SearchTerm] = append(e.pt.hits[domain.SearchTerm], output.SearchHit{Data: day("2026-12-07"), Jornal: "530", Pagina: 120})
 	e.pt.pages[key("2026-12-07", 120)] = "EXTRATO DE CONTRATO nada"
 	before := len(e.pt.fetched)
 	r := e.tick()

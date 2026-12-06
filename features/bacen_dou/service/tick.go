@@ -207,12 +207,12 @@ func (s *Service) searchMonth(ctx context.Context, st domain.Settings, month str
 	return s.d.Months.SaveSearch(ctx, month, hits, s.d.Clock.Now())
 }
 
-// searchAll runs the strict and loose terms over the ranges, following every
-// result page, and returns the distinct pages found.
+// searchAll runs the search term over the ranges, following every result
+// page, and returns the distinct pages found.
 func (s *Service) searchAll(ctx context.Context, ranges []domain.SearchRange, sum *domain.RunSummary) ([]domain.Candidate, error) {
 	seen := map[domain.PageKey]bool{}
 	var out []domain.Candidate
-	for _, term := range []string{domain.TermStrict, domain.TermLoose} {
+	for _, term := range []string{domain.SearchTerm} {
 		for _, r := range ranges {
 			for page, pages := 1, 1; page <= pages; page++ {
 				res, err := s.d.Portal.Search(ctx, term, r, page)

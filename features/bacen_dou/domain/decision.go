@@ -242,12 +242,12 @@ func isoDate(d, m, y string) string {
 	return t.Format("2006-01-02")
 }
 
-// Search terms (spec §4.1). The portal matches all words, accent-sensitive;
-// they never contain double quotes (F6).
-const (
-	TermStrict = "processos decididos pelo departamento de organização do sistema financeiro"
-	TermLoose  = "departamento de organização do sistema financeiro"
-)
+// SearchTerm finds the pages with BCB/DEORF decisions (spec §4.1). The portal
+// matches all words (accent-sensitive), so this term finds every page the
+// longer heading "processos decididos pelo departamento de organização do
+// sistema financeiro" would, plus the 2020 pages whose heading differs; a
+// second, stricter search would only repeat requests. Never double quotes (F6).
+const SearchTerm = "departamento de organização do sistema financeiro"
 
 var edicaoRx = regexp.MustCompile(`ISSN 1677-7069 Nº (\d+)`)
 
