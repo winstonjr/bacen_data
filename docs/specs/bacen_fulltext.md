@@ -182,7 +182,7 @@ ft_normativos_files(
 Estimated size: ~61k JSON documents averaging ~8 KB (≈0.5 GB) plus ~3–4k PDFs (≈0.3–0.5 GB).
 
 ## 6. Non-functional
-- First load ≈ 18 h at 1 req/s. The app stays usable during it, and `bacen_rss` polls are not delayed by more than one request slot.
+- First load ≈ 18 h at 1 req/s (measured: 17.7 h of batch time, see §11). The app stays usable during it, and `bacen_rss` polls are not delayed by more than one request slot.
 - A crash loses at most the document being fetched. Each document is committed on its own.
 - Every write is one transaction per document (document version + state).
 
@@ -440,3 +440,18 @@ Feature: BACEN full text
 5. Service + scheduler: batch, change check (stop rule), backoff.
 6. Status page `/fulltext`.
 7. Wiring in `cmd/web`, integration test, live run.
+
+## 11. Live load results (2026-12-04 → 2026-12-06)
+
+| | Atos e comunicados | Normativos | Total |
+|---|---:|---:|---:|
+| Feed items | 46,251 | 14,930 | 61,181 |
+| `done` (text stored) | 46,251 | 12,692 | 58,943 |
+| `pdf_only` (PDF stored, no text) | 0 | 2,238 | 2,238 |
+| `not_found` / `id_mismatch` / `error` | 0 | 0 | 0 |
+| PDFs stored | 0 | 2,238 (550 MB, largest 14 MB) | 2,238 |
+
+- **Runs:** 1,224 batches (1,222 `ok`, 2 `partial`) and 34 change checks, all `ok`. The 2 partial batches had 8 transient `HTTP 400` responses from `exibeoutrasnormas`. Every one succeeded on a later attempt, and no document ended up with `attempts > 1` in its final state.
+- **Time:** 17.7 h of batch time for 61,189 fetches (≈ 0.96 docs/s). Wall clock was 33 h (first batch 2026-12-04 23:35 UTC, last 2026-12-06 08:56 UTC) because of idle time between scheduler ticks. That beats the 26 h estimate from the smoke runs, so no concurrent workers are needed.
+- **No new versions** during the load. Every document has exactly one current row.
+- **DB size:** 257 MB before → 1.22 GB after. About 550 MB of that is PDF bytes.

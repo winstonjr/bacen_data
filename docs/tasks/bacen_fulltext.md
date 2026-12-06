@@ -40,7 +40,7 @@
 - [x] F4 Integration test (S01, S13, S15, S17, S21, S24, S26)
 
 ## G. Hardening & docs
-- [ ] G1 Live smoke run
-- [ ] G2 Full live load, record counts in spec §11
+- [x] G1 Live smoke run
+- [x] G2 Full live load, record counts in spec §11
 - [x] G3 Update architecture.md and CLAUDE.md
 - [ ] G4 PR to `uat`
