@@ -38,7 +38,16 @@ func (f *fakeStatus) Lookup(_ context.Context, q string) (input.LookupResult, er
 		res.Institution = &output.Institution{CNPJRaiz: "65815966", Nome: "TMB SOCIEDADE DE CRÉDITO DIRETO S.A.",
 			Segmento: "Sociedade de Crédito Direto", FonteNome: "unicad", UnicadSource: domain.SourceUnicadSociedades,
 			EmFuncionamento: true, SituacaoIFData: "I", SR: "S5", TC: 1, UnicadFirst: "202608", UnicadLast: "202610",
-			IFDataFirst: "202606", IFDataLast: "202606"}
+			IFDataFirst: "202606", IFDataLast: "202606", CreditoTrabalhador: true, CreditoTrabalhadorDesde: "2025-03-20"}
+		res.CTrab = []output.CTrabCurrent{{CNPJ: "65815966000156", Nome: "TMB SCD S/A", DataHabilitacao: "2025-03-20",
+			Canal: "0800 000 0000", Site: "www.tmb.com.br"}}
+		res.Events = []output.Event{
+			{Evento: "credito_trabalhador.habilitacao", EventDate: "2025-03-20", DateKind: "habilitacao", Origin: "wayback",
+				Detail: `{"cnpj":"65815966000156","data_habilitacao":"2025-03-20"}`},
+			{Evento: "credito_trabalhador.descredenciamento", DateKind: "observado", DateFrom: "2025-04-25", DateTo: "2026-11-25", Origin: "wayback"},
+			{Evento: "credito_trabalhador.data_alterada", EventDate: "2025-06-24", DateKind: "habilitacao", Origin: "live",
+				Detail: `{"old":"2025-03-27","new":"2025-06-24"}`},
+		}
 		res.Names = []output.NameHistory{{Nome: "TMB SOCIEDADE DE CRÉDITO DIRETO S.A.", Fonte: "unicad", First: "202608", Last: "202610"}}
 	case "99999999":
 		res.CNPJRaiz = q
@@ -60,6 +69,8 @@ func snapshot() input.Snapshot {
 			{Source: src(domain.SourceUnicadSociedades, domain.KindUnicadFile), ByStatus: map[string]int{"done": 229, "parse_error": 1, "error": 2}, LatestDone: "202610", Rows: 110098, LastFetched: started},
 			{Source: src(domain.SourceBaaS, domain.KindOlindaSnapshot), ByStatus: map[string]int{"done": 1}, LatestDone: domain.PeriodCurrent, Rows: 3717},
 			{Source: domain.Source{Name: domain.SourceDominios, Kind: domain.KindOlindaSnapshot}, ByStatus: map[string]int{}},
+			{Source: src(domain.SourceCTrab, domain.KindHTMLSnapshot), ByStatus: map[string]int{"done": 3}, LatestDone: "2026-12-01",
+				PageUpdated: "2026-12-01", Rows: 163, Unresolved: 11},
 		},
 		Runs: []output.RunView{{ID: "r1", Kind: "batch", Status: "partial", Started: started, Finished: started.Add(3 * time.Minute),
 			ItemsSeen: 200, ItemsChanged: 199, RowsInserted: 98000,
@@ -90,6 +101,7 @@ func TestPage_K29(t *testing.T) {
 		"Domínios verificados (inativa)", `hx-get="/bko/cadastro/table"`, `hx-trigger="every 10s"`,
 		`hx-get="/bko/cadastro/lookup"`, "parse_error: 1", "cnpj_invalid:unicad_bancos/200709:1",
 		"ex.: unicad_bancos 200803: zip must contain exactly one", "3m0s", "bg-yellow-500",
+		"Crédito do Trabalhador (MTE)", "01/12/2026", "163", "11 nomes da captura de 2025 sem CNPJ raiz",
 	} {
 		assert.Contains(t, body, want)
 	}
@@ -122,6 +134,9 @@ func TestLookup_Found_K26_K27(t *testing.T) {
 	for _, want := range []string{
 		"TMB SOCIEDADE DE CRÉDITO DIRETO S.A.", "Sociedade de Crédito Direto", ">sim<", "I (inativa)", "S5",
 		"08/2026 – 10/2026", "Histórico de nomes", "Bancos de investimento, desenvolvimento e sociedades",
+		"habilitada desde 20/03/2025", "65.815.966/0001-56", "0800 000 0000", "www.tmb.com.br", "Eventos",
+		"Habilitação no Crédito do Trabalhador", "Saiu da lista do Crédito do Trabalhador", "entre 25/04/2025 e 25/11/2026",
+		"de 27/03/2025 para 24/06/2025", "Wayback Machine", "página do MTE",
 	} {
 		assert.Contains(t, body, want)
 	}

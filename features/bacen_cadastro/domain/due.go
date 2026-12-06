@@ -115,17 +115,19 @@ func IFDataDue(quarters []string, states map[string]State, recheck int, now time
 	return items
 }
 
-// SortItems orders a batch: Wayback captures first (oldest first), then
-// snapshots, then newest period first, then source name for a stable order.
+// SortItems orders a batch: snapshots first, then newest period first, then
+// source name for a stable order. Wayback captures go last, oldest first: the
+// old layout is resolved by name against the Unicad history, which a fresh
+// database only has once the Unicad files ahead of them are stored.
 func SortItems(items []Item) {
 	rank := func(it Item) int {
 		switch it.Reason {
-		case ReasonBackfill:
-			return 0
 		case ReasonSnapshot:
-			return 1
+			return 0
+		case ReasonBackfill:
+			return 2
 		}
-		return 2
+		return 1
 	}
 	sort.SliceStable(items, func(i, j int) bool {
 		a, b := items[i], items[j]

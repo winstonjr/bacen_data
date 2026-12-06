@@ -17,7 +17,7 @@ templ CadastroPage(h Header, rows []SourceRow, runs []RunRow, l Lookup) {
 			</form>
 			@CadastroLookup(l)
 		}
-		@common.Card("Cadastro de instituições (Unicad, IF.data, BaaS, domínios)") {
+		@common.Card("Cadastro de instituições (Unicad, IF.data, BaaS, domínios, Crédito do Trabalhador)") {
 			@CadastroTable(h, rows, runs)
 		}
 	}
@@ -55,8 +55,55 @@ templ CadastroLookup(l Lookup) {
 					@kv("Unicad", l.Found.Unicad)
 					@kv("IF.data", l.Found.IFData)
 					@kv("Fonte do nome", l.Found.FonteNome)
+					@kv("Crédito do Trabalhador", l.Found.CreditoTrab)
 				</tbody>
 			</table>
+			if len(l.CTrab) > 0 {
+				<h3 class="mb-2">Crédito do Trabalhador (MTE)</h3>
+				<table class="table-responsive w-full rounded mb-3">
+					<thead>
+						<tr>
+							<th class="border px-4 py-2">CNPJ</th>
+							<th class="border px-4 py-2">Habilitada desde</th>
+							<th class="border px-4 py-2">Canal de atendimento</th>
+							<th class="border px-4 py-2">Site</th>
+						</tr>
+					</thead>
+					<tbody>
+						for _, c := range l.CTrab {
+							<tr>
+								<td class="border px-4 py-2 text-sm">{ c.CNPJ }<br/><span class="text-xs text-grey-dark">{ c.Nome }</span></td>
+								<td class="border px-4 py-2 text-sm">{ c.Desde }</td>
+								<td class="border px-4 py-2 text-xs">{ c.Canal }</td>
+								<td class="border px-4 py-2 text-sm">{ c.Site }</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			}
+			if len(l.Events) > 0 {
+				<h3 class="mb-2">Eventos</h3>
+				<table class="table-responsive w-full rounded mb-3">
+					<thead>
+						<tr>
+							<th class="border px-4 py-2">Data</th>
+							<th class="border px-4 py-2">Evento</th>
+							<th class="border px-4 py-2">Detalhe</th>
+							<th class="border px-4 py-2">Origem</th>
+						</tr>
+					</thead>
+					<tbody>
+						for _, ev := range l.Events {
+							<tr>
+								<td class="border px-4 py-2 text-sm">{ ev.Data }</td>
+								<td class="border px-4 py-2 text-sm">{ ev.Evento }</td>
+								<td class="border px-4 py-2 text-xs">{ ev.Detalhe }</td>
+								<td class="border px-4 py-2 text-xs">{ ev.Origem }</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			}
 			if len(l.Names) > 0 {
 				<h3 class="mb-2">Histórico de nomes</h3>
 				<table class="table-responsive w-full rounded">
@@ -117,7 +164,12 @@ templ CadastroTable(h Header, rows []SourceRow, runs []RunRow) {
 			<tbody>
 				for _, r := range rows {
 					<tr>
-						<td class="border px-4 py-2">{ r.Label }<br/><span class="text-xs text-grey-dark">{ r.Name }</span></td>
+						<td class="border px-4 py-2">
+							{ r.Label }<br/><span class="text-xs text-grey-dark">{ r.Name }</span>
+							if r.Note != "" {
+								<br/><span class="text-xs text-yellow-600">{ r.Note }</span>
+							}
+						</td>
 						<td class="border px-4 py-2 text-right">{ fmt.Sprint(r.Done) }</td>
 						<td class="border px-4 py-2 text-right">{ fmt.Sprint(r.Empty) }</td>
 						<td class="border px-4 py-2 text-right text-yellow-600">{ fmt.Sprint(r.ParseError) }</td>

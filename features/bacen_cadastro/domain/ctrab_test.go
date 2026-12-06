@@ -202,7 +202,7 @@ func TestCTrabQueue_T11_T15(t *testing.T) {
 	assert.Empty(t, items)
 }
 
-func TestSortItems_BackfillFirst(t *testing.T) {
+func TestSortItems_BackfillLast(t *testing.T) {
 	items := []Item{
 		{Source: SourceIFData, Period: "202606", Reason: ReasonNew},
 		{Source: SourceCTrab, Period: PeriodCurrent, Reason: ReasonSnapshot},
@@ -210,5 +210,5 @@ func TestSortItems_BackfillFirst(t *testing.T) {
 		{Source: SourceCTrab, Period: "wb:20250425201308", Reason: ReasonBackfill},
 	}
 	SortItems(items)
-	assert.Equal(t, []string{"wb:20250425201308", "wb:20261125041728", PeriodCurrent, "202606"}, periods(items))
+	assert.Equal(t, []string{PeriodCurrent, "202606", "wb:20250425201308", "wb:20261125041728"}, periods(items))
 }

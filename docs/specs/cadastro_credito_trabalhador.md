@@ -104,7 +104,8 @@ Event polarity for the refined layer: `habilitacao`, `rehabilitacao` → `expans
   `1`; set to `0` after it completes or to skip it).
 - The check lists captures with the CDX API (`collapse=digest`, status 200, exact URL) older than now, queues one
   item per capture (period `wb:<yyyymmddhhmmss>`) **before** the live item, oldest first, and the live item is only
-  queued once every capture item is `done` or `parse_error`. A capture `error` retries with backoff like any item;
+  queued once every capture item is `done` or `parse_error`. Capture items go **last in the queue**, after the Unicad
+  files, so on a fresh database the name history they resolve against (§4.4) is already stored. A capture `error` retries with backoff like any item;
   after `retry_max_hours` of failures it is given up with a warning and the live item proceeds.
 - Captures are fetched from `https://web.archive.org/web/<ts>id_/<url>`; a gzip body is detected by magic bytes and
   decompressed (cap 16 MB).

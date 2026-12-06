@@ -65,6 +65,8 @@ type LookupResult struct {
 	CNPJRaiz    string // normalised query; empty when the query is not a CNPJ
 	Institution *output.Institution
 	Names       []output.NameHistory
+	CTrab       []output.CTrabCurrent // Crédito do Trabalhador, one per enabled CNPJ
+	Events      []output.Event
 }
 
 // Status reads the /bko/cadastro page data.

@@ -184,6 +184,62 @@ type SnapshotRepo interface {
 	SaveSnapshot(ctx context.Context, source string, rows []domain.SnapshotRow, now time.Time) (SnapshotResult, error)
 }
 
+// CTrabSave is one Crédito do Trabalhador page to store (live or Wayback
+// capture). Rows are Page converted with domain.CTrabPage.SnapshotRows; both
+// are ignored when ParseError is set.
+type CTrabSave struct {
+	Period        string    // cad_state period: domain.PeriodCurrent or "wb:<timestamp>"
+	Origin        string    // domain.OriginLive | domain.OriginWayback
+	URL           string    // what was fetched
+	Now           time.Time // snapshot time: fetch time, or the capture time for Wayback
+	HTML          []byte
+	SHA256        string
+	ParserVersion int
+	Page          domain.CTrabPage
+	Rows          []domain.SnapshotRow
+	ParseError    string
+	RunID         string
+}
+
+// CTrabResult says what SaveCTrab wrote.
+type CTrabResult struct {
+	Snapshot SnapshotResult
+	Changes  []domain.PresenceChange // appended to cad_presence_log
+}
+
+// CTrabRepo stores Crédito do Trabalhador pages (spec cadastro_credito_trabalhador
+// §4.3–§4.5). SaveCTrab writes the page, the rows, the presence log and the
+// state in one transaction. A page failing domain.GuardPage returns
+// domain.ErrEmptyPage or domain.ErrTruncatedPage and writes nothing.
+type CTrabRepo interface {
+	SaveCTrab(ctx context.Context, s CTrabSave) (CTrabResult, error)
+	// CTrabNames returns (cnpj_raiz, nome) pairs of cad_nome_historico for
+	// resolving old-layout names (§4.4).
+	CTrabNames(ctx context.Context) ([][2]string, error)
+	// CTrabLiveExists reports whether a live page was ever stored (T15).
+	CTrabLiveExists(ctx context.Context) (bool, error)
+}
+
+// PageFetcher reads the Crédito do Trabalhador page on gov.br (F1).
+type PageFetcher interface {
+	// CTrabPage returns the page body and the URL fetched.
+	CTrabPage(ctx context.Context) ([]byte, string, error)
+}
+
+// WaybackClient reads archived copies of a page from the Wayback Machine (§4.6).
+type WaybackClient interface {
+	// Captures lists the distinct successful captures of pageURL
+	// (timestamps yyyymmddhhmmss, oldest first).
+	Captures(ctx context.Context, pageURL string) ([]string, error)
+	// Capture returns one capture as originally served (decompressed) and the URL fetched.
+	Capture(ctx context.Context, timestamp, pageURL string) ([]byte, string, error)
+}
+
+// CTrabParser parses a Crédito do Trabalhador page (implemented by parse/).
+type CTrabParser interface {
+	CTrab(page []byte, origin string) (domain.CTrabPage, error)
+}
+
 // RunResult is a finished cad_runs row.
 type RunResult struct {
 	ID           string
@@ -210,6 +266,10 @@ type SourceStatus struct {
 	LatestDone  string         // latest period with status done
 	LastFetched time.Time
 	Rows        int // rows of current files / current IF.data rows / current snapshot rows
+	// Crédito do Trabalhador only: the newest "Última atualização" stored and
+	// how many old-layout names found no CNPJ raiz (T16).
+	PageUpdated string
+	Unresolved  int
 }
 
 // RunView is one cad_runs row for the status page.
@@ -240,6 +300,27 @@ type Institution struct {
 	UnicadLast      string
 	IFDataFirst     string
 	IFDataLast      string
+	// Crédito do Trabalhador (cad_instituicao columns).
+	CreditoTrabalhador      bool
+	CreditoTrabalhadorDesde string
+}
+
+// CTrabCurrent is one enabled CNPJ of an institution (cad_credito_trabalhador_current).
+type CTrabCurrent struct {
+	CNPJ, Nome, DataHabilitacao, Canal, Site string
+	FirstSeen                                time.Time
+}
+
+// Event is one cad_eventos row (spec cadastro_credito_trabalhador §4.5).
+type Event struct {
+	Evento     string // e.g. credito_trabalhador.habilitacao
+	EventDate  string // yyyy-mm-dd; empty for a window
+	DateKind   string // habilitacao | observado
+	DateFrom   string // window start (descredenciamento, rehabilitação)
+	DateTo     string
+	Origin     string // live | wayback
+	ObservedAt time.Time
+	Detail     string // JSON
 }
 
 // NameHistory is one cad_nome_historico row (K27).
@@ -253,6 +334,8 @@ type StatusReader interface {
 	LatestRuns(ctx context.Context, n int) ([]RunView, error)
 	// Lookup returns the institution of a CNPJ raiz and its names; nil when unknown.
 	Lookup(ctx context.Context, cnpjRaiz string) (*Institution, []NameHistory, error)
+	// CTrab returns the enabled CNPJs of a root and its events, oldest first.
+	CTrab(ctx context.Context, cnpjRaiz string) ([]CTrabCurrent, []Event, error)
 	// LastCheckFinished is when the latest check run finished (zero if never).
 	LastCheckFinished(ctx context.Context) (time.Time, error)
 }

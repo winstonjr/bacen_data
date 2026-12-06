@@ -8,7 +8,13 @@ import (
 // Parser implements output.Parser over the package functions.
 type Parser struct{}
 
-var _ output.Parser = Parser{}
+var (
+	_ output.Parser      = Parser{}
+	_ output.CTrabParser = Parser{}
+)
+
+// CTrab implements output.CTrabParser.
+func (Parser) CTrab(page []byte, origin string) (domain.CTrabPage, error) { return CTrab(page, origin) }
 
 // Version implements output.Parser.
 func (Parser) Version() int { return Version }

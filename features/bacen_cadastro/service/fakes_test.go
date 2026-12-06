@@ -294,6 +294,13 @@ func (f *fakeStore) Lookup(_ context.Context, raiz string) (*output.Institution,
 	return &output.Institution{CNPJRaiz: raiz, Nome: "TMB"}, []output.NameHistory{{Nome: "TMB"}}, nil
 }
 
+func (f *fakeStore) CTrab(_ context.Context, raiz string) ([]output.CTrabCurrent, []output.Event, error) {
+	if raiz != "65815966" {
+		return nil, nil, nil
+	}
+	return []output.CTrabCurrent{{CNPJ: "65815966000156"}}, []output.Event{{Evento: "credito_trabalhador.habilitacao"}}, nil
+}
+
 // ---------- BCB ----------
 
 type fakeBCB struct {

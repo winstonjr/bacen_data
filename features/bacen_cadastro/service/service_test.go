@@ -32,16 +32,17 @@ type env struct {
 	st    *fakeStore
 	bcb   *fakeBCB
 	p     *fakeParser
+	ct    *fakeCT
 	svc   *service.Service
 }
 
 // newEnv bootstraps the service with only the named sources active.
 func newEnv(t *testing.T, active ...string) *env {
 	t.Helper()
-	e := &env{t: t, ctx: context.Background(), clock: &clock{t: now}, st: newStore(), bcb: newBCB(), p: &fakeParser{version: 1}}
+	e := &env{t: t, ctx: context.Background(), clock: &clock{t: now}, st: newStore(), bcb: newBCB(), p: &fakeParser{version: 1}, ct: newCT()}
 	svc, err := service.New(service.Deps{Clock: e.clock, Sources: e.st, Settings: e.st, State: e.st, Files: e.st,
 		IFData: e.st, Snapshots: e.st, Runs: e.st, Status: e.st, Lister: e.bcb, Downloader: e.bcb, Quarters: e.bcb,
-		Fetcher: e.bcb, Parser: e.p, Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
+		Fetcher: e.bcb, Parser: e.p, CTrab: e.ct, CTrabPage: e.ct, Wayback: e.ct, CTrabParser: e.ct, Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
 	require.NoError(t, err)
 	e.svc = svc
 	require.NoError(t, svc.Bootstrap(e.ctx))

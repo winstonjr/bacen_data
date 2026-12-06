@@ -1,6 +1,7 @@
 package main
 
 import (
+	"database/sql"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -61,6 +62,19 @@ func (f *bcbFake) cadastro(w http.ResponseWriter, r *http.Request) bool {
 		serve(filepath.Join(cadJSON, "baas.json"))
 	case strings.HasSuffix(p, "/DominiosVerificados"):
 		serve(filepath.Join(cadJSON, "dominios.json"))
+	// Crédito do Trabalhador: the gov.br page and the Wayback Machine.
+	case strings.HasPrefix(p, "/trabalho-e-emprego/pt-br/assuntos/credito-do-trabalhador/"):
+		if b, ok := (*f.cadFiles.Load())["ctrab_live.html"]; ok {
+			_, _ = w.Write(b)
+			return true
+		}
+		serve(filepath.Join(cadZips, "ctrab_live.html"))
+	case p == "/cdx/search/cdx":
+		_, _ = w.Write([]byte(`[["timestamp","statuscode"],["20261125041728","200"],["20250425201308","200"]]`))
+	case strings.HasPrefix(p, "/web/20250425201308id_/"):
+		serve(filepath.Join(cadZips, "ctrab_wb_v1.html"))
+	case strings.HasPrefix(p, "/web/20261125041728id_/"):
+		serve(filepath.Join(cadZips, "ctrab_wb_v2.html.gz"))
 	default:
 		return false
 	}
@@ -85,7 +99,7 @@ func TestEndToEndCadastro(t *testing.T) {
 		"cad_unicad_sedes", "cad_unicad_conglomerados", "cad_ifdata_cadastro", "cad_snapshot_rows"} {
 		assert.Equal(t, 1, count(t, r, `SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=?`, tbl), tbl)
 	}
-	assert.Equal(t, 8, count(t, r, `SELECT COUNT(*) FROM cad_sources`))
+	assert.Equal(t, 9, count(t, r, `SELECT COUNT(*) FROM cad_sources`))
 
 	// K03: every listed file was tried; the five 2026-10 files are in the fixtures.
 	assert.Equal(t, 15, count(t, r, `SELECT COUNT(*) FROM cad_state WHERE source LIKE 'unicad_%'`))
@@ -150,4 +164,81 @@ func get(t *testing.T, a *app, target string) string {
 	a.mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))
 	require.Equal(t, http.StatusOK, rec.Code, target)
 	return rec.Body.String()
+}
+
+// TestEndToEndCTrab: T4, T6, T11, T12, T13, T16 through the real app, with the
+// gov.br page and the Wayback Machine served from fixtures.
+func TestEndToEndCTrab(t *testing.T) {
+	a, fake, ctx := setup(t)
+	require.NoError(t, a.cad.Bootstrap(ctx))
+	fast := rssdomain.DefaultSettings()
+	fast.RateLimitPerSec = 1000
+	a.client.Configure(fast)
+	// Only this source, so the test is about it.
+	_, err := a.db.Write.Exec(`UPDATE cad_sources SET active = CASE WHEN source IN ('mte_credito_trabalhador', 'unicad_sociedades', 'unicad_bancos') THEN 1 ELSE 0 END`)
+	require.NoError(t, err)
+	r := a.db.Read
+
+	// T11: first check queues the two captures and no live item; the batch
+	// stores them oldest first with their capture time.
+	a.cadSched.Tick(ctx)
+	assert.Equal(t, 2, count(t, r, `SELECT COUNT(*) FROM cad_html_pages WHERE origin = 'wayback'`))
+	assert.Zero(t, count(t, r, `SELECT COUNT(*) FROM cad_html_pages WHERE origin = 'live'`))
+	assert.Equal(t, "v1|v2", str(t, r, `SELECT GROUP_CONCAT(layout, '|') FROM (SELECT layout FROM cad_html_pages ORDER BY captured_at)`))
+	// T12: the v1 names resolved through the Unicad name history got events.
+	resolved := count(t, r, `SELECT COUNT(*) FROM cad_presence_log WHERE origin = 'wayback' AND observed_at LIKE '2025-04-25%'`)
+	assert.Positive(t, resolved)
+
+	// Next check: the live page.
+	_, err = a.cad.Check(ctx)
+	require.NoError(t, err)
+	_, err = a.cad.RunBatch(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 1, count(t, r, `SELECT COUNT(*) FROM cad_html_pages WHERE origin = 'live'`))
+	assert.Equal(t, 10, count(t, r, `SELECT COUNT(*) FROM cad_credito_trabalhador_current`))
+	// Pefisa joined after the 2026-11 capture (T4). Pine was on the 2025 list,
+	// missing from the 2026-11 capture and is back (T7, T13).
+	assert.Equal(t, "43180355", str(t, r, `SELECT GROUP_CONCAT(cnpj_raiz) FROM cad_presence_log WHERE origin = 'live' AND change = 'appeared'`))
+	assert.Equal(t, "62144175", str(t, r, `SELECT GROUP_CONCAT(cnpj_raiz) FROM cad_presence_log WHERE origin = 'live' AND change = 'reappeared'`))
+	assert.Equal(t, "2025-04-25|2026-11-25", str(t, r, `SELECT date_from || '|' || date_to FROM cad_eventos
+		WHERE cnpj_raiz = '62144175' AND evento = 'credito_trabalhador.descredenciamento'`))
+	// Minuano's date changed between the capture and today (T8).
+	assert.Equal(t, `{"cnpj":"88325113000108","data_habilitacao":"2025-06-24","new":"2025-06-24","old":"2025-03-27"}`,
+		str(t, r, `SELECT detail_json FROM cad_presence_log WHERE change = 'date_changed' AND cnpj_raiz = '88325113'`))
+
+	// T6: the next day Zema is no longer listed.
+	live, err := os.ReadFile(filepath.Join(cadZips, "ctrab_live.html"))
+	require.NoError(t, err)
+	page := string(live)
+	i := strings.Index(page, "05.351.887/0001-86")
+	require.Positive(t, i)
+	start := strings.LastIndex(page[:i], "<tr")
+	end := i + strings.Index(page[i:], "</tr>") + len("</tr>")
+	files := map[string][]byte{"ctrab_live.html": []byte(page[:start] + page[end:])}
+	fake.cadFiles.Store(&files)
+	_, err = a.cad.Check(ctx)
+	require.NoError(t, err)
+	_, err = a.cad.RunBatch(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 9, count(t, r, `SELECT COUNT(*) FROM cad_credito_trabalhador_current`))
+	assert.Equal(t, 1, count(t, r, `SELECT COUNT(*) FROM cad_eventos WHERE cnpj_raiz = '05351887'
+		AND evento = 'credito_trabalhador.descredenciamento' AND origin = 'live' AND date_from IS NOT NULL`))
+	assert.Equal(t, 1, count(t, r, `SELECT COUNT(*) FROM cad_runs WHERE kind = 'check' AND summary LIKE '%wayback_skipped:live_exists%'`))
+
+	// T16: page and lookup.
+	body := get(t, a, "/bko/cadastro")
+	for _, want := range []string{"Crédito do Trabalhador (MTE)", "mte_credito_trabalhador", "01/12/2026"} {
+		assert.Contains(t, body, want)
+	}
+	lookup := get(t, a, "/bko/cadastro/lookup?cnpj=54.647.259%2F0001-58")
+	for _, want := range []string{"habilitada desde 20/03/2025", "54.647.259/0001-58", "Eventos", "Habilitação no Crédito do Trabalhador"} {
+		assert.Contains(t, lookup, want)
+	}
+}
+
+func str(t *testing.T, db *sql.DB, q string, args ...any) string {
+	t.Helper()
+	var s sql.NullString
+	require.NoError(t, db.QueryRow(q, args...).Scan(&s))
+	return s.String
 }

@@ -31,7 +31,7 @@ features/bacen_cadastro/
     presence.go        # PresenceState per root, Diff(prev, page, observedAt, prevObservedAt) → []PresenceChange,
                        #   Guard(prevRoots, newRoots) error (<50 % → ErrTruncated)
     due.go             # + ReasonBackfill; CTrabQueue(states, captures, liveExists, settings, now) → items;
-                       #   SortItems: backfill items first, oldest capture first
+                       #   SortItems: backfill items last (after the Unicad files, whose names they resolve against), oldest capture first
   parse/
     ctrab.go           # golang.org/x/net/html: v2 table by exact headers, v1 one-column table (wayback only),
                        #   "Última atualização" with Portuguese months, cell cleaning, dd/mm/yyyy, duplicate CNPJ → error
