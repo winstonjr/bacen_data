@@ -4,6 +4,7 @@ package output
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"bacen/features/bacen_cadastro/domain"
@@ -11,6 +12,52 @@ import (
 
 // Clock abstracts time for tests.
 type Clock interface{ Now() time.Time }
+
+// Getter is the shared BCB HTTP client (the same *bcbhttp.Client instance
+// bacen_rss and bacen_fulltext use, wired in cmd/web; K28). A non-2xx status
+// returns an error together with the status and body.
+type Getter interface {
+	Get(ctx context.Context, rawURL, accept string) ([]byte, int, error)
+}
+
+// FetchError is a failed exchange with BCB, or a response that could not be read.
+type FetchError struct {
+	URL    string
+	Status int
+	Err    error
+}
+
+func (e *FetchError) Error() string {
+	if e.Status != 0 {
+		return fmt.Sprintf("GET %s: HTTP %d: %v", e.URL, e.Status, e.Err)
+	}
+	return fmt.Sprintf("GET %s: %v", e.URL, e.Err)
+}
+
+func (e *FetchError) Unwrap() error { return e.Err }
+
+// ---------- BCB ----------
+
+// UnicadLister lists the files of one Unicad folder (C5).
+type UnicadLister interface {
+	List(ctx context.Context, pasta string) ([]domain.ListItem, error)
+}
+
+// Downloader downloads a listed Unicad file.
+type Downloader interface {
+	Download(ctx context.Context, url string) ([]byte, error)
+}
+
+// IFDataFetcher reads one IF.data cadastro quarter. An empty slice with a nil
+// error means the quarter is not published yet (K18).
+type IFDataFetcher interface {
+	Quarter(ctx context.Context, period string) ([]domain.IFDataRow, error)
+}
+
+// SnapshotFetcher reads a full Olinda snapshot (BaaS or verified domains).
+type SnapshotFetcher interface {
+	Snapshot(ctx context.Context, source string) ([]domain.SnapshotRow, error)
+}
 
 // ---------- persistence ----------
 

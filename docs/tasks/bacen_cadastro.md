@@ -29,9 +29,9 @@
 - [x] D5 State, runs, status, views, lookup (K24, K26, K27, K29)
 
 ## E. Adapters
-- [ ] E1 Unicad list + download (K03–K06)
-- [ ] E2 Olinda IF.data (K17, K18)
-- [ ] E3 Olinda snapshots (K22, K23)
+- [x] E1 Unicad list + download (K03–K06)
+- [x] E2 Olinda IF.data (K17, K18)
+- [x] E3 Olinda snapshots (K22, K23)
 
 ## F. Services
 - [ ] F1 Check (K03, K04, K06, K07, K16)
