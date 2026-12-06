@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"maps"
 	"sort"
 	gosync "sync"
 	"testing"
@@ -33,7 +34,12 @@ func (f *fakeSync) Bootstrap(context.Context) error { return nil }
 func (f *fakeSync) SyncRegistry(context.Context) (input.Snapshot, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return f.snap, nil
+	// Return a copy of States, like the real service, which builds a new
+	// snapshot from the database on every call: the scheduler reads it while
+	// BackfillFeed (below) updates f.snap.States from other goroutines.
+	snap := f.snap
+	snap.States = maps.Clone(f.snap.States)
+	return snap, nil
 }
 func (f *fakeSync) PollFeed(_ context.Context, fd domain.Feed) error {
 	f.mu.Lock()
