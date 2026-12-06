@@ -1,0 +1,163 @@
+package domain
+
+import (
+	"os"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func text(t *testing.T, name string) string {
+	t.Helper()
+	b, err := os.ReadFile("../testdata/text/" + name)
+	require.NoError(t, err)
+	return string(b)
+}
+
+func byProc(b Block) map[string]Decision {
+	m := map[string]Decision{}
+	for _, d := range b.Decisions {
+		m[d.Processo] = d
+	}
+	return m
+}
+
+func tipos(d Decision) []string {
+	var out []string
+	for _, a := range d.Assuntos {
+		out = append(out, a.Tipo)
+	}
+	return out
+}
+
+func TestParsePage_20261204_D3(t *testing.T) {
+	b := ParsePage(text(t, "dou3_20261204_p150.txt"))
+	require.True(t, b.Relevant)
+	assert.False(t, b.Cut)
+	require.Len(t, b.Decisions, 3)
+	m := byProc(b)
+
+	dig := m["317296"]
+	assert.Equal(t, "Banco Digimais S.A.", dig.Instituicao)
+	assert.Equal(t, "92874270", dig.CNPJRaiz)
+	assert.Equal(t, OrgaoDeorf, dig.Orgao)
+	assert.Equal(t, "2026-12-02", dig.DataDecisao)
+	assert.Contains(t, dig.Decisao, "GTSP3")
+	require.Len(t, dig.Assuntos, 1)
+	assert.Equal(t, TipoCapital, dig.Assuntos[0].Tipo)
+	assert.Equal(t, int64(104000000000), dig.Assuntos[0].CapitalDe)
+	assert.Equal(t, int64(225426604800), dig.Assuntos[0].CapitalPara)
+
+	porto := m["311827"]
+	assert.Equal(t, "Banco Porto Real de Investimentos S.A.", porto.Instituicao)
+	assert.Equal(t, "40429946", porto.CNPJRaiz)
+	assert.Equal(t, OrgaoDiretoriaColegiada, porto.Orgao)
+	assert.Equal(t, "2026-11-11", porto.DataDecisao)
+	assert.Equal(t, []string{TipoControle, TipoDenominacao}, tipos(porto))
+	assert.Empty(t, porto.Decisao)
+
+	cons := m["314045"]
+	assert.Equal(t, OrgaoDeorf, cons.Orgao)
+	assert.Equal(t, int64(310000000), cons.Assuntos[0].CapitalDe)
+	assert.Equal(t, int64(330000000), cons.Assuntos[0].CapitalPara)
+	for _, d := range b.Decisions {
+		assert.NotContains(t, d.Texto, "CAROLINA", "the signature is not part of a decision")
+		assert.Empty(t, d.Flags)
+	}
+}
+
+func TestParsePage_2020_D4(t *testing.T) {
+	b := ParsePage(text(t, "dou3_20200131_p31.txt"))
+	require.True(t, b.Relevant)
+	assert.False(t, b.Cut)
+	require.Len(t, b.Decisions, 1)
+	d := b.Decisions[0]
+	assert.Equal(t, "169039", d.Processo)
+	assert.Equal(t, "J. P. Morgan Corretora de Câmbio e Valores Mobiliários S.A.", d.Instituicao)
+	assert.Equal(t, "32588139", d.CNPJRaiz)
+	assert.Equal(t, "2020-01-29", d.DataDecisao)
+	assert.Equal(t, []string{TipoCapital}, tipos(d))
+	assert.Equal(t, OrgaoDeorf, d.Orgao, `"PROCESSO APROVADO PELO DEPARTAMENTO" heading`)
+}
+
+func TestParsePage_DirectorHeadingAndColonCNPJ(t *testing.T) {
+	b := ParsePage(text(t, "dou3_20261105_p180_cut.txt"))
+	require.True(t, b.Relevant)
+	assert.True(t, b.Cut, "D7: the block continues on the next page")
+	m := byProc(b)
+	nel := m["278003"]
+	assert.Equal(t, OrgaoDiretor, nel.Orgao)
+	assert.Equal(t, []string{TipoIndeferimento}, tipos(nel)[:1])
+	assert.Equal(t, "2026-09-28", nel.DataDecisao)
+	sic := m["314629"]
+	assert.Equal(t, OrgaoDiretor, sic.Orgao)
+	inc := m["315187"]
+	assert.Equal(t, "37442605", inc.CNPJRaiz, "(CNPJ: …) with a colon")
+	assert.Equal(t, OrgaoDeorf, inc.Orgao)
+	assert.True(t, inc.HasFlag(FlagParseError), "cut before its date")
+	assert.Equal(t, TipoIncorporacao, inc.Assuntos[0].Tipo)
+}
+
+func TestParseContinued_D7(t *testing.T) {
+	first := text(t, "dou3_20261105_p180_cut.txt")
+	next := "Documento assinado digitalmente conforme MP nº 2.200-2 de 24/08/2001\n181\nSeção 3 ISSN 1677-7069 Nº 207, quinta-feira, 5 de novembro de 2026\n" +
+		"Poupança e Investimento Grandes Rios MT/PA/AM (AGE de 1.10.2026). Decisão: Gerente-Técnico da GTPAR. Data: 3.11.2026.\n" +
+		"FULANO DE TAL\nChefe\nÁREA DE POLÍTICA MONETÁRIA\nOutra coisa 999999 - Empresa X (CNPJ 11.111.111). Assunto: nada. Data: 1.1.2026."
+	b := ParseContinued(first, next)
+	assert.False(t, b.Cut)
+	inc := byProc(b)["315187"]
+	assert.Empty(t, inc.Flags)
+	assert.Equal(t, "2026-11-03", inc.DataDecisao)
+	assert.Equal(t, []string{TipoIncorporacao, TipoCancelamento, TipoDenominacao}, tipos(inc))
+	_, stray := byProc(b)["999999"]
+	assert.False(t, stray, "text after the block end is not read")
+}
+
+func TestParsePage_IrrelevantAndOrdinary_D6(t *testing.T) {
+	b := ParsePage("EXTRATO DE CONTRATO Objeto: limpeza. Valor: R$ 10,00. Data: 1.1.2026.")
+	assert.False(t, b.Relevant)
+	assert.Empty(t, b.Decisions)
+
+	b = ParsePage(text(t, "dou3_20261125_p98.txt"))
+	require.True(t, b.Relevant)
+	m := byProc(b)
+	require.Len(t, b.Decisions, 3)
+	assert.Equal(t, []string{TipoCancelamento}, tipos(m["310525"]), "cancellation that mentions a new name")
+	assert.Equal(t, "Chefe", m["310525"].Decisao)
+	assert.Equal(t, []string{TipoAutorizacao}, tipos(m["308121"]))
+	assert.Equal(t, int64(43142471375), m["318799"].Assuntos[0].CapitalPara)
+}
+
+func TestParsePage_Unparseable_D8(t *testing.T) {
+	page := "DEPARTAMENTO DE ORGANIZAÇÃO DO SISTEMA FINANCEIRO AVISOS PROCESSOS DECIDIDOS PELO DEPARTAMENTO DE ORGANIZAÇÃO DO SISTEMA FINANCEIRO " +
+		"123456 - Banco Exemplo S.A. (CNPJ 12.345.678). Assunto: algo sem data. 234567 - Outro S.A. (CNPJ 23.456.789). Assunto: alteração do capital de R$ 1,00 para R$ 2,00. Data: 2.1.2026. FULANO Chefe"
+	b := ParsePage(page)
+	require.Len(t, b.Decisions, 2)
+	assert.True(t, b.Decisions[0].HasFlag(FlagParseError))
+	assert.Equal(t, "algo sem data", b.Decisions[0].Assuntos[0].Texto)
+	assert.Empty(t, b.Decisions[1].Flags)
+	assert.Equal(t, 1, b.Decisions[0].Ordem)
+	assert.Equal(t, 2, b.Decisions[1].Ordem)
+	assert.False(t, b.Cut)
+}
+
+func TestSplitAssuntos_D5(t *testing.T) {
+	as := SplitAssuntos("autorização para funcionamento; sede em Eusébio - CE; capital social de R$ 1.000.000,00; controladores: Fulano e Beltrano")
+	assert.Equal(t, []string{TipoAutorizacao, TipoSede, TipoOutro, TipoOutro}, []string{as[0].Tipo, as[1].Tipo, as[2].Tipo, as[3].Tipo})
+	assert.Equal(t, "controladores: Fulano e Beltrano", as[3].Texto)
+	for _, c := range []struct{ in, tipo string }{
+		{"alteração do controle societário com ingresso de novos controladores", TipoControle},
+		{"transferência do controle societário para X", TipoControle},
+		{"mudança da denominação social para Y", TipoDenominacao},
+		{"mudança do objeto social", TipoObjetoSocial},
+		{"transformação societária em sociedade anônima", TipoTransformacao},
+		{"arquivamento do pedido de autorização", TipoArquivamento},
+		{"redução do capital de R$ 10,00 para R$ 5,00", TipoCapital},
+		{"mudança de categoria para cooperativa de crédito plena", TipoOutro},
+	} {
+		assert.Equal(t, c.tipo, ClassifyAssunto(c.in), c.in)
+	}
+	assert.Equal(t, int64(9247368800), SplitAssuntos("alteração do capital de R$ 9.000.000,00 para R$ 92.473.688,00")[0].CapitalPara)
+	assert.Zero(t, Reais("1.000"))
+}
