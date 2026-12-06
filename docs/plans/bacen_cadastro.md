@@ -234,7 +234,9 @@ All 755 pre-2021 ZIPs were downloaded (58 MB; 655 `.xls` and 100 `.xlsx`). The `
 
 Layout facts the parsers must handle (all now covered in C1–C3):
 - **Several sheets in one workbook (10 files).** For example, the 2011–2012 cooperativas files start with a stray `SCM` sheet listing microcredit societies, and the real list is on sheet 2. Parse every sheet that has a header and keep the sheet name.
-- **No `Posição` row (1 file, plus the stray sheets).** `posicao` is NULL, and the period comes from the listing.
+- **Odd `Posição` rows.** `202603CONGLOMERADO` writes "31,03,2026" (commas) and the 2007 files "03.9.2007"; both are read. The stray sheets have none and take the file's. A few files carry BCB typos (`201710SOCIEDADES` says 2017-01-31); the period always comes from the listing.
+- **Two-digit years.** Eight conglomerados files (2019-09 to 2020-11) write `data_inicio` as `dd/mm/yy` (1,148 rows).
+- **Foreign participants without CNPJ.** Prudential conglomerados list funds and offshore entities with an empty CNPJ (2,118 rows across 2023–2026). They are stored with flag `no_cnpj`.
 - **ZIPs with extra entries (2 files, `200803`/`200805SOCIEDADES`).** Each holds the right `.xls` plus 12 nested 2012 ZIPs. Use the single spreadsheet entry and ignore the rest with a warning.
 - **Old conglomerados header (95 files, 2011–2019).** `NOME CONGLOMERADO | CLASSE | CNPJ | NOME INSTITUIÇÃO PARTICIPANTE | TIPO PARTICIPAÇÃO | DATA INÍCIO | ESTADO/UF`, with dates as Excel serials (32295 = 1988-06-01).
 - **Header spellings vary:**
@@ -244,3 +246,16 @@ Layout facts the parsers must handle (all now covered in C1–C3):
 - **Old cooperativas columns.** `TIPO COOPERATIVA` (Crédito Rural / Crédito Mútuo) has no modern equivalent and goes into its own column `tipo_cooperativa`. Bancos files up to ~2012 carry `COD COMPENSAÇÃO`, which goes into column `cod_compensacao`.
 
 Spike code: session scratchpad `xlsspike/` (throwaway, not committed).
+
+**Sweep (C4, 2026-12-06), all 1,105 files:**
+
+| Pasta | Files | Rows | cnpj_invalid | no_cnpj | date_invalid | Several sheets | Extra ZIP entries | Failed |
+|---|---|---|---|---|---|---|---|---|
+| Bancos-investimentos-…-sociedade-corretoras | 230 | 110,098 | 0 | 0 | 0 | 2 | 2 | 0 |
+| Bancos_comerciais-multiplos-caixa | 230 | 36,490 | 0 | 0 | 0 | 1 | 0 | 0 |
+| Conglomerados | 185 | 96,723 | 0 | 2,118 | 0 | 0 | 0 | 0 |
+| Consorcios-adm | 230 | 45,103 | 0 | 0 | 0 | 1 | 0 | 0 |
+| Cooperativas-de-credito | 230 | 252,326 | 0 | 0 | 0 | 6 | 0 | 0 |
+| **Total** | **1,105** | **540,740** | 0 | 2,118 | 0 | 10 | 2 | **0** |
+
+Every file has a Posição date.

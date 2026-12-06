@@ -74,11 +74,13 @@ Every `check_minutes` (default 1440, once a day), and at start-up when no run ha
    - The header row is the first row whose first non-empty cell, normalised, is `CNPJ` (sedes) or `NOME CONGLOMERADO` / `NOME DO CONGLOMERADO` (conglomerados).
    - Every sheet with a header row is parsed, and rows keep their `sheet` name.
    - Columns are mapped by normalised header (upper case, no accents, spaces removed) through an alias table (plan §6). `ENDEREÇO ELETRÔNICO` means e-mail next to `SÍTIO NA INTERNET` and website next to `EMAIL`. Unknown columns are kept in `extra_json`.
-   - `Posição: dd.mm.yyyy` becomes `posicao` (NULL when the file has none).
-   - Values are trimmed; empty strings become NULL.
-   - CNPJ is reduced to digits and left-padded to 8. A CNPJ that is not 8 digits after that marks the row `cnpj_invalid` and stores it anyway.
-   - Dates become `YYYY-MM-DD` (from Excel serials in `.xls`, dates in `.xlsx`, or text).
-   - Rows with no CNPJ and no name are skipped (footers).
+   - `Posição: dd.mm.yyyy` becomes `posicao`. Separators may be `.`, `/`, `-` or `,` (`202603CONGLOMERADO` has "31,03,2026"), and the day and month may have one digit ("03.9.2007"). `posicao` is a file property: a sheet without its own Posição row (the stray `SCM` sheet) takes the file's, and it is NULL when the file has none. It is stored as written: a few files carry BCB typos (e.g. `201710SOCIEDADES` says 2017-01-31), and the period always comes from the listing.
+   - Values are trimmed and inner runs of whitespace collapse to one space (cells are padded to fixed widths); empty strings become NULL.
+   - Both readers return raw cell values: numbers without `.0` and dates as Excel serials, in `.xls` and `.xlsx` alike.
+   - CNPJ is reduced to digits and left-padded to 8. A CNPJ that is not 8 digits after that marks the row `cnpj_invalid` and stores it anyway. An empty CNPJ marks the row `no_cnpj` with `cnpj_raiz` NULL: prudential conglomerados list foreign participants (funds, offshore entities) that have no CNPJ (53 rows in `102026CONGLOMERADO`). Only `cnpj_invalid` produces a run warning.
+   - CEP keeps digits only and gets back the leading zero numeric cells lose ("6029900" → "06029900").
+   - Dates become `YYYY-MM-DD`: Excel serials, `dd/mm/yyyy`, `dd.mm.yyyy`, `yyyy-mm-dd`, and `dd/mm/yy` (eight conglomerados files of 2019–2020; years 00–30 are 20yy, 31–99 are 19yy). A date that cannot be read is stored as written and marks the row `date_invalid`.
+   - Rows with neither a valid CNPJ nor a name are skipped (blank lines and the "FONTE: …" footer).
 5. A file that cannot be parsed keeps its ZIP stored, gets state `parse_error` with the message, and is retried only when the file changes or the parser version (`parser_version`) increases.
 
 ### 4.4 Storing an IF.data quarter

@@ -16,10 +16,10 @@
 - [x] B6 Run summary (K15, K25)
 
 ## C. Parsers
-- [ ] C1 Zip + xls/xlsx sheet readers (K08, K09, K15)
-- [ ] C2 Sedes parser (K08, K09, K12, K14)
-- [ ] C3 Conglomerados parser (K10, K11, K13)
-- [ ] C4 Sweep test over all downloaded files
+- [x] C1 Zip + xls/xlsx sheet readers (K08, K09, K15)
+- [x] C2 Sedes parser (K08, K09, K12, K14)
+- [x] C3 Conglomerados parser (K10, K11, K13)
+- [x] C4 Sweep test over all downloaded files
 
 ## D. Store
 - [ ] D1 Migrations & seed (K01)

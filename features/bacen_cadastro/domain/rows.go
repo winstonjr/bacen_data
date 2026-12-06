@@ -10,7 +10,11 @@ import (
 )
 
 // Row flags.
-const FlagCNPJInvalid = "cnpj_invalid"
+const (
+	FlagCNPJInvalid = "cnpj_invalid" // CNPJ cell is not an 8-digit raiz; row kept
+	FlagNoCNPJ      = "no_cnpj"      // empty CNPJ: foreign conglomerado participants (funds, offshore entities)
+	FlagDateInvalid = "date_invalid" // data_inicio could not be read; raw text kept
+)
 
 // Sede is one parsed row of a sedes spreadsheet (cad_unicad_sedes). Empty
 // strings are stored as NULL.
