@@ -109,11 +109,11 @@ func TestEndToEndCadastro(t *testing.T) {
 	assert.Zero(t, count(t, r, `SELECT COUNT(*) FROM cad_runs WHERE status = 'running'`))
 
 	// K26, K29: the page and the lookup.
-	page := get(t, a, "/cadastro")
-	for _, want := range []string{`href="/feeds"`, `href="/fulltext"`, `href="/cadastro"`, "Conglomerados", "10/2026", "Tomadores de serviços BaaS"} {
+	page := get(t, a, "/bko/cadastro")
+	for _, want := range []string{`href="/bko/feeds"`, `href="/bko/fulltext"`, `href="/bko/cadastro"`, "Conglomerados", "10/2026", "Tomadores de serviços BaaS"} {
 		assert.Contains(t, page, want)
 	}
-	lookup := get(t, a, "/cadastro/lookup?cnpj=65.815.966%2F0001-56")
+	lookup := get(t, a, "/bko/cadastro/lookup?cnpj=65.815.966%2F0001-56")
 	for _, want := range []string{"TMB SOCIEDADE DE CRÉDITO DIRETO S.A.", "Sociedade de Crédito Direto", ">sim<", "I (inativa)", "S5"} {
 		assert.Contains(t, lookup, want)
 	}

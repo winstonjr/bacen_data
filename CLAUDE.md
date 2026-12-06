@@ -5,9 +5,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project Status
 
 Implemented:
-- `features/bacen_rss`: raw ingestion of all BCB feeds into `raw_bc_rss.db`; status page at `/feeds`.
-- `features/bacen_fulltext`: full text of atos, comunicados and normativos, plus PDFs for documents without text, in the same DB; status page at `/fulltext`.
-- `features/bacen_cadastro`: registry of supervised institutions (Unicad monthly files since 2007, IF.data cadastro quarters since 2000, BaaS and verified-domain snapshots) in the same DB; page with CNPJ lookup at `/cadastro`.
+- `features/bacen_rss`: raw ingestion of all BCB feeds into `raw_bc_rss.db`; status page at `/bko/feeds`.
+- `features/bacen_fulltext`: full text of atos, comunicados and normativos, plus PDFs for documents without text, in the same DB; status page at `/bko/fulltext`.
+- `features/bacen_cadastro`: registry of supervised institutions (Unicad monthly files since 2007, IF.data cadastro quarters since 2000, BaaS and verified-domain snapshots) in the same DB; page with CNPJ lookup at `/bko/cadastro`.
 
 Next: `bacen_refined` → `bacen_search` (`docs/ideas/bacen_refined_layer.md`). Specs, plans and task lists are under `docs/`. Keep `docs/architecture.md` and this file current as features land.
 

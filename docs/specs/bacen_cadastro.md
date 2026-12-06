@@ -40,7 +40,7 @@ In:
 - Every Unicad monthly file in the five folders, from 2007-09 on (2011-06 for Conglomerados). Store the ZIP as-is and parse its rows.
 - Olinda BaaS relations and verified domains, kept as a snapshot with first-seen and last-seen dates.
 - Two SQL views that answer "who is CNPJ raiz X" and "which names did X have" (§5.4).
-- A status page at `/cadastro`.
+- A status page at `/bko/cadastro`.
 
 Out:
 - IF.data financial reports (`IfDataValores`), balancetes and agências.
@@ -192,7 +192,7 @@ None. The answers from 2026-12-06 are now decisions K5–K8:
 | K5 | Old `.xls` files: tested first. **`github.com/sergrom/xls-reader` parsed 655/655** (`extrame/xls` panics; `shakinm/xlsReader` corrupts long strings), so they are parsed. Details in plan §6. Files a future reader cannot read stay `parse_error`. |
 | K6 | **Keep the ZIP bytes** in `cad_unicad_files`. |
 | K7 | **Create the views** `cad_instituicao` and `cad_nome_historico` in this feature. |
-| K8 | **Separate `/cadastro` page** with a CNPJ-raiz lookup. |
+| K8 | **Separate `/bko/cadastro` page** with a CNPJ-raiz lookup. |
 
 ## 9. Acceptance Tests
 
@@ -373,10 +373,10 @@ Feature: BACEN cadastro
     Then requests to www.bcb.gov.br from all three never exceed the configured rate
 
   Scenario: K29 Status page
-    When I open /cadastro
+    When I open /bko/cadastro
     Then I see each source with periods done, empty, parse_error and error, and its latest period
     And the latest runs
-    And the sidebar links /feeds, /fulltext and /cadastro
+    And the sidebar links /bko/feeds, /bko/fulltext and /bko/cadastro
     And searching "65815966" shows TMB's row from cad_instituicao
 ```
 
@@ -387,7 +387,7 @@ Feature: BACEN cadastro
 4. **Store:** migrations, versioned inserts, file versions, snapshots, views.
 5. **Adapters:** Unicad list and download, IF.data quarter, Olinda snapshots, all through the shared client.
 6. **Service and scheduler:** check, batch, backoff, interruption.
-7. **Status page** `/cadastro` with lookup. Wire it in `cmd/web`, add an end-to-end test, do a live load and record the results in §11.
+7. **Status page** `/bko/cadastro` with lookup. Wire it in `cmd/web`, add an end-to-end test, do a live load and record the results in §11.
 
 ## 11. Live load results (2026-12-06)
 

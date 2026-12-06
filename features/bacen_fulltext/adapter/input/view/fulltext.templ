@@ -5,7 +5,7 @@ import (
 	common "bacen/features/common/view"
 )
 
-// FullTextPage is the full /fulltext page (S28).
+// FullTextPage is the full /bko/fulltext page (S28).
 templ FullTextPage(rows []SourceRow, totals Totals, runs []RunRow) {
 	@common.Layout("Texto integral", common.Nav(common.SectionFullText)) {
 		@common.Card("Texto integral de atos, comunicados e normativos") {
@@ -16,7 +16,7 @@ templ FullTextPage(rows []SourceRow, totals Totals, runs []RunRow) {
 
 // FullTextTable is the auto-refreshing fragment (every 10 s).
 templ FullTextTable(rows []SourceRow, totals Totals, runs []RunRow) {
-	<div id="fulltext-table" hx-get="/fulltext/table" hx-trigger="every 10s" hx-swap="outerHTML">
+	<div id="fulltext-table" hx-get="/bko/fulltext/table" hx-trigger="every 10s" hx-swap="outerHTML">
 		<p class="text-sm mb-3">
 			if !totals.Enabled {
 				<span class="rounded px-2 py-1 text-white text-xs bg-gray-500">desativado</span>

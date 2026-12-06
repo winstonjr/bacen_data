@@ -13,7 +13,7 @@ import (
 	"fmt"
 )
 
-// FeedsPage is the full /feeds page.
+// FeedsPage is the full /bko/feeds page.
 func FeedsPage(rows []FeedRow, totals Totals) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -127,7 +127,7 @@ func FeedsTable(rows []FeedRow, totals Totals) templ.Component {
 			templ_7745c5c3_Var5 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div id=\"feeds-table\" hx-get=\"/feeds/table\" hx-trigger=\"every 10s\" hx-swap=\"outerHTML\"><p class=\"text-sm mb-3\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div id=\"feeds-table\" hx-get=\"/bko/feeds/table\" hx-trigger=\"every 10s\" hx-swap=\"outerHTML\"><p class=\"text-sm mb-3\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -389,9 +389,9 @@ func FeedsTable(rows []FeedRow, totals Totals) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var24 string
-			templ_7745c5c3_Var24, templ_7745c5c3_Err = templ.JoinStringErrs("/feeds/" + r.Slug + "/runs/latest")
+			templ_7745c5c3_Var24, templ_7745c5c3_Err = templ.JoinStringErrs("/bko/feeds/" + r.Slug + "/runs/latest")
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `features/bacen_rss/adapter/input/view/feeds.templ`, Line: 73, Col: 52}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `features/bacen_rss/adapter/input/view/feeds.templ`, Line: 73, Col: 56}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var24))
 			if templ_7745c5c3_Err != nil {

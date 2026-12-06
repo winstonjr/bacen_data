@@ -49,7 +49,7 @@
 
 ## H. Status page
 - [x] H1 Base layout port + HTMX static asset
-- [x] H2 /feeds page, auto-refresh fragment, run summary (S32)
+- [x] H2 /bko/feeds page, auto-refresh fragment, run summary (S32)
 
 ## I. Hardening & docs
 - [x] I1 Live smoke run

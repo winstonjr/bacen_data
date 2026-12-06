@@ -13,9 +13,9 @@ var navSections = []struct {
 	key string
 	NavItem
 }{
-	{SectionFeeds, NavItem{Href: "/feeds", Icon: "fa-rss", Label: "Feeds"}},
-	{SectionFullText, NavItem{Href: "/fulltext", Icon: "fa-file-alt", Label: "Texto integral"}},
-	{SectionCadastro, NavItem{Href: "/cadastro", Icon: "fa-university", Label: "Cadastro"}},
+	{SectionFeeds, NavItem{Href: "/bko/feeds", Icon: "fa-rss", Label: "Feeds"}},
+	{SectionFullText, NavItem{Href: "/bko/fulltext", Icon: "fa-file-alt", Label: "Texto integral"}},
+	{SectionCadastro, NavItem{Href: "/bko/cadastro", Icon: "fa-university", Label: "Cadastro"}},
 }
 
 // Nav returns the sidebar entries with the given section marked active.

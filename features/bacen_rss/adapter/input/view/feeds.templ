@@ -5,7 +5,7 @@ import (
 	common "bacen/features/common/view"
 )
 
-// FeedsPage is the full /feeds page.
+// FeedsPage is the full /bko/feeds page.
 templ FeedsPage(rows []FeedRow, totals Totals) {
 	@common.Layout("Feeds", common.Nav(common.SectionFeeds)) {
 		@common.Card("Feeds do Banco Central") {
@@ -19,7 +19,7 @@ templ FeedsPage(rows []FeedRow, totals Totals) {
 
 // FeedsTable is the auto-refreshing fragment (S32).
 templ FeedsTable(rows []FeedRow, totals Totals) {
-	<div id="feeds-table" hx-get="/feeds/table" hx-trigger="every 10s" hx-swap="outerHTML">
+	<div id="feeds-table" hx-get="/bko/feeds/table" hx-trigger="every 10s" hx-swap="outerHTML">
 		<p class="text-sm mb-3">
 			{ fmt.Sprint(totals.Feeds) } feeds ({ fmt.Sprint(totals.Active) } ativos) ·
 			{ fmt.Sprint(totals.Rows) } itens ·
@@ -70,7 +70,7 @@ templ FeedsTable(rows []FeedRow, totals Totals) {
 							<a
 								class="bg-teal-300 cursor-pointer rounded p-1 mx-1 text-white"
 								title="Resumo da última execução"
-								hx-get={ "/feeds/" + r.Slug + "/runs/latest" }
+								hx-get={ "/bko/feeds/" + r.Slug + "/runs/latest" }
 								hx-target="#run-summary"
 								hx-swap="innerHTML"
 							><i class="fas fa-eye"></i></a>

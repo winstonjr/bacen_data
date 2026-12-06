@@ -1,5 +1,5 @@
 // Package input declares the use cases of bacen_cadastro, implemented by
-// service/ and driven by the scheduler (sync/) and the /cadastro page.
+// service/ and driven by the scheduler (sync/) and the /bko/cadastro page.
 package input
 
 import (
@@ -50,7 +50,7 @@ type TickResult struct {
 	Batch    *BatchResult
 }
 
-// Snapshot is the /cadastro page model (K29).
+// Snapshot is the /bko/cadastro page model (K29).
 type Snapshot struct {
 	Enabled   bool
 	Sources   []output.SourceStatus
@@ -59,7 +59,7 @@ type Snapshot struct {
 	Runs      []output.RunView
 }
 
-// LookupResult is the CNPJ search on /cadastro (K26, K27, K29).
+// LookupResult is the CNPJ search on /bko/cadastro (K26, K27, K29).
 type LookupResult struct {
 	Query       string
 	CNPJRaiz    string // normalised query; empty when the query is not a CNPJ
@@ -67,7 +67,7 @@ type LookupResult struct {
 	Names       []output.NameHistory
 }
 
-// Status reads the /cadastro page data.
+// Status reads the /bko/cadastro page data.
 type Status interface {
 	Snapshot(ctx context.Context, runs int) (Snapshot, error)
 	// Lookup accepts a CNPJ raiz or a full CNPJ, with or without punctuation.

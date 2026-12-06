@@ -250,9 +250,9 @@ func TestEndToEndFullText(t *testing.T) {
 
 	// S28: status page wired, with the shared nav.
 	rec := httptest.NewRecorder()
-	a.mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/fulltext", nil))
+	a.mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/bko/fulltext", nil))
 	require.Equal(t, http.StatusOK, rec.Code)
-	for _, want := range []string{"Atos e comunicados", "Normativos", `href="/feeds"`, "change_check"} {
+	for _, want := range []string{"Atos e comunicados", "Normativos", `href="/bko/feeds"`, "change_check"} {
 		assert.Contains(t, rec.Body.String(), want)
 	}
 }

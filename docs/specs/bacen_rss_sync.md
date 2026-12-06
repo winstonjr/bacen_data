@@ -415,7 +415,7 @@ Feature: BACEN RSS raw ingestion
 
   Scenario: Status page shows per-feed progress and latest additions
     Given some feeds are backfilling and some are done
-    When I open "/feeds"
+    When I open "/bko/feeds"
     Then I see each feed's name, category, active flag, current-row count, backfill status, last success time and last error
     And for each feed I can expand the summary of its latest run
     And the table refreshes every 10 seconds via HTMX without a full page reload
@@ -466,7 +466,7 @@ Feature: BACEN RSS raw ingestion
 5. **Service**: `PollFeed` (gap detection, summary), `BackfillFeed` (cursor loop), `Reconcile`, `DiscoverFeeds`, `SyncRegistry` (per-tick reload). Unit tests use fakes and mirror the Gherkin.
 6. **History strategies**, in value order: `normativos_search`, `ptax_olinda`, `sml_olinda`, `servico_list`. Then the time-boxed spike for the remaining feeds, with results recorded in §9 and the registry.
 7. **Sync**: scheduler (backfill workers + poll ticker + daily discovery) and graceful shutdown.
-8. **Status page**: `/feeds` templ view, an HTMX polling fragment, and an expandable run summary.
+8. **Status page**: `/bko/feeds` templ view, an HTMX polling fragment, and an expandable run summary.
 9. **Docs**: update `docs/architecture.md` and `CLAUDE.md`.
 
 ## 11. Implementation notes (2026-12-04)

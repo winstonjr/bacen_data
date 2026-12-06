@@ -1,4 +1,4 @@
-// Package view holds the templ views of the /fulltext status page.
+// Package view holds the templ views of the /bko/fulltext status page.
 package view
 
 // SourceRow is one source in the progress table.

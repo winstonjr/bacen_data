@@ -13,7 +13,7 @@ import (
 	"fmt"
 )
 
-// CadastroPage is the full /cadastro page (K29).
+// CadastroPage is the full /bko/cadastro page (K29).
 func CadastroPage(h Header, rows []SourceRow, runs []RunRow, l Lookup) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -59,7 +59,7 @@ func CadastroPage(h Header, rows []SourceRow, runs []RunRow, l Lookup) templ.Com
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<form class=\"w-full flex items-center mb-2\" action=\"/cadastro\" method=\"get\" hx-get=\"/cadastro/lookup\" hx-target=\"#cadastro-lookup\" hx-swap=\"outerHTML\" hx-push-url=\"false\"><input class=\"bg-grey-200 appearance-none border-1 border-grey-200 rounded w-64 py-2 px-4 mr-2 text-grey-darker leading-tight focus:outline-none focus:bg-white focus:border-purple-light\" type=\"search\" name=\"cnpj\" value=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<form class=\"w-full flex items-center mb-2\" action=\"/bko/cadastro\" method=\"get\" hx-get=\"/bko/cadastro/lookup\" hx-target=\"#cadastro-lookup\" hx-swap=\"outerHTML\" hx-push-url=\"false\"><input class=\"bg-grey-200 appearance-none border-1 border-grey-200 rounded w-64 py-2 px-4 mr-2 text-grey-darker leading-tight focus:outline-none focus:bg-white focus:border-purple-light\" type=\"search\" name=\"cnpj\" value=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -408,7 +408,7 @@ func CadastroTable(h Header, rows []SourceRow, runs []RunRow) templ.Component {
 			templ_7745c5c3_Var16 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "<div id=\"cadastro-table\" hx-get=\"/cadastro/table\" hx-trigger=\"every 10s\" hx-swap=\"outerHTML\"><p class=\"text-sm mb-3\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "<div id=\"cadastro-table\" hx-get=\"/bko/cadastro/table\" hx-trigger=\"every 10s\" hx-swap=\"outerHTML\"><p class=\"text-sm mb-3\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

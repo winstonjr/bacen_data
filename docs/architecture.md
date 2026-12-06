@@ -53,7 +53,7 @@ features/bacen_rss/
   adapter/output/discovery/ BCB RSS index page → feed list
   adapter/output/history/  normativos (search API), ptax + sml (Olinda), servico (site lists)
   adapter/output/testdata/ captured BCB responses (scripts/capture_fixtures.sh)
-  adapter/input/controller/ GET /feeds, /feeds/table, /feeds/{slug}/runs/latest
+  adapter/input/controller/ GET /bko/feeds, /bko/feeds/table, /bko/feeds/{slug}/runs/latest
   adapter/input/view/      status page templ views
 ```
 
@@ -74,7 +74,7 @@ features/bacen_fulltext/
   adapter/output/pdf/       normativos.bcb.gov.br attachments
   adapter/output/changefeed/ search API sorted by LastModifiedTime
   adapter/output/testdata/  captured responses (scripts/capture_fulltext_fixtures.sh), no personal data
-  adapter/input/controller/ GET /fulltext, /fulltext/table
+  adapter/input/controller/ GET /bko/fulltext, /bko/fulltext/table
   adapter/input/view/       status page templ views
 ```
 
@@ -103,7 +103,7 @@ features/bacen_cadastro/
   adapter/output/olinda/    IF.data IfDataCadastro quarters, BaaS and verified-domain snapshots
   adapter/output/testdata/  captured responses (scripts/capture_cadastro_fixtures.sh)
   parse/testdata/           10 Unicad ZIPs, e-mail local parts masked
-  adapter/input/controller/ GET /cadastro, /cadastro/table, /cadastro/lookup?cnpj=
+  adapter/input/controller/ GET /bko/cadastro, /bko/cadastro/table, /bko/cadastro/lookup?cnpj=
   adapter/input/view/       page templ views
 ```
 

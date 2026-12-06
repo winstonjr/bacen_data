@@ -1,4 +1,4 @@
-// Package view holds the templ views of the /cadastro page (K29).
+// Package view holds the templ views of the /bko/cadastro page (K29).
 package view
 
 // SourceRow is one source in the status table.

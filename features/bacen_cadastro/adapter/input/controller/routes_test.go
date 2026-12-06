@@ -77,18 +77,18 @@ func serve(t *testing.T, st input.Status, path string) *httptest.ResponseRecorde
 }
 
 func TestPage_K29(t *testing.T) {
-	rec := serve(t, &fakeStatus{snap: snapshot()}, "/cadastro")
+	rec := serve(t, &fakeStatus{snap: snapshot()}, "/bko/cadastro")
 	require.Equal(t, http.StatusOK, rec.Code)
 	body := rec.Body.String()
 	assert.Contains(t, body, "<!doctype html>")
-	for _, href := range []string{`href="/feeds"`, `href="/fulltext"`, `href="/cadastro"`} {
+	for _, href := range []string{`href="/bko/feeds"`, `href="/bko/fulltext"`, `href="/bko/cadastro"`} {
 		assert.Contains(t, body, href, "sidebar")
 	}
 	for _, want := range []string{
 		"Bancos de investimento, desenvolvimento e sociedades", "unicad_sociedades", "IF.data cadastro (trimestral)",
 		"10/2026", "06/2026", "110098", "905 itens na fila", "06/12/2026 12:00:00",
-		"Domínios verificados (inativa)", `hx-get="/cadastro/table"`, `hx-trigger="every 10s"`,
-		`hx-get="/cadastro/lookup"`, "parse_error: 1", "cnpj_invalid:unicad_bancos/200709:1",
+		"Domínios verificados (inativa)", `hx-get="/bko/cadastro/table"`, `hx-trigger="every 10s"`,
+		`hx-get="/bko/cadastro/lookup"`, "parse_error: 1", "cnpj_invalid:unicad_bancos/200709:1",
 		"ex.: unicad_bancos 200803: zip must contain exactly one", "3m0s", "bg-yellow-500",
 	} {
 		assert.Contains(t, body, want)
@@ -98,7 +98,7 @@ func TestPage_K29(t *testing.T) {
 }
 
 func TestPage_WithQueryRendersLookup(t *testing.T) {
-	rec := serve(t, &fakeStatus{snap: snapshot()}, "/cadastro?cnpj=65815966")
+	rec := serve(t, &fakeStatus{snap: snapshot()}, "/bko/cadastro?cnpj=65815966")
 	require.Equal(t, http.StatusOK, rec.Code)
 	body := rec.Body.String()
 	assert.Contains(t, body, "TMB SOCIEDADE DE CRÉDITO DIRETO S.A.")
@@ -106,7 +106,7 @@ func TestPage_WithQueryRendersLookup(t *testing.T) {
 }
 
 func TestTableFragment(t *testing.T) {
-	rec := serve(t, &fakeStatus{snap: snapshot()}, "/cadastro/table")
+	rec := serve(t, &fakeStatus{snap: snapshot()}, "/bko/cadastro/table")
 	require.Equal(t, http.StatusOK, rec.Code)
 	body := rec.Body.String()
 	assert.NotContains(t, body, "<!doctype html>")
@@ -115,7 +115,7 @@ func TestTableFragment(t *testing.T) {
 
 func TestLookup_Found_K26_K27(t *testing.T) {
 	st := &fakeStatus{snap: snapshot()}
-	rec := serve(t, st, "/cadastro/lookup?cnpj="+url.QueryEscape("65.815.966/0001-56"))
+	rec := serve(t, st, "/bko/cadastro/lookup?cnpj="+url.QueryEscape("65.815.966/0001-56"))
 	require.Equal(t, http.StatusOK, rec.Code)
 	body := rec.Body.String()
 	assert.NotContains(t, body, "<!doctype html>")
@@ -129,26 +129,26 @@ func TestLookup_Found_K26_K27(t *testing.T) {
 }
 
 func TestLookup_NotFoundInvalidAndEmpty(t *testing.T) {
-	body := serve(t, &fakeStatus{}, "/cadastro/lookup?cnpj=99999999").Body.String()
+	body := serve(t, &fakeStatus{}, "/bko/cadastro/lookup?cnpj=99999999").Body.String()
 	assert.Contains(t, body, "Nenhuma instituição com CNPJ raiz 99999999")
-	body = serve(t, &fakeStatus{}, "/cadastro/lookup?cnpj="+url.QueryEscape(`<script>x</script>`)).Body.String()
+	body = serve(t, &fakeStatus{}, "/bko/cadastro/lookup?cnpj="+url.QueryEscape(`<script>x</script>`)).Body.String()
 	assert.Contains(t, body, "não é um CNPJ")
 	assert.NotContains(t, body, "<script>x", "escaped")
-	body = serve(t, &fakeStatus{}, "/cadastro/lookup").Body.String()
+	body = serve(t, &fakeStatus{}, "/bko/cadastro/lookup").Body.String()
 	assert.Equal(t, `<div id="cadastro-lookup"></div>`, strings.TrimSpace(body))
 
 	st := &fakeStatus{}
-	serve(t, st, "/cadastro/lookup?cnpj="+strings.Repeat("1", 500))
+	serve(t, st, "/bko/cadastro/lookup?cnpj="+strings.Repeat("1", 500))
 	assert.Len(t, st.queries[0], 64, "long queries are cut")
 }
 
 func TestErrors(t *testing.T) {
-	for _, path := range []string{"/cadastro", "/cadastro/table"} {
+	for _, path := range []string{"/bko/cadastro", "/bko/cadastro/table"} {
 		rec := serve(t, &fakeStatus{err: errors.New("db down")}, path)
 		assert.Equal(t, http.StatusInternalServerError, rec.Code, path)
 	}
-	rec := serve(t, &fakeStatus{snap: snapshot()}, "/cadastro/lookup?cnpj=boom")
+	rec := serve(t, &fakeStatus{snap: snapshot()}, "/bko/cadastro/lookup?cnpj=boom")
 	assert.Equal(t, http.StatusInternalServerError, rec.Code)
-	rec = serve(t, &fakeStatus{snap: snapshot()}, "/cadastro?cnpj=boom")
+	rec = serve(t, &fakeStatus{snap: snapshot()}, "/bko/cadastro?cnpj=boom")
 	assert.Equal(t, http.StatusInternalServerError, rec.Code)
 }

@@ -246,7 +246,7 @@ type NameHistory struct {
 	Nome, Fonte, First, Last string
 }
 
-// StatusReader feeds the /cadastro page.
+// StatusReader feeds the /bko/cadastro page.
 type StatusReader interface {
 	SourceStatuses(ctx context.Context) ([]SourceStatus, error)
 	LatestRuns(ctx context.Context, n int) ([]RunView, error)

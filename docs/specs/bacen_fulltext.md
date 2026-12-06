@@ -191,7 +191,7 @@ Estimated size: ~61k JSON documents averaging ~8 KB (≈0.5 GB) plus ~3–4k PDF
 - D5 (idea doc): this is the first of four features: `bacen_fulltext` → `bacen_cadastro` → `bacen_refined` → `bacen_search`.
 - Q1: store only the latest consolidated PDF, and only for documents without text. Downloading every PDF version is a follow-up.
 - Q2: re-fetch **only when BCB signals a change**, through the modification-ordered search (F12, §4.5). No blind periodic refresh (`refresh_days = 0`).
-- Q3: a separate `/fulltext` status page, linked from the nav.
+- Q3: a separate `/bko/fulltext` status page, linked from the nav.
 - Q4: one table per stream: `ft_atosecomunicados`, `ft_normativos`, each with a `_files` table.
 
 ## 8. Open questions
@@ -427,7 +427,7 @@ Feature: BACEN full text
 
   Scenario: S28 Status page
     Given 10,000 of 61,179 documents are stored
-    When I open /fulltext
+    When I open /bko/fulltext
     Then I see per source: done, pdf_only, pending, not_found, error and an estimated time remaining
     And the table refreshes every 10 seconds
 ```
@@ -438,7 +438,7 @@ Feature: BACEN full text
 3. Store: migrations, per-source DDL, queue query, versioned insert.
 4. Adapters: full-text fetcher (JSON) and PDF fetcher on the shared client.
 5. Service + scheduler: batch, change check (stop rule), backoff.
-6. Status page `/fulltext`.
+6. Status page `/bko/fulltext`.
 7. Wiring in `cmd/web`, integration test, live run.
 
 ## 11. Live load results (2026-12-04 → 2026-12-06)
