@@ -13,7 +13,7 @@ import (
 	"fmt"
 )
 
-// FullTextPage is the full /fulltext page (S28).
+// FullTextPage is the full /bko/fulltext page (S28).
 func FullTextPage(rows []SourceRow, totals Totals, runs []RunRow) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -101,7 +101,7 @@ func FullTextTable(rows []SourceRow, totals Totals, runs []RunRow) templ.Compone
 			templ_7745c5c3_Var4 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div id=\"fulltext-table\" hx-get=\"/fulltext/table\" hx-trigger=\"every 10s\" hx-swap=\"outerHTML\"><p class=\"text-sm mb-3\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div id=\"fulltext-table\" hx-get=\"/bko/fulltext/table\" hx-trigger=\"every 10s\" hx-swap=\"outerHTML\"><p class=\"text-sm mb-3\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

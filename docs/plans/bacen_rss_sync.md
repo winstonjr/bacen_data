@@ -60,7 +60,7 @@ features/
         discovery/                   # index page JSON -> []FeedRef
         testdata/                    # fixtures captured from real responses
       input/
-        controller/routes.go         # RegisterRoutes: GET /feeds, GET /feeds/table, GET /feeds/{slug}/runs/latest
+        controller/routes.go         # RegisterRoutes: GET /bko/feeds, GET /bko/feeds/table, GET /bko/feeds/{slug}/runs/latest
         view/                        # feeds.templ, feeds_table.templ, run_summary.templ
     sync/scheduler.go                # ticker, worker pool, graceful shutdown
 ```
@@ -150,7 +150,7 @@ Sizes: S ≈ ≤½ day, M ≈ 1 day, L ≈ 2 days. Spikes are **time-boxed**; wh
 ### Phase H: Status page
 
 **H1. Layout** (S): port the base layout from `docs/base_template` into `features/common/view`, and serve HTMX 2 from static assets.
-**H2. /feeds** (M): full page + `feeds_table` fragment (`hx-get="/feeds/table" hx-trigger="every 10s" hx-swap="outerHTML"`), plus an expandable run summary (`hx-get="/feeds/{slug}/runs/latest"`). → S32
+**H2. /bko/feeds** (M): full page + `feeds_table` fragment (`hx-get="/bko/feeds/table" hx-trigger="every 10s" hx-swap="outerHTML"`), plus an expandable run summary (`hx-get="/bko/feeds/{slug}/runs/latest"`). → S32
 - *Verify:* controller tests check that the fragment contains no layout markup; manual check under `air`.
 
 ### Phase I: Hardening & docs
@@ -175,13 +175,13 @@ The spikes (E) can run in parallel with B–D, because they only feed fixtures a
 |---|---|
 | BCB site APIs are undocumented and may change | Fixtures + capture script; parse failures keep raw bodies (S28); discovery warns about index changes |
 | Atom and JSON hashes don't align, causing fake versions | `hash_compatible` flag per strategy; mismatch logged as a warning (S18) until proven |
-| Full-depth backfill is slow (hours) and might be throttled | Per-host limiter, resumable cursors, progress on `/feeds`; polling continues alongside (S13) |
+| Full-depth backfill is slow (hours) and might be throttled | Per-host limiter, resumable cursors, progress on `/bko/feeds`; polling continues alongside (S13) |
 | Bursts of more than 10 normativos between polls | Gap detection + reconcile (S22); 15-min default interval, tunable per feed |
 | PTAX/SML series mapping differs from the Atom items | E3/E4 spikes define the mapping before building; recorded in spec §5.3 |
 | SQLite write contention between backfill and poll | Single writer connection, WAL, short per-page transactions |
 
 ## 5. Definition of done
 - All 32 scenarios covered by tests (service-level with fakes, plus the G2 integration test), and `go test ./...` passes.
-- `make build` passes; `air` runs the app and `/feeds` shows live progress.
+- `make build` passes; `air` runs the app and `/bko/feeds` shows live progress.
 - A full backfill has completed against live BCB once, with counts recorded.
 - Spec §9 reflects the final history strategy per feed; `docs/architecture.md` and `CLAUDE.md` are updated.

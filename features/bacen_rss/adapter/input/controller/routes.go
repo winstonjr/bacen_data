@@ -21,15 +21,15 @@ var brt = time.FixedZone("BRT", -3*3600)
 // (a backfill page can add hundreds).
 const MaxSummaryItems = 50
 
-// RegisterRoutes mounts /feeds, its table fragment and the run summary.
+// RegisterRoutes mounts /bko/feeds, its table fragment and the run summary.
 func RegisterRoutes(mux *http.ServeMux, status input.Status) {
 	h := &handler{status: status}
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
-		http.Redirect(w, r, "/feeds", http.StatusFound)
+		http.Redirect(w, r, "/bko/feeds", http.StatusFound)
 	})
-	mux.HandleFunc("GET /feeds", h.page)
-	mux.HandleFunc("GET /feeds/table", h.table)
-	mux.HandleFunc("GET /feeds/{slug}/runs/latest", h.latest)
+	mux.HandleFunc("GET /bko/feeds", h.page)
+	mux.HandleFunc("GET /bko/feeds/table", h.table)
+	mux.HandleFunc("GET /bko/feeds/{slug}/runs/latest", h.latest)
 }
 
 type handler struct{ status input.Status }

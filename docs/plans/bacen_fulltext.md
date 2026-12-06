@@ -69,7 +69,7 @@ features/
       status.go                       # Progress (counts per source/status, ETA)
     sync/scheduler.go                 # tick: enabled? → change check if due → one batch
     adapter/input/
-      controller/routes.go            # GET /fulltext, GET /fulltext/table
+      controller/routes.go            # GET /bko/fulltext, GET /bko/fulltext/table
       view/fulltext.templ, model.go   # progress table (hx-get every 10 s), latest runs
 cmd/web/app.go                        # wire: same *bcbhttp.Client, fulltext store/service/scheduler, routes
 scripts/capture_fulltext_fixtures.sh  # re-runnable fixture capture (1 req/s)
@@ -103,8 +103,8 @@ Sizes: S ≤ ½ day, M ≈ 1 day.
 
 **A2. Shared nav** (S) → `features/common/view/nav.go`
 - Move the nav list out of `bacen_rss/adapter/input/view/feeds.templ` into `common.Nav(active string) []NavItem`,
-  with entries Feeds (`/feeds`) and Full text (`/fulltext`). Update `bacen_rss` to call it.
-- *Verify:* the existing `bacen_rss` controller tests still pass; `/feeds` renders both nav entries.
+  with entries Feeds (`/bko/feeds`) and Full text (`/bko/fulltext`). Update `bacen_rss` to call it.
+- *Verify:* the existing `bacen_rss` controller tests still pass; `/bko/feeds` renders both nav entries.
 
 > **Checkpoint A:** fixtures in place, nav shared, `go test ./...` green.
 
@@ -179,8 +179,8 @@ Never overlaps itself. `Run`, `Tick` and `Wait` are exported, as in `bacen_rss`.
 **F2. Composition root** (S): open the same `raw_bc_rss.db`, run the `bacen_fulltext` migrations after `bacen_rss`, and
 pass the **same** `*bcbhttp.Client` as `Getter`. Start the fulltext scheduler after the rss bootstrap. Mount routes.
 → S24, S25
-**F3. Status page** (M): `/fulltext` uses `common.Layout` and `common.Nav("fulltext")`. A per-source table (counts per
-status, % done, ETA) refreshes via `hx-get /fulltext/table` every 10 s, and the latest runs are listed with
+**F3. Status page** (M): `/bko/fulltext` uses `common.Layout` and `common.Nav("fulltext")`. A per-source table (counts per
+status, % done, ETA) refreshes via `hx-get /bko/fulltext/table` every 10 s, and the latest runs are listed with
 their summary. → S28
 **F4. Integration test** (M): the `cmd/web` `build()` with a redirecting transport to a fake BCB serving the fixtures,
 covering first ticks, documents stored, PDF stored, an amendment via the change feed creating a version, and `rss_*`
@@ -194,7 +194,7 @@ documents for every type, one PDF, and the change-check head.
 **G2. Full live load** (~18 h wall clock, unattended): leave the app running and record counts, the `pdf_only` total,
 `not_found` / `id_mismatch` cases and the DB size in spec §11 (implementation notes).
 **G3. Docs** (S): update `docs/architecture.md` (slice, tables, contract with `bacen_rss` tables, shared client) and
-`CLAUDE.md` (the fixture script, the `/fulltext` page).
+`CLAUDE.md` (the fixture script, the `/bko/fulltext` page).
 **G4. PR to `uat`** (S): `gh pr create --base uat` on `winstonjr/bacen_data`.
 
 ## 3. Order & parallelism
@@ -223,6 +223,6 @@ G2 runs unattended. G3 can be written while G2 is loading.
 ## 5. Definition of done
 - All 33 scenarios are covered by tests (service-level with fakes, plus the F4 integration test), and `go test ./...`
   and `go test -race ./...` pass.
-- `make build` passes, and `/fulltext` shows live progress with the shared nav on both pages.
+- `make build` passes, and `/bko/fulltext` shows live progress with the shared nav on both pages.
 - The full live load has completed once, with counts recorded in spec §11.
 - `docs/architecture.md` and `CLAUDE.md` are updated.

@@ -55,7 +55,7 @@ func serve(t *testing.T, st fakeStatus, path string) *httptest.ResponseRecorder 
 }
 
 func TestFeedsPageShowsEveryFeed(t *testing.T) { // S32
-	rec := serve(t, fixture(), "/feeds")
+	rec := serve(t, fixture(), "/bko/feeds")
 	require.Equal(t, http.StatusOK, rec.Code)
 	body := rec.Body.String()
 	assert.Contains(t, body, "<!doctype html>")
@@ -66,12 +66,12 @@ func TestFeedsPageShowsEveryFeed(t *testing.T) { // S32
 	assert.Contains(t, body, `hx-trigger="every 10s"`)
 	assert.Contains(t, body, `id="run-summary"`)
 	// Shared nav (bacen_fulltext plan A2): both sections are linked.
-	assert.Contains(t, body, `href="/feeds"`)
-	assert.Contains(t, body, `href="/fulltext"`)
+	assert.Contains(t, body, `href="/bko/feeds"`)
+	assert.Contains(t, body, `href="/bko/fulltext"`)
 }
 
 func TestTableFragmentHasNoLayout(t *testing.T) { // S32
-	rec := serve(t, fixture(), "/feeds/table")
+	rec := serve(t, fixture(), "/bko/feeds/table")
 	require.Equal(t, http.StatusOK, rec.Code)
 	body := rec.Body.String()
 	assert.True(t, strings.HasPrefix(strings.TrimSpace(body), `<div id="feeds-table"`))
@@ -80,7 +80,7 @@ func TestTableFragmentHasNoLayout(t *testing.T) { // S32
 }
 
 func TestLatestRunSummary(t *testing.T) { // S15, S32
-	rec := serve(t, fixture(), "/feeds/noticias/runs/latest")
+	rec := serve(t, fixture(), "/bko/feeds/noticias/runs/latest")
 	require.Equal(t, http.StatusOK, rec.Code)
 	body := rec.Body.String()
 	assert.Contains(t, body, "21337")
@@ -88,15 +88,15 @@ func TestLatestRunSummary(t *testing.T) { // S15, S32
 	assert.Contains(t, body, "possible_gap")
 	assert.NotContains(t, body, "<html")
 
-	rec = serve(t, fixture(), "/feeds/focus/runs/latest")
+	rec = serve(t, fixture(), "/bko/feeds/focus/runs/latest")
 	assert.Contains(t, rec.Body.String(), "Nenhuma execução concluída ainda.")
 
-	assert.Equal(t, http.StatusNotFound, serve(t, fixture(), "/feeds/nope/runs/latest").Code)
+	assert.Equal(t, http.StatusNotFound, serve(t, fixture(), "/bko/feeds/nope/runs/latest").Code)
 }
 
 func TestRootRedirectsAndErrors(t *testing.T) {
 	rec := serve(t, fixture(), "/")
 	assert.Equal(t, http.StatusFound, rec.Code)
-	assert.Equal(t, "/feeds", rec.Header().Get("Location"))
-	assert.Equal(t, http.StatusInternalServerError, serve(t, fakeStatus{err: errors.New("db")}, "/feeds").Code)
+	assert.Equal(t, "/bko/feeds", rec.Header().Get("Location"))
+	assert.Equal(t, http.StatusInternalServerError, serve(t, fakeStatus{err: errors.New("db")}, "/bko/feeds").Code)
 }

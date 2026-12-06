@@ -1,4 +1,4 @@
-// Package controller exposes the /cadastro page over HTTP (K29).
+// Package controller exposes the /bko/cadastro page over HTTP (K29).
 package controller
 
 import (
@@ -32,12 +32,12 @@ var labels = map[string]string{
 	domain.SourceDominios:           "Domínios verificados",
 }
 
-// RegisterRoutes mounts /cadastro, its auto-refreshing fragment and the lookup.
+// RegisterRoutes mounts /bko/cadastro, its auto-refreshing fragment and the lookup.
 func RegisterRoutes(mux *http.ServeMux, status input.Status) {
 	h := &handler{status: status}
-	mux.HandleFunc("GET /cadastro", h.page)
-	mux.HandleFunc("GET /cadastro/table", h.table)
-	mux.HandleFunc("GET /cadastro/lookup", h.lookup)
+	mux.HandleFunc("GET /bko/cadastro", h.page)
+	mux.HandleFunc("GET /bko/cadastro/table", h.table)
+	mux.HandleFunc("GET /bko/cadastro/lookup", h.lookup)
 }
 
 type handler struct{ status input.Status }

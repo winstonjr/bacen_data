@@ -229,8 +229,8 @@ func TestStaticAndStatusPageWired(t *testing.T) {
 	for path, want := range map[string]string{
 		"/static/js/htmx.min.js":        "htmx",
 		"/static/css/styles.css":        "bg-nav",
-		"/feeds":                        "Resoluções e Instruções Normativas",
-		"/feeds/normativos/runs/latest": "normativos",
+		"/bko/feeds":                        "Resoluções e Instruções Normativas",
+		"/bko/feeds/normativos/runs/latest": "normativos",
 	} {
 		rec := httptest.NewRecorder()
 		a.mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))

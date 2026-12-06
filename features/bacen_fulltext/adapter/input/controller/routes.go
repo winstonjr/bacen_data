@@ -27,11 +27,11 @@ var sourceNames = map[string]string{
 	"normativos":       "Normativos",
 }
 
-// RegisterRoutes mounts /fulltext and its auto-refreshing fragment.
+// RegisterRoutes mounts /bko/fulltext and its auto-refreshing fragment.
 func RegisterRoutes(mux *http.ServeMux, status input.Status) {
 	h := &handler{status: status}
-	mux.HandleFunc("GET /fulltext", h.page)
-	mux.HandleFunc("GET /fulltext/table", h.table)
+	mux.HandleFunc("GET /bko/fulltext", h.page)
+	mux.HandleFunc("GET /bko/fulltext/table", h.table)
 }
 
 type handler struct{ status input.Status }

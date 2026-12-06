@@ -5,7 +5,7 @@
 ## A. Foundations
 - [x] A1 Fixture capture script with sanitising, testdata
 - [x] A2 xls library spike: `sergrom/xls-reader` 655/655 (plan §6)
-- [x] A3 Nav entry `/cadastro` (K29)
+- [x] A3 Nav entry `/bko/cadastro` (K29)
 
 ## B. Domain
 - [x] B1 Sources & settings (K01, K02, K07)
@@ -42,7 +42,7 @@
 ## G. Scheduler, wiring, UI
 - [x] G1 Scheduler (K02, K07)
 - [x] G2 Composition root, shared client (K28)
-- [x] G3 `/cadastro` page with lookup (K29)
+- [x] G3 `/bko/cadastro` page with lookup (K29)
 - [x] G4 Integration test (K01, K05, K26, K28)
 
 ## H. Hardening & docs

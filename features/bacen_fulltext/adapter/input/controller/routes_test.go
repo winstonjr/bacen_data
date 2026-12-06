@@ -51,12 +51,12 @@ func serve(t *testing.T, st input.Status, path string) *httptest.ResponseRecorde
 }
 
 func TestPage_S28(t *testing.T) {
-	rec := serve(t, fakeStatus{snap: snapshot()}, "/fulltext")
+	rec := serve(t, fakeStatus{snap: snapshot()}, "/bko/fulltext")
 	require.Equal(t, http.StatusOK, rec.Code)
 	body := rec.Body.String()
 	assert.Contains(t, body, "<!doctype html>")
-	assert.Contains(t, body, `href="/feeds"`, "shared nav")
-	assert.Contains(t, body, `href="/fulltext"`)
+	assert.Contains(t, body, `href="/bko/feeds"`, "shared nav")
+	assert.Contains(t, body, `href="/bko/fulltext"`)
 	for _, want := range []string{
 		"Atos e comunicados", "46249", "38246", "17.3%", "Normativos", "500", // pdf_only
 		"10000 de 61179 documentos", "51176 pendentes", "≈ 14 h 13 min",
@@ -70,7 +70,7 @@ func TestPage_S28(t *testing.T) {
 }
 
 func TestTable_FragmentOnly(t *testing.T) {
-	rec := serve(t, fakeStatus{snap: snapshot()}, "/fulltext/table")
+	rec := serve(t, fakeStatus{snap: snapshot()}, "/bko/fulltext/table")
 	require.Equal(t, http.StatusOK, rec.Code)
 	body := strings.TrimSpace(rec.Body.String())
 	assert.True(t, strings.HasPrefix(body, `<div id="fulltext-table"`))
@@ -78,7 +78,7 @@ func TestTable_FragmentOnly(t *testing.T) {
 }
 
 func TestPage_DisabledAndEmpty(t *testing.T) {
-	rec := serve(t, fakeStatus{snap: input.Snapshot{}}, "/fulltext/table")
+	rec := serve(t, fakeStatus{snap: input.Snapshot{}}, "/bko/fulltext/table")
 	body := rec.Body.String()
 	assert.Contains(t, body, "desativado")
 	assert.Contains(t, body, "Nenhuma execução ainda.")
@@ -86,7 +86,7 @@ func TestPage_DisabledAndEmpty(t *testing.T) {
 }
 
 func TestPage_Error(t *testing.T) {
-	rec := serve(t, fakeStatus{err: errors.New("db locked")}, "/fulltext")
+	rec := serve(t, fakeStatus{err: errors.New("db locked")}, "/bko/fulltext")
 	assert.Equal(t, http.StatusInternalServerError, rec.Code)
 	assert.NotContains(t, rec.Body.String(), "db locked")
 }

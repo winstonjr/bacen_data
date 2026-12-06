@@ -29,7 +29,7 @@ type Sync interface {
 	DiscoverFeeds(ctx context.Context) error
 }
 
-// Status is the read use case behind /feeds (S32).
+// Status is the read use case behind /bko/feeds (S32).
 type Status interface {
 	ListStatus(ctx context.Context) ([]domain.FeedStatus, error)
 	LatestSummary(ctx context.Context, slug string) (domain.FeedStatus, error)

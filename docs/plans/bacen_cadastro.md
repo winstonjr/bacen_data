@@ -29,7 +29,7 @@ Every task lists the scenarios it must make pass. IDs follow `## 9. Acceptance T
 
 ```
 features/
-  common/view/nav.go                    # + SectionCadastro ("/cadastro")
+  common/view/nav.go                    # + SectionCadastro ("/bko/cadastro")
   bacen_cadastro/
     domain/
       source.go                         # Source, Kind (olinda_quarter|unicad_file|olinda_snapshot), SeedSources, pasta per source
@@ -65,7 +65,7 @@ features/
       service.go, check.go (due items), batch.go (process items), unicad.go, ifdata.go, snapshot.go, status.go
     sync/scheduler.go                   # tick: enabled? → check if due → one batch; no overlap
     adapter/input/
-      controller/routes.go              # GET /cadastro, /cadastro/table, /cadastro/lookup?cnpj=
+      controller/routes.go              # GET /bko/cadastro, /bko/cadastro/table, /bko/cadastro/lookup?cnpj=
       view/cadastro.templ, model.go
 cmd/web/app.go                          # wire: same *bcbhttp.Client, cadastro store/service/scheduler, routes
 scripts/capture_cadastro_fixtures.sh    # re-runnable capture (1 req/s) + sanitising
@@ -180,8 +180,8 @@ the base URL is injectable. → K03–K06
 while items are due. Never overlaps itself. `Run`, `Tick` and `Wait` are exported. → K02, K07
 **G2. Composition root** (S): run the migrations after the other features and pass the **same** `*bcbhttp.Client`. Start the scheduler and mount
 the routes. → K28
-**G3. Status page** (M): `/cadastro` with a per-source table (done, empty, parse_error, error, latest period),
-latest runs, and the CNPJ-raiz lookup (`hx-get /cadastro/lookup?cnpj=`, returning name, segment, operating, IF.data status,
+**G3. Status page** (M): `/bko/cadastro` with a per-source table (done, empty, parse_error, error, latest period),
+latest runs, and the CNPJ-raiz lookup (`hx-get /bko/cadastro/lookup?cnpj=`, returning name, segment, operating, IF.data status,
 S-segment and name history). It refreshes every 10 s, but the lookup is not refreshed. → K29
 **G4. Integration test** (M): `build()` against a fake BCB serving the fixtures. First ticks store every file, quarter and
 snapshot. A republished file creates a version, and the lookup returns TMB. The rate-limit test covers 3 features. → K01, K05, K26, K28
@@ -191,7 +191,7 @@ snapshot. A republished file creates a version, and the lookup returns TMB. The 
 **H1. Live smoke** on a copy of the DB: one full check and a few batches; inspect parsed rows from both eras and
 the lookup for TMB.
 **H2. Live load** (≈ 25 min): record counts per source, parse errors, rows and the DB growth in spec §11.
-**H3. Docs:** `docs/architecture.md` (slice, tables, views), `CLAUDE.md` (fixture script, `/cadastro`, settings).
+**H3. Docs:** `docs/architecture.md` (slice, tables, views), `CLAUDE.md` (fixture script, `/bko/cadastro`, settings).
 **H4. PR to `uat`.**
 
 ## 3. Order & parallelism
@@ -216,7 +216,7 @@ A1, A2 ─┬─ A3 ────────────────────
 
 ## 5. Definition of done
 - All 29 scenarios are covered by tests, and `go test ./...` and `go test -race ./...` pass.
-- `make build` passes, and `/cadastro` shows sources, runs and a working lookup, with nav on all three pages.
+- `make build` passes, and `/bko/cadastro` shows sources, runs and a working lookup, with nav on all three pages.
 - The live load has completed, with counts in spec §11.
 - `docs/architecture.md` and `CLAUDE.md` are updated.
 
