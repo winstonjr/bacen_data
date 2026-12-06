@@ -83,6 +83,32 @@ Coupling with `bacen_rss` (no Go imports between the slices):
 - It uses the **same `bcbhttp.Client` instance**, passed in by `cmd/web` as `output.Getter`, so the per-host rate limit is shared.
 - The change feed duplicates `bacen_rss`'s two search refinement filters. `cmd/web/fulltext_test.go` asserts they stay identical.
 
+### `bacen_cadastro`: registry of BCB-supervised institutions
+
+Spec: `docs/specs/bacen_cadastro.md`. Plan and spike results: `docs/plans/bacen_cadastro.md`.
+
+```
+features/bacen_cadastro/
+  domain/                   sources, settings, periods (quarters, Unicad month from the listing),
+                            CNPJ raiz, header aliases, row decoding + canonical hash, what is due, backoff, run summary
+  parse/                    pure: Unicad ZIP → sedes / conglomerados rows (.xls via sergrom/xls-reader,
+                            .xlsx via excelize); Parser implements output.Parser; sweep test over a full download
+  port/input/               Cadastro (Bootstrap, Settings, Tick, Check, RunBatch), Status (Snapshot, Lookup)
+  port/output/              repositories, StatusReader, UnicadLister, Downloader, IFDataFetcher,
+                            SnapshotFetcher, Parser, Getter, Clock
+  service/                  check (due items into an in-memory queue), batch (fetch → parse → versioned save), status
+  store/                    SQLite store; migrations 001_init (cad_* tables), 002_views (cad_instituicao, cad_nome_historico)
+  sync/                     scheduler (tick from cad_settings; bootstrap until ready, then one service tick)
+  adapter/output/unicad/    www.bcb.gov.br folder listings (byListGuid) and ZIP downloads
+  adapter/output/olinda/    IF.data IfDataCadastro quarters, BaaS and verified-domain snapshots
+  adapter/output/testdata/  captured responses (scripts/capture_cadastro_fixtures.sh)
+  parse/testdata/           10 Unicad ZIPs, e-mail local parts masked
+  adapter/input/controller/ GET /cadastro, /cadastro/table, /cadastro/lookup?cnpj=
+  adapter/input/view/       page templ views
+```
+
+It imports nothing from other slices, writes only `cad_*` tables and uses the same `bcbhttp.Client` instance as the other features.
+
 `features/common` holds the base layout (`view/layout.templ`) and the shared sidebar (`view/nav.go`, `Nav(section)`) and the embedded static assets served at `/static/` (Tailwind CSS from `docs/base_template`, Font Awesome, HTMX 2). `features/shared/sqlite` opens databases (WAL, single writer + read-only pool) and runs namespaced migrations.
 
 ## Composition Root
@@ -98,7 +124,7 @@ Coupling with `bacen_rss` (no Go imports between the slices):
 
 | File | Purpose |
 |---|---|
-| `raw_bc_rss.db` (path from `BACEN_RAW_DB`, default `./raw_bc_rss.db`) | Raw items from all BACEN feeds and the raw full text of atos/comunicados/normativos, stored before any transformation |
+| `raw_bc_rss.db` (path from `BACEN_RAW_DB`, default `./raw_bc_rss.db`) | Raw items from all BACEN feeds, the raw full text of atos/comunicados/normativos and the institution registry, stored before any transformation |
 
 Tables in `raw_bc_rss.db`: `settings` (runtime knobs), `feeds` (registry, seeded once, then edited in SQL), `feed_state` (backfill status/cursor, last poll), `sync_runs` (one row per poll / backfill page / reconcile / discovery, with a JSON summary), `schema_migrations`, and one `rss_<slug>` table per feed (append-only versions: `version_status` `current`/`deprecated`).
 
@@ -111,6 +137,14 @@ Tables in `raw_bc_rss.db`: `settings` (runtime knobs), `feeds` (registry, seeded
 - Per source, `ft_<slug>`: the `conteudo[0]` JSON, append-only versions.
 - Per source, `ft_<slug>_files`: the latest consolidated PDF for documents without text.
 
+`bacen_cadastro` adds (migration namespace `bacen_cadastro`):
+- `cad_sources`, `cad_settings`, `cad_state` (per source and period: `done`, `empty`, `parse_error`, `error`, retry schedule), `cad_runs`.
+- `cad_unicad_files`: every Unicad ZIP, with its bytes, append-only versions.
+- `cad_unicad_sedes` and `cad_unicad_conglomerados`: the parsed rows of each stored file.
+- `cad_ifdata_cadastro`: IF.data cadastro rows per quarter, append-only versions, with `removed_at`.
+- `cad_snapshot_rows`: BaaS and verified-domain rows with first/last seen and `removed_at`.
+- Views `cad_instituicao` (one row per CNPJ raiz) and `cad_nome_historico` (names over time), plus `*_current` helpers.
+
 ## Background Jobs
 
 - **BACEN RSS Sync** (`bacen_rss_sync`, `features/bacen_rss/sync`): every 30 s it reloads the registry and settings, starts backfills for feeds that are `pending`/`in_progress` (and `failed` ones once per start, from their cursor), polls feeds whose interval elapsed, and checks BCB's index page for new/removed feeds daily. History comes from per-feed strategies (`normativos_search`, `ptax_olinda`, `sml_olinda`, `servico_list`, `servico_ano`, or `none`).
@@ -120,6 +154,11 @@ Tables in `raw_bc_rss.db`: `settings` (runtime knobs), `feeds` (registry, seeded
   - The change check, hourly per source: it walks the search API sorted by modification down to the previous head and flags stored documents as `changed`.
   - One batch of up to `batch_size` documents, in this order: changed, priority departments, normativos, the rest; newest first within each.
 
+- **BACEN Cadastro** (`features/bacen_cadastro/sync`), every `tick_seconds` (default 60 s):
+  - Bootstrap (seed sources and settings, close runs a previous process left running).
+  - A check at the first tick of every process start, then every `check_minutes` (default once a day): list the 5 Unicad folders, work out the due IF.data quarters, queue both snapshots. The queue lives in memory.
+  - One batch of up to `batch_size` (default 200) queued items: snapshots first, then newest period first.
+
 ## Data Flow
 
 ```
@@ -128,7 +167,8 @@ BACEN RSS feeds
    → sync (scheduler: backfill or incremental)
    → store → raw_bc_rss.db (rss_*)
    → bacen_fulltext (full text by type + PDFs, change feed) → raw_bc_rss.db (ft_*)
-   → (future) bacen_cadastro, bacen_refined (classification, entities), bacen_search
+   → bacen_cadastro (Unicad files, IF.data quarters, Olinda snapshots) → raw_bc_rss.db (cad_*)
+   → (future) bacen_refined (classification, entities), bacen_search
    → controller + templ views (HTMX) → user
 ```
 
@@ -145,4 +185,6 @@ BACEN RSS feeds
 - `modernc.org/sqlite`: pure-Go SQLite driver (no CGO)
 - `golang.org/x/text`: Unicode normalisation, Latin-1 transcoding
 - `golang.org/x/time/rate`: per-host rate limiting
+- `github.com/sergrom/xls-reader`: legacy `.xls` (BIFF8) reader for the 2007–2019 Unicad files (chosen by a spike over 655 files)
+- `github.com/xuri/excelize/v2`: `.xlsx` reader for the 2020+ Unicad files
 - HTMX 2.0.4 (vendored in `features/common/static/js`)

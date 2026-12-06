@@ -7,6 +7,12 @@ import (
 	"net/http"
 	"time"
 
+	cadolinda "bacen/features/bacen_cadastro/adapter/output/olinda"
+	cadunicad "bacen/features/bacen_cadastro/adapter/output/unicad"
+	cadparse "bacen/features/bacen_cadastro/parse"
+	cadservice "bacen/features/bacen_cadastro/service"
+	cadstore "bacen/features/bacen_cadastro/store"
+	cadsync "bacen/features/bacen_cadastro/sync"
 	ftchangefeed "bacen/features/bacen_fulltext/adapter/output/changefeed"
 	ftcontent "bacen/features/bacen_fulltext/adapter/output/content"
 	ftpdf "bacen/features/bacen_fulltext/adapter/output/pdf"
@@ -34,20 +40,23 @@ type config struct {
 	DBPath     string
 	Tick       time.Duration // bacen_rss scheduler tick (0 = default)
 	FTTick     time.Duration // bacen_fulltext scheduler tick (0 = ft_settings.tick_sec)
+	CadTick    time.Duration // bacen_cadastro scheduler tick (0 = cad_settings.tick_seconds)
 	HTTPClient *http.Client  // nil = default; tests inject a redirecting transport
 	Log        *slog.Logger
 }
 
 // app is the wired application.
 type app struct {
-	db      *sqlite.DB
-	store   *store.Store
-	svc     *service.Service
-	sched   *bsync.Scheduler
-	ft      *ftservice.Service
-	ftSched *ftsync.Scheduler
-	client  *bcbhttp.Client // shared by both features
-	mux     *http.ServeMux
+	db       *sqlite.DB
+	store    *store.Store
+	svc      *service.Service
+	sched    *bsync.Scheduler
+	ft       *ftservice.Service
+	ftSched  *ftsync.Scheduler
+	cad      *cadservice.Service
+	cadSched *cadsync.Scheduler
+	client   *bcbhttp.Client // shared by every feature
+	mux      *http.ServeMux
 }
 
 type realClock struct{}
@@ -77,6 +86,12 @@ func build(ctx context.Context, cfg config) (*app, error) {
 	if err := fts.Migrate(ctx); err != nil {
 		_ = db.Close()
 		return nil, fmt.Errorf("migrate bacen_fulltext %s: %w", cfg.DBPath, err)
+	}
+	// bacen_cadastro shares the file too and touches only cad_* tables.
+	cads := cadstore.New(db)
+	if err := cads.Migrate(ctx); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("migrate bacen_cadastro %s: %w", cfg.DBPath, err)
 	}
 
 	// 2. Outbound adapters (one shared, rate-limited client)
@@ -112,9 +127,24 @@ func build(ctx context.Context, cfg config) (*app, error) {
 		return nil, err
 	}
 
+	// bacen_cadastro also uses the same client (K28): www.bcb.gov.br requests
+	// share the per-host limit with the other features; Olinda has its own slot.
+	unicad := cadunicad.New(client)
+	olinda := cadolinda.New(client)
+	cad, err := cadservice.New(cadservice.Deps{
+		Clock: realClock{}, Sources: cads, Settings: cads, State: cads, Files: cads, IFData: cads, Snapshots: cads,
+		Runs: cads, Status: cads, Lister: unicad, Downloader: unicad, Quarters: olinda, Fetcher: olinda,
+		Parser: cadparse.Parser{}, Log: cfg.Log,
+	})
+	if err != nil {
+		_ = db.Close()
+		return nil, err
+	}
+
 	// 4. Background jobs
 	sched := bsync.New(svc, bsync.Config{Tick: cfg.Tick, Configure: client.Configure, Log: cfg.Log})
 	ftSched := ftsync.New(ft, ftsync.Config{Tick: cfg.FTTick, Log: cfg.Log})
+	cadSched := cadsync.New(cad, cadsync.Config{Tick: cfg.CadTick, Log: cfg.Log})
 
 	// 5. Routes
 	mux := http.NewServeMux()
@@ -122,9 +152,10 @@ func build(ctx context.Context, cfg config) (*app, error) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok"))
 	})
-	registerRoutes(mux, svc, ft)
+	registerRoutes(mux, svc, ft, cad)
 
-	return &app{db: db, store: st, svc: svc, sched: sched, ft: ft, ftSched: ftSched, client: client, mux: mux}, nil
+	return &app{db: db, store: st, svc: svc, sched: sched, ft: ft, ftSched: ftSched, cad: cad, cadSched: cadSched,
+		client: client, mux: mux}, nil
 }
 
 func (a *app) Close() error { return a.db.Close() }

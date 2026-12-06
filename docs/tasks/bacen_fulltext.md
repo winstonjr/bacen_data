@@ -43,4 +43,4 @@
 - [x] G1 Live smoke run
 - [x] G2 Full live load, record counts in spec §11
 - [x] G3 Update architecture.md and CLAUDE.md
-- [ ] G4 PR to `uat`
+- [x] G4 PR to `uat` (#2, merged)

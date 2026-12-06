@@ -1,0 +1,95 @@
+{
+  "@odata.context": "https://was-p.bcnet.bcb.gov.br/olinda/servico/Instituicoes_em_funcionamento/versao/v1/odata$metadata#DominiosVerificados",
+  "value": [
+    {
+      "CNPJ": "00000000",
+      "INSTITUICAO_FINANCEIRA": "BANCO DO BRASIL S.A.",
+      "DOMINIO": "bb.com.br",
+      "TIPO_DE_DOMINIO": "Dominio próprio",
+      "CODIGO_DO_CONGLOMERADO": "C0080329",
+      "CONGLOMERADO": "BB - PRUDENCIAL",
+      "PROPRIETARIO_DO_DOMINIO": "BANCO DO BRASIL S.A.",
+      "CNPJ_NO_REGISTRO_DO_DOMINIO": "00000000"
+    },
+    {
+      "CNPJ": "00000000",
+      "INSTITUICAO_FINANCEIRA": "BANCO DO BRASIL S.A.",
+      "DOMINIO": "besc.com.br",
+      "TIPO_DE_DOMINIO": "Dominio próprio",
+      "CODIGO_DO_CONGLOMERADO": "C0080329",
+      "CONGLOMERADO": "BB - PRUDENCIAL",
+      "PROPRIETARIO_DO_DOMINIO": "BANCO DO BRASIL S.A.",
+      "CNPJ_NO_REGISTRO_DO_DOMINIO": "00000000"
+    },
+    {
+      "CNPJ": "00000208",
+      "INSTITUICAO_FINANCEIRA": "BRB - BANCO DE BRASILIA S.A.",
+      "DOMINIO": "brb.com.br",
+      "TIPO_DE_DOMINIO": "Dominio próprio",
+      "CODIGO_DO_CONGLOMERADO": "C0080288",
+      "CONGLOMERADO": "BRB - PRUDENCIAL",
+      "PROPRIETARIO_DO_DOMINIO": "BRB - BANCO DE BRASILIA S.A.",
+      "CNPJ_NO_REGISTRO_DO_DOMINIO": "00000208"
+    },
+    {
+      "CNPJ": "01701201",
+      "INSTITUICAO_FINANCEIRA": "KIRTON BANK S.A. - BANCO MÚLTIPLO",
+      "DOMINIO": "agorainvestimentos.com.br",
+      "TIPO_DE_DOMINIO": "Domínio de intregrante do conglomerado",
+      "CODIGO_DO_CONGLOMERADO": "C0080075",
+      "CONGLOMERADO": "BRADESCO - PRUDENCIAL",
+      "PROPRIETARIO_DO_DOMINIO": "BANCO BRADESCO S.A.",
+      "CNPJ_NO_REGISTRO_DO_DOMINIO": "60746948"
+    },
+    {
+      "CNPJ": "01701201",
+      "INSTITUICAO_FINANCEIRA": "KIRTON BANK S.A. - BANCO MÚLTIPLO",
+      "DOMINIO": "bradesco.com.br",
+      "TIPO_DE_DOMINIO": "Domínio de intregrante do conglomerado",
+      "CODIGO_DO_CONGLOMERADO": "C0080075",
+      "CONGLOMERADO": "BRADESCO - PRUDENCIAL",
+      "PROPRIETARIO_DO_DOMINIO": "BANCO BRADESCO S.A.",
+      "CNPJ_NO_REGISTRO_DO_DOMINIO": "60746948"
+    },
+    {
+      "CNPJ": "01701201",
+      "INSTITUICAO_FINANCEIRA": "KIRTON BANK S.A. - BANCO MÚLTIPLO",
+      "DOMINIO": "bradescoberj.com.br",
+      "TIPO_DE_DOMINIO": "Domínio de intregrante do conglomerado",
+      "CODIGO_DO_CONGLOMERADO": "C0080075",
+      "CONGLOMERADO": "BRADESCO - PRUDENCIAL",
+      "PROPRIETARIO_DO_DOMINIO": "BANCO BRADESCO S.A.",
+      "CNPJ_NO_REGISTRO_DO_DOMINIO": "60746948"
+    },
+    {
+      "CNPJ": "00556603",
+      "INSTITUICAO_FINANCEIRA": "BANCO BARI DE INVESTIMENTOS E FINANCIAMENTOS S.A.",
+      "DOMINIO": "",
+      "TIPO_DE_DOMINIO": "Sem domínio verificado",
+      "CODIGO_DO_CONGLOMERADO": "C0080893",
+      "CONGLOMERADO": "BANCO BARI DE INVESTIMENTO E FINANCI. - PRUDENCIAL",
+      "PROPRIETARIO_DO_DOMINIO": "",
+      "CNPJ_NO_REGISTRO_DO_DOMINIO": ""
+    },
+    {
+      "CNPJ": "00997185",
+      "INSTITUICAO_FINANCEIRA": "BANCO B3 S.A.",
+      "DOMINIO": "",
+      "TIPO_DE_DOMINIO": "Sem domínio verificado",
+      "CODIGO_DO_CONGLOMERADO": "C0081225",
+      "CONGLOMERADO": "BANCO B3 - PRUDENCIAL",
+      "PROPRIETARIO_DO_DOMINIO": "",
+      "CNPJ_NO_REGISTRO_DO_DOMINIO": ""
+    },
+    {
+      "CNPJ": "01023570",
+      "INSTITUICAO_FINANCEIRA": "BANCO RABOBANK INTERNATIONAL BRASIL S.A.",
+      "DOMINIO": "",
+      "TIPO_DE_DOMINIO": "Sem domínio verificado",
+      "CODIGO_DO_CONGLOMERADO": "C0081555",
+      "CONGLOMERADO": "BCO RABOBANK INTL BRASIL S.A. - PRUDENCIAL",
+      "PROPRIETARIO_DO_DOMINIO": "",
+      "CNPJ_NO_REGISTRO_DO_DOMINIO": ""
+    }
+  ]
+}

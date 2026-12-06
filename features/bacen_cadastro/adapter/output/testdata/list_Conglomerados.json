@@ -1,0 +1,31 @@
+{
+  "conteudo": [
+    {
+      "Url": "/content/estabilidadefinanceira/relacao_instituicoes_funcionamento/Conglomerados/102026CONGLOMERADO.zip",
+      "data": "2026-11-06T14:01:03Z",
+      "Nome": "102026CONGLOMERADO.zip",
+      "Tamanho": "82991",
+      "Titulo": "10/2026",
+      "DataPublicacao": "2026-11-06T14:01:03Z",
+      "DataDocumento": "2026-10-01T03:00:00Z"
+    },
+    {
+      "Url": "/content/estabilidadefinanceira/relacao_instituicoes_funcionamento/Conglomerados/202609CONGLOMERADO.zip",
+      "data": "2026-10-07T17:54:18Z",
+      "Nome": "202609CONGLOMERADO.zip",
+      "Tamanho": "81715",
+      "Titulo": "09/2026",
+      "DataPublicacao": "2026-10-07T17:54:18Z",
+      "DataDocumento": "2026-09-01T03:00:00Z"
+    },
+    {
+      "Url": "/content/estabilidadefinanceira/relacao_instituicoes_funcionamento/Conglomerados/202608CONGLOMERADO.zip",
+      "data": "2026-09-04T19:35:29Z",
+      "Nome": "202608CONGLOMERADO.zip",
+      "Tamanho": "81009",
+      "Titulo": "08/2026",
+      "DataPublicacao": "2026-09-04T19:35:29Z",
+      "DataDocumento": "2026-08-01T03:00:00Z"
+    }
+  ]
+}

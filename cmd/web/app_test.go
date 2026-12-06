@@ -33,6 +33,10 @@ type bcbFake struct {
 	requests atomic.Int64
 
 	// bacen_fulltext (see fulltext_test.go)
+	// bacen_cadastro (see cadastro_test.go)
+	cadFiles atomic.Pointer[map[string][]byte] // Unicad file name -> body override
+	cadLists atomic.Pointer[map[string][]byte] // pasta -> listing override
+
 	ftDocs     atomic.Pointer[map[string][]byte]   // tipo|numero -> response override
 	changeList atomic.Pointer[map[string][]string] // source -> modification-ordered ids
 	mu         sync.Mutex
@@ -42,6 +46,7 @@ type bcbFake struct {
 
 type hit struct {
 	host string
+	path string
 	at   time.Time
 }
 
@@ -58,6 +63,9 @@ func newBCBFake(t *testing.T) *bcbFake {
 	f.ftDocs.Store(&noDocs)
 	noList := map[string][]string{}
 	f.changeList.Store(&noList)
+	noCad, noCadLists := map[string][]byte{}, map[string][]byte{}
+	f.cadFiles.Store(&noCad)
+	f.cadLists.Store(&noCadLists)
 	f.filters = map[string]map[string]bool{}
 	return f
 }
@@ -74,6 +82,9 @@ func (f *bcbFake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		b, err := os.ReadFile(file)
 		require.NoError(f.t, err)
 		_, _ = w.Write(b)
+	}
+	if f.cadastro(w, r) {
+		return
 	}
 	switch p := r.URL.Path; {
 	case strings.HasPrefix(p, "/api/feed/"):

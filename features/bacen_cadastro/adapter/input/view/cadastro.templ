@@ -1,0 +1,166 @@
+package view
+
+import (
+	"fmt"
+	common "bacen/features/common/view"
+)
+
+// CadastroPage is the full /cadastro page (K29).
+templ CadastroPage(h Header, rows []SourceRow, runs []RunRow, l Lookup) {
+	@common.Layout("Cadastro", common.Nav(common.SectionCadastro)) {
+		@common.Card("Consulta por CNPJ") {
+			<form class="w-full flex items-center mb-2" action="/cadastro" method="get"
+				hx-get="/cadastro/lookup" hx-target="#cadastro-lookup" hx-swap="outerHTML" hx-push-url="false">
+				<input class="bg-grey-200 appearance-none border-1 border-grey-200 rounded w-64 py-2 px-4 mr-2 text-grey-darker leading-tight focus:outline-none focus:bg-white focus:border-purple-light"
+					type="search" name="cnpj" value={ l.Query } placeholder="CNPJ ou raiz (8 dígitos)" inputmode="numeric" autocomplete="off"/>
+				<button class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded" type="submit">Consultar</button>
+			</form>
+			@CadastroLookup(l)
+		}
+		@common.Card("Cadastro de instituições (Unicad, IF.data, BaaS, domínios)") {
+			@CadastroTable(h, rows, runs)
+		}
+	}
+}
+
+// CadastroLookup is the lookup result fragment; it is not auto-refreshed.
+templ CadastroLookup(l Lookup) {
+	<div id="cadastro-lookup">
+		if l.Invalid {
+			<p class="text-sm text-red-500">"{ l.Query }" não é um CNPJ.</p>
+		} else if l.NotFound {
+			<p class="text-sm">Nenhuma instituição com CNPJ raiz { l.CNPJRaiz }.</p>
+		} else if l.Found != nil {
+			<table class="table-responsive w-full rounded mb-3">
+				<tbody>
+					@kv("CNPJ raiz", l.Found.CNPJRaiz)
+					@kv("Nome", l.Found.Nome)
+					@kv("Segmento", l.Found.Segmento)
+					<tr>
+						<th class="border px-4 py-2 text-left w-48">Em funcionamento</th>
+						<td class="border px-4 py-2">
+							if l.Found.EmFuncionamento {
+								<span class="rounded px-2 py-1 text-white text-xs bg-green-500">sim</span>
+							} else {
+								<span class="rounded px-2 py-1 text-white text-xs bg-gray-500">não</span>
+							}
+							if l.Found.UnicadSource != "" {
+								<span class="text-xs text-grey-dark ml-2">{ l.Found.UnicadSource }</span>
+							}
+						</td>
+					</tr>
+					@kv("Situação IF.data", l.Found.SituacaoIFData)
+					@kv("Segmento prudencial", l.Found.SR)
+					@kv("Tipo de controle (Tc)", l.Found.TC)
+					@kv("Unicad", l.Found.Unicad)
+					@kv("IF.data", l.Found.IFData)
+					@kv("Fonte do nome", l.Found.FonteNome)
+				</tbody>
+			</table>
+			if len(l.Names) > 0 {
+				<h3 class="mb-2">Histórico de nomes</h3>
+				<table class="table-responsive w-full rounded">
+					<thead>
+						<tr>
+							<th class="border px-4 py-2">Nome</th>
+							<th class="border px-4 py-2">Fonte</th>
+							<th class="border px-4 py-2">Período</th>
+						</tr>
+					</thead>
+					<tbody>
+						for _, n := range l.Names {
+							<tr>
+								<td class="border px-4 py-2 text-sm">{ n.Nome }</td>
+								<td class="border px-4 py-2 text-sm">{ n.Fonte }</td>
+								<td class="border px-4 py-2 text-sm">{ n.Periodo }</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			}
+		}
+	</div>
+}
+
+templ kv(k, v string) {
+	<tr>
+		<th class="border px-4 py-2 text-left w-48">{ k }</th>
+		<td class="border px-4 py-2">{ v }</td>
+	</tr>
+}
+
+// CadastroTable is the auto-refreshing fragment (every 10 s).
+templ CadastroTable(h Header, rows []SourceRow, runs []RunRow) {
+	<div id="cadastro-table" hx-get="/cadastro/table" hx-trigger="every 10s" hx-swap="outerHTML">
+		<p class="text-sm mb-3">
+			if !h.Enabled {
+				<span class="rounded px-2 py-1 text-white text-xs bg-gray-500">desativado</span>
+			}
+			{ fmt.Sprint(h.Queued) } itens na fila
+			if h.LastCheck != "" {
+				· última verificação: { h.LastCheck }
+			}
+		</p>
+		<table class="table-responsive w-full rounded mb-4">
+			<thead>
+				<tr>
+					<th class="border px-4 py-2">Fonte</th>
+					<th class="border px-4 py-2">Concluídos</th>
+					<th class="border px-4 py-2">Vazios</th>
+					<th class="border px-4 py-2">Erro de leitura</th>
+					<th class="border px-4 py-2">Erros</th>
+					<th class="border px-4 py-2">Último período</th>
+					<th class="border px-4 py-2">Linhas</th>
+					<th class="border px-4 py-2">Última coleta</th>
+				</tr>
+			</thead>
+			<tbody>
+				for _, r := range rows {
+					<tr>
+						<td class="border px-4 py-2">{ r.Label }<br/><span class="text-xs text-grey-dark">{ r.Name }</span></td>
+						<td class="border px-4 py-2 text-right">{ fmt.Sprint(r.Done) }</td>
+						<td class="border px-4 py-2 text-right">{ fmt.Sprint(r.Empty) }</td>
+						<td class="border px-4 py-2 text-right text-yellow-600">{ fmt.Sprint(r.ParseError) }</td>
+						<td class="border px-4 py-2 text-right text-red-500">{ fmt.Sprint(r.Error) }</td>
+						<td class="border px-4 py-2">{ r.LatestDone }</td>
+						<td class="border px-4 py-2 text-right">{ fmt.Sprint(r.Rows) }</td>
+						<td class="border px-4 py-2 text-sm">{ r.LastFetched }</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+		<h3 class="mb-2">Últimas execuções</h3>
+		if len(runs) == 0 {
+			<p class="text-sm">Nenhuma execução ainda.</p>
+		} else {
+			<table class="table-responsive w-full rounded">
+				<thead>
+					<tr>
+						<th class="border px-4 py-2">Início</th>
+						<th class="border px-4 py-2">Tipo</th>
+						<th class="border px-4 py-2">Status</th>
+						<th class="border px-4 py-2">Duração</th>
+						<th class="border px-4 py-2">Itens</th>
+						<th class="border px-4 py-2">Alterados</th>
+						<th class="border px-4 py-2">Linhas</th>
+						<th class="border px-4 py-2">Observações</th>
+					</tr>
+				</thead>
+				<tbody>
+					for _, r := range runs {
+						<tr>
+							<td class="border px-4 py-2 text-sm">{ r.Started }</td>
+							<td class="border px-4 py-2 text-sm">{ r.Kind }</td>
+							<td class="border px-4 py-2"><span class={ "rounded px-2 py-1 text-white text-xs", StatusBadge(r.Status) }>{ r.Status }</span></td>
+							<td class="border px-4 py-2 text-sm">{ r.Duration }</td>
+							<td class="border px-4 py-2 text-right">{ fmt.Sprint(r.Seen) }</td>
+							<td class="border px-4 py-2 text-right">{ fmt.Sprint(r.Changed) }</td>
+							<td class="border px-4 py-2 text-right">{ fmt.Sprint(r.Rows) }</td>
+							<td class="border px-4 py-2 text-xs">{ r.Note }</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		}
+	</div>
+}

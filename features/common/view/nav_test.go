@@ -8,9 +8,16 @@ import (
 
 func TestNav_MarksOnlyTheActiveSection(t *testing.T) {
 	items := Nav(SectionFullText)
-	assert.Equal(t, []string{"/feeds", "/fulltext"}, []string{items[0].Href, items[1].Href})
+	assert.Equal(t, []string{"/feeds", "/fulltext", "/cadastro"}, []string{items[0].Href, items[1].Href, items[2].Href})
 	assert.False(t, items[0].Active)
 	assert.True(t, items[1].Active)
+	assert.False(t, items[2].Active)
+}
+
+func TestNav_Cadastro(t *testing.T) {
+	items := Nav(SectionCadastro)
+	assert.True(t, items[2].Active)
+	assert.Equal(t, "Cadastro", items[2].Label)
 }
 
 func TestNav_ReturnsACopy(t *testing.T) {

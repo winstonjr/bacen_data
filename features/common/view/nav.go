@@ -4,6 +4,7 @@ package view
 const (
 	SectionFeeds    = "feeds"
 	SectionFullText = "fulltext"
+	SectionCadastro = "cadastro"
 )
 
 // navSections is the app-wide sidebar, in display order. Features add their
@@ -14,6 +15,7 @@ var navSections = []struct {
 }{
 	{SectionFeeds, NavItem{Href: "/feeds", Icon: "fa-rss", Label: "Feeds"}},
 	{SectionFullText, NavItem{Href: "/fulltext", Icon: "fa-file-alt", Label: "Texto integral"}},
+	{SectionCadastro, NavItem{Href: "/cadastro", Icon: "fa-university", Label: "Cadastro"}},
 }
 
 // Nav returns the sidebar entries with the given section marked active.
