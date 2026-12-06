@@ -49,4 +49,4 @@
 - [x] H1 Live smoke (found and fixed: DST-shifted listing dates, shutdown inside a save)
 - [x] H2 Live load, results in spec §11
 - [x] H3 architecture.md, CLAUDE.md
-- [ ] H4 PR to `uat`
+- [x] H4 PR to `uat` (#3)
