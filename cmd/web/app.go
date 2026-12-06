@@ -7,6 +7,12 @@ import (
 	"net/http"
 	"time"
 
+	ftchangefeed "bacen/features/bacen_fulltext/adapter/output/changefeed"
+	ftcontent "bacen/features/bacen_fulltext/adapter/output/content"
+	ftpdf "bacen/features/bacen_fulltext/adapter/output/pdf"
+	ftservice "bacen/features/bacen_fulltext/service"
+	ftstore "bacen/features/bacen_fulltext/store"
+	ftsync "bacen/features/bacen_fulltext/sync"
 	"bacen/features/bacen_rss/adapter/output/atom"
 	"bacen/features/bacen_rss/adapter/output/bcbhttp"
 	"bacen/features/bacen_rss/adapter/output/discovery"
@@ -26,18 +32,22 @@ import (
 type config struct {
 	Addr       string
 	DBPath     string
-	Tick       time.Duration
-	HTTPClient *http.Client // nil = default; tests inject a redirecting transport
+	Tick       time.Duration // bacen_rss scheduler tick (0 = default)
+	FTTick     time.Duration // bacen_fulltext scheduler tick (0 = ft_settings.tick_sec)
+	HTTPClient *http.Client  // nil = default; tests inject a redirecting transport
 	Log        *slog.Logger
 }
 
 // app is the wired application.
 type app struct {
-	db    *sqlite.DB
-	store *store.Store
-	svc   *service.Service
-	sched *bsync.Scheduler
-	mux   *http.ServeMux
+	db      *sqlite.DB
+	store   *store.Store
+	svc     *service.Service
+	sched   *bsync.Scheduler
+	ft      *ftservice.Service
+	ftSched *ftsync.Scheduler
+	client  *bcbhttp.Client // shared by both features
+	mux     *http.ServeMux
 }
 
 type realClock struct{}
@@ -61,6 +71,13 @@ func build(ctx context.Context, cfg config) (*app, error) {
 		_ = db.Close()
 		return nil, fmt.Errorf("migrate %s: %w", cfg.DBPath, err)
 	}
+	// bacen_fulltext shares raw_bc_rss.db; it reads the rss_* tables and
+	// writes only ft_* tables (its migrations run after bacen_rss's).
+	fts := ftstore.New(db)
+	if err := fts.Migrate(ctx); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("migrate bacen_fulltext %s: %w", cfg.DBPath, err)
+	}
 
 	// 2. Outbound adapters (one shared, rate-limited client)
 	var opts []bcbhttp.Option
@@ -83,8 +100,21 @@ func build(ctx context.Context, cfg config) (*app, error) {
 		Clock: realClock{}, Log: cfg.Log,
 	})
 
-	// 4. Background job
+	// The same client instance serves bacen_fulltext, so the per-host rate
+	// limit is shared between both features (bacen_fulltext S24, S25).
+	ft, err := ftservice.New(ftservice.Deps{
+		Clock: realClock{}, Sources: fts, Settings: fts, Queue: fts, Docs: fts, Changes: fts, Runs: fts, Progress: fts,
+		Content: ftcontent.New(client), PDFs: ftpdf.New(client), ChangeFeed: ftchangefeed.New(client),
+		Log: cfg.Log, RequestInterval: client.RequestInterval,
+	})
+	if err != nil {
+		_ = db.Close()
+		return nil, err
+	}
+
+	// 4. Background jobs
 	sched := bsync.New(svc, bsync.Config{Tick: cfg.Tick, Configure: client.Configure, Log: cfg.Log})
+	ftSched := ftsync.New(ft, ftsync.Config{Tick: cfg.FTTick, Log: cfg.Log})
 
 	// 5. Routes
 	mux := http.NewServeMux()
@@ -92,9 +122,9 @@ func build(ctx context.Context, cfg config) (*app, error) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok"))
 	})
-	registerRoutes(mux, svc)
+	registerRoutes(mux, svc, ft)
 
-	return &app{db: db, store: st, svc: svc, sched: sched, mux: mux}, nil
+	return &app{db: db, store: st, svc: svc, sched: sched, ft: ft, ftSched: ftSched, client: client, mux: mux}, nil
 }
 
 func (a *app) Close() error { return a.db.Close() }

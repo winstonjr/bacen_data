@@ -85,6 +85,17 @@ func (c *Client) Configure(s domain.Settings) {
 	}
 }
 
+// RequestInterval is the time between two requests to one host at the
+// current rate limit (used by other features for ETAs).
+func (c *Client) RequestInterval() time.Duration {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.rps <= 0 {
+		return 0
+	}
+	return time.Duration(float64(time.Second) / c.rps)
+}
+
 func (c *Client) limiter(host string) *rate.Limiter {
 	c.mu.Lock()
 	defer c.mu.Unlock()

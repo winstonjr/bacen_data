@@ -57,7 +57,33 @@ features/bacen_rss/
   adapter/input/view/      status page templ views
 ```
 
-`features/common` holds the base layout (`view/layout.templ`) and the embedded static assets served at `/static/` (Tailwind CSS from `docs/base_template`, Font Awesome, HTMX 2). `features/shared/sqlite` opens databases (WAL, single writer + read-only pool) and runs namespaced migrations.
+### `bacen_fulltext`: full text of atos, comunicados and normativos
+
+Spec: `docs/specs/bacen_fulltext.md`. Idea for the layers after it: `docs/ideas/bacen_refined_layer.md`.
+
+```
+features/bacen_fulltext/
+  domain/                   endpoint by type, DocRef from a feed row, content hash, PDF choice,
+                            queue tiers, retry backoff, change-feed walk, settings, run summary
+  port/input/               FullText (Bootstrap, RunBatch, CheckChanges, Settings), Status (Snapshot)
+  port/output/              repositories, Queue, ContentFetcher, PDFFetcher, ChangeFeed, Getter, Clock
+  service/                  batch (fetch → id check → versioned save → PDF), change check, snapshot
+  store/                    SQLite store + migrations; ft_<slug> and ft_<slug>_files per source
+  sync/                     scheduler (tick from ft_settings; bootstrap until ready, change check, batch)
+  adapter/output/content/   /api/conteudo/app/normativos/{exibeoutrasnormas|exibenormativo}
+  adapter/output/pdf/       normativos.bcb.gov.br attachments
+  adapter/output/changefeed/ search API sorted by LastModifiedTime
+  adapter/output/testdata/  captured responses (scripts/capture_fulltext_fixtures.sh), no personal data
+  adapter/input/controller/ GET /fulltext, /fulltext/table
+  adapter/input/view/       status page templ views
+```
+
+Coupling with `bacen_rss` (no Go imports between the slices):
+- It **reads** `rss_atosecomunicados` and `rss_normativos` through SQL only, via the read-only pool. The contract is 7 columns: `item_key`, `content_hash`, `raw_format`, `raw`, `link`, `published_at`, `version_status`. It is checked at bootstrap, and it never writes `rss_*`.
+- It uses the **same `bcbhttp.Client` instance**, passed in by `cmd/web` as `output.Getter`, so the per-host rate limit is shared.
+- The change feed duplicates `bacen_rss`'s two search refinement filters. `cmd/web/fulltext_test.go` asserts they stay identical.
+
+`features/common` holds the base layout (`view/layout.templ`) and the shared sidebar (`view/nav.go`, `Nav(section)`) and the embedded static assets served at `/static/` (Tailwind CSS from `docs/base_template`, Font Awesome, HTMX 2). `features/shared/sqlite` opens databases (WAL, single writer + read-only pool) and runs namespaced migrations.
 
 ## Composition Root
 
@@ -72,13 +98,27 @@ features/bacen_rss/
 
 | File | Purpose |
 |---|---|
-| `raw_bc_rss.db` (path from `BACEN_RAW_DB`, default `./raw_bc_rss.db`) | Raw items from all BACEN feeds, stored before any transformation |
+| `raw_bc_rss.db` (path from `BACEN_RAW_DB`, default `./raw_bc_rss.db`) | Raw items from all BACEN feeds and the raw full text of atos/comunicados/normativos, stored before any transformation |
 
 Tables in `raw_bc_rss.db`: `settings` (runtime knobs), `feeds` (registry, seeded once, then edited in SQL), `feed_state` (backfill status/cursor, last poll), `sync_runs` (one row per poll / backfill page / reconcile / discovery, with a JSON summary), `schema_migrations`, and one `rss_<slug>` table per feed (append-only versions: `version_status` `current`/`deprecated`).
+
+`bacen_fulltext` adds (migration namespace `bacen_fulltext`):
+- `ft_sources`: feeds that get full text.
+- `ft_settings`: batch size, tick, priority departments, change-check cadence, retry cap.
+- `ft_state`: work state per document: `done`, `pdf_only`, `changed`, `not_found`, `id_mismatch` or `error`, plus the retry schedule.
+- `ft_runs`: one row per batch or change check, with a JSON summary.
+- `ft_change_state`: the head of the last modification-ordered listing.
+- Per source, `ft_<slug>`: the `conteudo[0]` JSON, append-only versions.
+- Per source, `ft_<slug>_files`: the latest consolidated PDF for documents without text.
 
 ## Background Jobs
 
 - **BACEN RSS Sync** (`bacen_rss_sync`, `features/bacen_rss/sync`): every 30 s it reloads the registry and settings, starts backfills for feeds that are `pending`/`in_progress` (and `failed` ones once per start, from their cursor), polls feeds whose interval elapsed, and checks BCB's index page for new/removed feeds daily. History comes from per-feed strategies (`normativos_search`, `ptax_olinda`, `sml_olinda`, `servico_list`, `servico_ano`, or `none`).
+
+- **BACEN Full Text** (`features/bacen_fulltext/sync`), every `tick_sec` (default 30 s):
+  - Bootstrap, retried until the `rss_*` tables exist.
+  - The change check, hourly per source: it walks the search API sorted by modification down to the previous head and flags stored documents as `changed`.
+  - One batch of up to `batch_size` documents, in this order: changed, priority departments, normativos, the rest; newest first within each.
 
 ## Data Flow
 
@@ -86,8 +126,9 @@ Tables in `raw_bc_rss.db`: `settings` (runtime knobs), `feeds` (registry, seeded
 BACEN RSS feeds
    → adapter/output (fetch + parse)
    → sync (scheduler: backfill or incremental)
-   → store → raw_bc_rss.db
-   → (future) transformation / segmentation features
+   → store → raw_bc_rss.db (rss_*)
+   → bacen_fulltext (full text by type + PDFs, change feed) → raw_bc_rss.db (ft_*)
+   → (future) bacen_cadastro, bacen_refined (classification, entities), bacen_search
    → controller + templ views (HTMX) → user
 ```
 

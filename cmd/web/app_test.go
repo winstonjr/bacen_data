@@ -12,8 +12,10 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -29,6 +31,18 @@ type bcbFake struct {
 	atom     map[string]string // feed URL (path?query) -> fixture file
 	override atomic.Pointer[map[string][]byte]
 	requests atomic.Int64
+
+	// bacen_fulltext (see fulltext_test.go)
+	ftDocs     atomic.Pointer[map[string][]byte]   // tipo|numero -> response override
+	changeList atomic.Pointer[map[string][]string] // source -> modification-ordered ids
+	mu         sync.Mutex
+	hits       []hit                      // every request: host and time
+	filters    map[string]map[string]bool // sortlist -> refinement filters seen
+}
+
+type hit struct {
+	host string
+	at   time.Time
 }
 
 func newBCBFake(t *testing.T) *bcbFake {
@@ -40,11 +54,17 @@ func newBCBFake(t *testing.T) *bcbFake {
 	}
 	empty := map[string][]byte{}
 	f.override.Store(&empty)
+	noDocs := map[string][]byte{}
+	f.ftDocs.Store(&noDocs)
+	noList := map[string][]string{}
+	f.changeList.Store(&noList)
+	f.filters = map[string]map[string]bool{}
 	return f
 }
 
 func (f *bcbFake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f.requests.Add(1)
+	f.record(r)
 	uri := r.URL.RequestURI()
 	if b, ok := (*f.override.Load())[uri]; ok {
 		_, _ = w.Write(b)
@@ -65,6 +85,12 @@ func (f *bcbFake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		serve(file)
 	case p == "/api/paginasite/sitebcb/acessoinformacao/rss":
 		serve(filepath.Join(fixtures, "discovery", "rss_index.json"))
+	case strings.HasPrefix(p, "/api/conteudo/app/normativos/"):
+		f.fullText(w, r)
+	case strings.HasPrefix(p, "/Lists/Normativos/Attachments/"):
+		f.attachment(w, r)
+	case p == "/api/search/app/normativos/buscanormativos" && r.URL.Query().Get("sortlist") == "LastModifiedTime:descending":
+		f.changeFeed(w, r)
 	case p == "/api/search/app/normativos/buscanormativos":
 		if r.URL.Query().Get("startrow") == "0" && strings.Contains(r.URL.Query().Get("refinementfilters"), "not(") {
 			serve(filepath.Join(fixtures, "history", "normativos_by_id.json"))
