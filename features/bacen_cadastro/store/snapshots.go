@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"time"
 
@@ -32,6 +33,24 @@ func (s *Store) SaveSnapshot(ctx context.Context, source string, rows []domain.S
 		return res, tx.Commit()
 	}
 
+	res, err = saveSnapshotRows(ctx, tx, source, rows, now)
+	if err != nil {
+		return output.SnapshotResult{}, err
+	}
+	state.status, state.rows = domain.StatusDone, len(rows)
+	if err := putState(ctx, tx, state); err != nil {
+		return res, err
+	}
+	return res, tx.Commit()
+}
+
+// saveSnapshotRows applies a full, non-empty set of rows to cad_snapshot_rows
+// inside tx: new key → insert; same key and hash → last_seen_at (removed_at
+// cleared); same key, new hash → new version (or an identical older one
+// restored); current keys missing → removed_at. Shared by the Olinda snapshots
+// and Crédito do Trabalhador.
+func saveSnapshotRows(ctx context.Context, tx *sql.Tx, source string, rows []domain.SnapshotRow, now time.Time) (output.SnapshotResult, error) {
+	var res output.SnapshotResult
 	cur := map[string]string{}
 	q, err := tx.QueryContext(ctx, `SELECT row_key, content_hash FROM cad_snapshot_rows WHERE source = ? AND version_status = 'current'`, source)
 	if err != nil {
@@ -53,7 +72,7 @@ func (s *Store) SaveSnapshot(ctx context.Context, source string, rows []domain.S
 	seen := make(map[string]bool, len(rows))
 	for _, r := range rows {
 		if seen[r.Key] {
-			return output.SnapshotResult{}, fmt.Errorf("snapshot %s: duplicate key %q", source, r.Key)
+			return res, fmt.Errorf("snapshot %s: duplicate key %q", source, r.Key)
 		}
 		seen[r.Key] = true
 		h, ok := cur[r.Key]
@@ -102,9 +121,5 @@ func (s *Store) SaveSnapshot(ctx context.Context, source string, rows []domain.S
 			res.Removed++
 		}
 	}
-	state.status, state.rows = domain.StatusDone, len(rows)
-	if err := putState(ctx, tx, state); err != nil {
-		return res, err
-	}
-	return res, tx.Commit()
+	return res, nil
 }

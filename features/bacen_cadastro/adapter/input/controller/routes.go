@@ -30,6 +30,15 @@ var labels = map[string]string{
 	domain.SourceUnicadConglomerado: "Conglomerados",
 	domain.SourceBaaS:               "Tomadores de serviços BaaS",
 	domain.SourceDominios:           "Domínios verificados",
+	domain.SourceCTrab:              "Crédito do Trabalhador (MTE)",
+}
+
+// eventLabels spell out the cad_eventos codes.
+var eventLabels = map[string]string{
+	"credito_trabalhador.habilitacao":       "Habilitação no Crédito do Trabalhador",
+	"credito_trabalhador.descredenciamento": "Saiu da lista do Crédito do Trabalhador",
+	"credito_trabalhador.rehabilitacao":     "Voltou à lista do Crédito do Trabalhador",
+	"credito_trabalhador.data_alterada":     "Data de habilitação alterada",
 }
 
 // RegisterRoutes mounts /bko/cadastro, its auto-refreshing fragment and the lookup.
@@ -96,6 +105,13 @@ func (h *handler) find(r *http.Request) (view.Lookup, error) {
 		for _, n := range res.Names {
 			l.Names = append(l.Names, view.Name{Nome: n.Nome, Fonte: n.Fonte, Periodo: span(n.First, n.Last)})
 		}
+		for _, c := range res.CTrab {
+			l.CTrab = append(l.CTrab, view.CTrabRow{CNPJ: fmtCNPJ(c.CNPJ), Nome: c.Nome, Desde: day(c.DataHabilitacao),
+				Canal: c.Canal, Site: c.Site})
+		}
+		for _, e := range res.Events {
+			l.Events = append(l.Events, toEvent(e))
+		}
 	}
 	return l, nil
 }
@@ -110,7 +126,59 @@ func toInstitution(in *output.Institution) *view.Institution {
 	if in.TC != 0 {
 		v.TC = strconv.Itoa(in.TC)
 	}
+	v.CreditoTrab = "não habilitada"
+	if in.CreditoTrabalhador {
+		v.CreditoTrab = "habilitada"
+		if in.CreditoTrabalhadorDesde != "" {
+			v.CreditoTrab += " desde " + day(in.CreditoTrabalhadorDesde)
+		}
+	}
 	return v
+}
+
+// toEvent renders one cad_eventos row (T16). A removal only known between two
+// snapshots is shown as a window.
+func toEvent(e output.Event) view.EventRow {
+	r := view.EventRow{Evento: eventLabels[e.Evento], Data: day(e.EventDate)}
+	if r.Evento == "" {
+		r.Evento = e.Evento
+	}
+	switch {
+	case e.EventDate == "" && e.DateFrom != "":
+		r.Data = "entre " + day(e.DateFrom) + " e " + day(e.DateTo)
+	case e.DateKind == "observado" && e.EventDate != "":
+		r.Data = day(e.EventDate) + " (observado)"
+	}
+	var d map[string]string
+	if json.Unmarshal([]byte(e.Detail), &d) == nil {
+		switch {
+		case d["old"] != "" && d["new"] != "":
+			r.Detalhe = "de " + day(d["old"]) + " para " + day(d["new"])
+		case d["cnpj"] != "":
+			r.Detalhe = "CNPJ " + fmtCNPJ(d["cnpj"])
+		}
+	}
+	r.Origem = "página do MTE"
+	if e.Origin == domain.OriginWayback {
+		r.Origem = "Wayback Machine"
+	}
+	return r
+}
+
+// day renders "2025-03-20" as "20/03/2025".
+func day(d string) string {
+	if len(d) != 10 || d[4] != '-' || d[7] != '-' {
+		return d
+	}
+	return d[8:] + "/" + d[5:7] + "/" + d[:4]
+}
+
+// fmtCNPJ renders 14 digits as 00.000.000/0000-00.
+func fmtCNPJ(c string) string {
+	if len(c) != 14 {
+		return c
+	}
+	return c[:2] + "." + c[2:5] + "." + c[5:8] + "/" + c[8:12] + "-" + c[12:]
 }
 
 // situacao spells out the IF.data Situacao codes (spec C2).
@@ -156,13 +224,20 @@ func (h *handler) model(r *http.Request) (view.Header, []view.SourceRow, []view.
 			label += " (inativa)"
 		}
 		latest := s.LatestDone
-		if latest != domain.PeriodCurrent {
+		switch {
+		case s.Source.Kind == domain.KindHTMLSnapshot:
+			latest = day(s.PageUpdated)
+		case latest != domain.PeriodCurrent:
 			latest = period(latest)
+		}
+		note := ""
+		if s.Unresolved > 0 {
+			note = fmt.Sprintf("%d nomes da captura de 2025 sem CNPJ raiz", s.Unresolved)
 		}
 		rows = append(rows, view.SourceRow{
 			Name: s.Source.Name, Label: label, Done: s.ByStatus[domain.StatusDone], Empty: s.ByStatus[domain.StatusEmpty],
 			ParseError: s.ByStatus[domain.StatusParseError], Error: s.ByStatus[domain.StatusError],
-			LatestDone: latest, Rows: s.Rows, LastFetched: fmtTime(s.LastFetched),
+			LatestDone: latest, Rows: s.Rows, LastFetched: fmtTime(s.LastFetched), Note: note,
 		})
 	}
 	runs := make([]view.RunRow, 0, len(snap.Runs))

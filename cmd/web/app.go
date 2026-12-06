@@ -7,8 +7,10 @@ import (
 	"net/http"
 	"time"
 
+	cadgovbr "bacen/features/bacen_cadastro/adapter/output/govbr"
 	cadolinda "bacen/features/bacen_cadastro/adapter/output/olinda"
 	cadunicad "bacen/features/bacen_cadastro/adapter/output/unicad"
+	cadwayback "bacen/features/bacen_cadastro/adapter/output/wayback"
 	cadparse "bacen/features/bacen_cadastro/parse"
 	cadservice "bacen/features/bacen_cadastro/service"
 	cadstore "bacen/features/bacen_cadastro/store"
@@ -134,7 +136,8 @@ func build(ctx context.Context, cfg config) (*app, error) {
 	cad, err := cadservice.New(cadservice.Deps{
 		Clock: realClock{}, Sources: cads, Settings: cads, State: cads, Files: cads, IFData: cads, Snapshots: cads,
 		Runs: cads, Status: cads, Lister: unicad, Downloader: unicad, Quarters: olinda, Fetcher: olinda,
-		Parser: cadparse.Parser{}, Log: cfg.Log,
+		Parser: cadparse.Parser{}, CTrab: cads, CTrabPage: cadgovbr.New(client), Wayback: cadwayback.New(client),
+		CTrabParser: cadparse.Parser{}, Log: cfg.Log,
 	})
 	if err != nil {
 		_ = db.Close()

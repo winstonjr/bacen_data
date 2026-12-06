@@ -44,9 +44,9 @@ func newEnv(t *testing.T) *env {
 	t.Cleanup(func() { _ = db.Close() })
 	st := store.New(db)
 	require.NoError(t, st.Migrate(ctx))
-	seeded, err := st.SeedSourcesIfEmpty(ctx, domain.SeedSources())
+	seeded, err := st.SeedMissingSources(ctx, domain.SeedSources())
 	require.NoError(t, err)
-	require.True(t, seeded)
+	require.Equal(t, len(domain.SeedSources()), seeded)
 	run, err := st.StartRun(ctx, domain.RunKindBatch, now)
 	require.NoError(t, err)
 	return &env{t: t, ctx: ctx, db: db, st: st, run: run}
@@ -112,14 +112,24 @@ func TestMigrate_SchemaAndSeed_K01(t *testing.T) {
 	}
 	srcs, err := e.st.ListSources(e.ctx)
 	require.NoError(t, err)
-	assert.Len(t, srcs, 8)
-	assert.Equal(t, 8, e.count(`SELECT COUNT(*) FROM cad_sources`))
+	assert.Len(t, srcs, 9)
+	assert.Equal(t, 9, e.count(`SELECT COUNT(*) FROM cad_sources`))
 
 	// Migrating and seeding again changes nothing.
 	require.NoError(t, e.st.Migrate(e.ctx))
-	seeded, err := e.st.SeedSourcesIfEmpty(e.ctx, domain.SeedSources()[:1])
+	_, err = e.db.Write.Exec(`UPDATE cad_sources SET active = 0 WHERE source = ?`, domain.SourceBaaS)
 	require.NoError(t, err)
-	assert.False(t, seeded)
+	seeded, err := e.st.SeedMissingSources(e.ctx, domain.SeedSources())
+	require.NoError(t, err)
+	assert.Zero(t, seeded)
+	assert.Equal(t, 0, e.count(`SELECT active FROM cad_sources WHERE source = ?`, domain.SourceBaaS), "operator flag kept")
+
+	// A source added in a later release is inserted into an existing table.
+	_, err = e.db.Write.Exec(`DELETE FROM cad_sources WHERE source = ?`, domain.SourceCTrab)
+	require.NoError(t, err)
+	seeded, err = e.st.SeedMissingSources(e.ctx, domain.SeedSources())
+	require.NoError(t, err)
+	assert.Equal(t, 1, seeded)
 
 	n, err := e.st.SeedSettings(e.ctx, domain.DefaultSettingsMap(), now)
 	require.NoError(t, err)
@@ -569,7 +579,7 @@ func TestSourceStatuses_K29(t *testing.T) {
 
 	all, err := e.st.SourceStatuses(e.ctx)
 	require.NoError(t, err)
-	require.Len(t, all, 8)
+	require.Len(t, all, 9)
 	by := map[string]output.SourceStatus{}
 	for _, s := range all {
 		by[s.Source.Name] = s

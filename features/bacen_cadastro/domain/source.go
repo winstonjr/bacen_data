@@ -10,6 +10,7 @@ const (
 	KindOlindaQuarter  Kind = "olinda_quarter"
 	KindUnicadFile     Kind = "unicad_file"
 	KindOlindaSnapshot Kind = "olinda_snapshot"
+	KindHTMLSnapshot   Kind = "html_snapshot" // a gov.br HTML table (Crédito do Trabalhador)
 )
 
 // Source names (cad_sources.source).
@@ -22,7 +23,12 @@ const (
 	SourceUnicadConglomerado = "unicad_conglomerados"
 	SourceBaaS               = "olinda_baas"
 	SourceDominios           = "olinda_dominios"
+	SourceCTrab              = "mte_credito_trabalhador"
 )
+
+// CTrabURL is the MTE page listing the institutions enabled for Crédito do
+// Trabalhador (spec cadastro_credito_trabalhador F1).
+const CTrabURL = "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/credito-do-trabalhador/instituicoes-financeiras-habilitadas/instituicoes-habilitadas"
 
 // PeriodCurrent is the period of snapshot sources, which have no history.
 const PeriodCurrent = "current"
@@ -38,7 +44,7 @@ type Source struct {
 // IsConglomerados reports whether the source's files hold conglomerados rows.
 func (s Source) IsConglomerados() bool { return s.Name == SourceUnicadConglomerado }
 
-// SeedSources returns the 8 sources of spec §4.1.
+// SeedSources returns the 8 sources of spec §4.1 plus Crédito do Trabalhador.
 func SeedSources() []Source {
 	return []Source{
 		{SourceIFData, KindOlindaQuarter, "", true},
@@ -49,5 +55,6 @@ func SeedSources() []Source {
 		{SourceUnicadConglomerado, KindUnicadFile, "Conglomerados", true},
 		{SourceBaaS, KindOlindaSnapshot, "", true},
 		{SourceDominios, KindOlindaSnapshot, "", true},
+		{SourceCTrab, KindHTMLSnapshot, "", true},
 	}
 }

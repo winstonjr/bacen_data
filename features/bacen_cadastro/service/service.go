@@ -34,6 +34,12 @@ type Deps struct {
 	Fetcher    output.SnapshotFetcher
 	Parser     output.Parser
 
+	// Crédito do Trabalhador (spec cadastro_credito_trabalhador).
+	CTrab       output.CTrabRepo
+	CTrabPage   output.PageFetcher
+	Wayback     output.WaybackClient
+	CTrabParser output.CTrabParser
+
 	Log *slog.Logger
 }
 
@@ -61,7 +67,8 @@ var (
 func New(d Deps) (*Service, error) {
 	if d.Clock == nil || d.Sources == nil || d.Settings == nil || d.State == nil || d.Files == nil ||
 		d.IFData == nil || d.Snapshots == nil || d.Runs == nil || d.Status == nil || d.Lister == nil ||
-		d.Downloader == nil || d.Quarters == nil || d.Fetcher == nil || d.Parser == nil {
+		d.Downloader == nil || d.Quarters == nil || d.Fetcher == nil || d.Parser == nil ||
+		d.CTrab == nil || d.CTrabPage == nil || d.Wayback == nil || d.CTrabParser == nil {
 		return nil, errors.New("bacen_cadastro service: missing dependency")
 	}
 	if d.Log == nil {
@@ -73,7 +80,7 @@ func New(d Deps) (*Service, error) {
 // Bootstrap implements input.Cadastro (K01, K25).
 func (s *Service) Bootstrap(ctx context.Context) error {
 	now := s.d.Clock.Now()
-	if _, err := s.d.Sources.SeedSourcesIfEmpty(ctx, domain.SeedSources()); err != nil {
+	if _, err := s.d.Sources.SeedMissingSources(ctx, domain.SeedSources()); err != nil {
 		return fmt.Errorf("seed sources: %w", err)
 	}
 	if _, err := s.d.Settings.SeedSettings(ctx, domain.DefaultSettingsMap(), now); err != nil {

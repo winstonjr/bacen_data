@@ -85,7 +85,8 @@ Coupling with `bacen_rss` (no Go imports between the slices):
 
 ### `bacen_cadastro`: registry of BCB-supervised institutions
 
-Spec: `docs/specs/bacen_cadastro.md`. Plan and spike results: `docs/plans/bacen_cadastro.md`.
+Spec: `docs/specs/bacen_cadastro.md`. Plan and spike results: `docs/plans/bacen_cadastro.md`. The Crédito do Trabalhador
+source (MTE, gov.br) is a source of this slice: `docs/specs/cadastro_credito_trabalhador.md`.
 
 ```
 features/bacen_cadastro/
@@ -97,12 +98,15 @@ features/bacen_cadastro/
   port/output/              repositories, StatusReader, UnicadLister, Downloader, IFDataFetcher,
                             SnapshotFetcher, Parser, Getter, Clock
   service/                  check (due items into an in-memory queue), batch (fetch → parse → versioned save), status
-  store/                    SQLite store; migrations 001_init (cad_* tables), 002_views (cad_instituicao, cad_nome_historico)
+  store/                    SQLite store; migrations 001_init (cad_* tables), 002_views (cad_instituicao, cad_nome_historico),
+                            003_credito_trabalhador (cad_html_pages, cad_presence_log, cad_eventos, …)
   sync/                     scheduler (tick from cad_settings; bootstrap until ready, then one service tick)
   adapter/output/unicad/    www.bcb.gov.br folder listings (byListGuid) and ZIP downloads
   adapter/output/olinda/    IF.data IfDataCadastro quarters, BaaS and verified-domain snapshots
+  adapter/output/govbr/     the Crédito do Trabalhador page on www.gov.br
+  adapter/output/wayback/   Wayback Machine CDX listing and captures (one-off history seed)
   adapter/output/testdata/  captured responses (scripts/capture_cadastro_fixtures.sh)
-  parse/testdata/           10 Unicad ZIPs, e-mail local parts masked
+  parse/testdata/           10 Unicad ZIPs and 3 Crédito do Trabalhador pages, e-mail local parts masked
   adapter/input/controller/ GET /bko/cadastro, /bko/cadastro/table, /bko/cadastro/lookup?cnpj=
   adapter/input/view/       page templ views
 ```
@@ -142,8 +146,12 @@ Tables in `raw_bc_rss.db`: `settings` (runtime knobs), `feeds` (registry, seeded
 - `cad_unicad_files`: every Unicad ZIP, with its bytes, append-only versions.
 - `cad_unicad_sedes` and `cad_unicad_conglomerados`: the parsed rows of each stored file.
 - `cad_ifdata_cadastro`: IF.data cadastro rows per quarter, append-only versions, with `removed_at`.
-- `cad_snapshot_rows`: BaaS and verified-domain rows with first/last seen and `removed_at`.
-- Views `cad_instituicao` (one row per CNPJ raiz) and `cad_nome_historico` (names over time), plus `*_current` helpers.
+- `cad_snapshot_rows`: BaaS, verified-domain and Crédito do Trabalhador rows with first/last seen and `removed_at`.
+- `cad_html_pages`: each distinct Crédito do Trabalhador page (live or Wayback capture), kept for re-parsing.
+- `cad_presence_log`: append-only appeared / disappeared / reappeared / date_changed per CNPJ raiz.
+- Views `cad_instituicao` (one row per CNPJ raiz, with `credito_trabalhador` and `credito_trabalhador_desde`),
+  `cad_nome_historico` (names over time), `cad_eventos` (structured events for `bacen_refined`),
+  `cad_credito_trabalhador_current`, plus `*_current` helpers.
 
 ## Background Jobs
 
@@ -167,7 +175,7 @@ BACEN RSS feeds
    → sync (scheduler: backfill or incremental)
    → store → raw_bc_rss.db (rss_*)
    → bacen_fulltext (full text by type + PDFs, change feed) → raw_bc_rss.db (ft_*)
-   → bacen_cadastro (Unicad files, IF.data quarters, Olinda snapshots) → raw_bc_rss.db (cad_*)
+   → bacen_cadastro (Unicad files, IF.data quarters, Olinda snapshots, MTE Crédito do Trabalhador page) → raw_bc_rss.db (cad_*)
    → (future) bacen_refined (classification, entities), bacen_search
    → controller + templ views (HTMX) → user
 ```

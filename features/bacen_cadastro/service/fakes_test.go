@@ -71,14 +71,21 @@ func newStore() *fakeStore {
 	}
 }
 
-func (f *fakeStore) SeedSourcesIfEmpty(_ context.Context, s []domain.Source) (bool, error) {
+func (f *fakeStore) SeedMissingSources(_ context.Context, s []domain.Source) (int, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if len(f.sources) > 0 {
-		return false, nil
+	have := map[string]bool{}
+	for _, x := range f.sources {
+		have[x.Name] = true
 	}
-	f.sources = append([]domain.Source(nil), s...)
-	return true, nil
+	n := 0
+	for _, x := range s {
+		if !have[x.Name] {
+			f.sources = append(f.sources, x)
+			n++
+		}
+	}
+	return n, nil
 }
 
 func (f *fakeStore) ListSources(context.Context) ([]domain.Source, error) {
@@ -285,6 +292,13 @@ func (f *fakeStore) Lookup(_ context.Context, raiz string) (*output.Institution,
 		return nil, nil, nil
 	}
 	return &output.Institution{CNPJRaiz: raiz, Nome: "TMB"}, []output.NameHistory{{Nome: "TMB"}}, nil
+}
+
+func (f *fakeStore) CTrab(_ context.Context, raiz string) ([]output.CTrabCurrent, []output.Event, error) {
+	if raiz != "65815966" {
+		return nil, nil, nil
+	}
+	return []output.CTrabCurrent{{CNPJ: "65815966000156"}}, []output.Event{{Evento: "credito_trabalhador.habilitacao"}}, nil
 }
 
 // ---------- BCB ----------

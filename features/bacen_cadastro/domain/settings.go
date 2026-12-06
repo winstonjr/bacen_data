@@ -17,6 +17,7 @@ const (
 	SettingIFDataRecheck = "ifdata_recheck"
 	SettingParserVersion = "parser_version"
 	SettingRetryMaxHours = "retry_max_hours"
+	SettingCTWayback     = "ct_wayback_backfill"
 )
 
 // Settings are the runtime knobs of the cadastro job.
@@ -29,6 +30,7 @@ type Settings struct {
 	IFDataRecheck int    // how many of the latest done quarters are re-read each check
 	ParserVersion int
 	RetryMaxHours int
+	CTWayback     bool // seed Crédito do Trabalhador history from the Wayback Machine (T11, T15)
 }
 
 // DefaultSettings returns the spec defaults.
@@ -42,6 +44,7 @@ func DefaultSettings() Settings {
 		IFDataRecheck: 2,
 		ParserVersion: 1,
 		RetryMaxHours: 168,
+		CTWayback:     true,
 	}
 }
 
@@ -57,6 +60,7 @@ func DefaultSettingsMap() map[string]string {
 		SettingIFDataRecheck: strconv.Itoa(d.IFDataRecheck),
 		SettingParserVersion: strconv.Itoa(d.ParserVersion),
 		SettingRetryMaxHours: strconv.Itoa(d.RetryMaxHours),
+		SettingCTWayback:     "1",
 	}
 }
 
@@ -83,16 +87,22 @@ func ParseSettings(kv map[string]string) (Settings, error) {
 		}
 		*dst = n
 	}
-	if v, ok := kv[SettingEnabled]; ok {
+	boolean := func(k string, dst *bool) {
+		v, ok := kv[k]
+		if !ok {
+			return
+		}
 		switch strings.TrimSpace(v) {
 		case "1", "true":
-			s.Enabled = true
+			*dst = true
 		case "0", "false":
-			s.Enabled = false
+			*dst = false
 		default:
-			fail(SettingEnabled, v)
+			fail(k, v)
 		}
 	}
+	boolean(SettingEnabled, &s.Enabled)
+	boolean(SettingCTWayback, &s.CTWayback)
 	mins := int(s.CheckInterval / time.Minute)
 	intIn(SettingCheckMinutes, 1, &mins)
 	s.CheckInterval = time.Duration(mins) * time.Minute

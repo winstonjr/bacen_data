@@ -7,27 +7,26 @@ import (
 	"bacen/features/bacen_cadastro/domain"
 )
 
-// SeedSourcesIfEmpty implements output.SourceRepo (K01).
-func (s *Store) SeedSourcesIfEmpty(ctx context.Context, sources []domain.Source) (bool, error) {
+// SeedMissingSources implements output.SourceRepo (K01). A source added in a
+// later release (Crédito do Trabalhador) reaches existing databases this way.
+func (s *Store) SeedMissingSources(ctx context.Context, sources []domain.Source) (int, error) {
 	tx, err := s.w.BeginTx(ctx, nil)
 	if err != nil {
-		return false, err
+		return 0, err
 	}
 	defer func() { _ = tx.Rollback() }()
-	var n int
-	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM cad_sources`).Scan(&n); err != nil {
-		return false, err
-	}
-	if n > 0 {
-		return false, nil
-	}
+	n := 0
 	for _, src := range sources {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO cad_sources(source, kind, pasta, active) VALUES (?,?,?,?)`,
-			src.Name, string(src.Kind), nullStr(src.Pasta), boolInt(src.Active)); err != nil {
-			return false, err
+		res, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO cad_sources(source, kind, pasta, active) VALUES (?,?,?,?)`,
+			src.Name, string(src.Kind), nullStr(src.Pasta), boolInt(src.Active))
+		if err != nil {
+			return 0, err
+		}
+		if k, _ := res.RowsAffected(); k > 0 {
+			n++
 		}
 	}
-	return true, tx.Commit()
+	return n, tx.Commit()
 }
 
 // ListSources implements output.SourceRepo.

@@ -48,5 +48,9 @@ func (s *Service) Lookup(ctx context.Context, query string) (input.LookupResult,
 		return res, err
 	}
 	res.Institution, res.Names = in, names
-	return res, nil
+	if in == nil {
+		return res, nil
+	}
+	res.CTrab, res.Events, err = s.d.Status.CTrab(ctx, raiz)
+	return res, err
 }

@@ -86,6 +86,14 @@ func (s *Service) Check(ctx context.Context) (input.CheckResult, error) {
 			for _, item := range domain.IFDataDue(domain.QuartersBetween(st.IFDataFrom, now), states, st.IFDataRecheck, now) {
 				jobs = append(jobs, job{item: item})
 			}
+		case domain.KindHTMLSnapshot:
+			items, err := s.ctrabItems(ctx, st, now, &res.Summary)
+			if err != nil {
+				return res, s.abortCheck(ctx, runID, &res, err)
+			}
+			for _, it := range items {
+				jobs = append(jobs, job{item: it})
+			}
 		case domain.KindOlindaSnapshot:
 			jobs = append(jobs, job{item: domain.Item{Source: src.Name, Period: domain.PeriodCurrent, Reason: domain.ReasonSnapshot}})
 		}

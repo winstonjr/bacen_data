@@ -123,6 +123,9 @@ func (s *Service) process(ctx context.Context, st domain.Settings, pv int, runID
 	}
 
 	switch {
+	case it.Source == domain.SourceCTrab:
+		return s.processCTrab(ctx, pv, runID, it, sum, fail)
+
 	case it.Reason == domain.ReasonSnapshot:
 		rows, err := s.d.Fetcher.Snapshot(ctx, it.Source)
 		if err != nil {

@@ -85,6 +85,21 @@ f="$JSON/dominios.json"
 fetch "$f" "$OLINDA/Instituicoes_em_funcionamento/versao/v1/odata/DominiosVerificados" --data-urlencode '$format=json'
 keep "$f" '.value |= ( group_by(.TIPO_DE_DOMINIO) | map(.[0:3]) | add )'
 
+# --- Crédito do Trabalhador (MTE, gov.br) ------------------------------------------
+# The live page and both Wayback captures, trimmed to a few rows by
+# scripts/trim_ctrab_fixture (which also masks e-mail local parts in the free-text
+# "canal" column and fails if one survives). The 2026-11 capture is kept gzipped,
+# as web.archive.org serves it on id_ URLs.
+CT_URL="https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/credito-do-trabalhador/instituicoes-financeiras-habilitadas/instituicoes-habilitadas"
+CT_ROWS="54.647.259/0001-58,27.214.112/0001-00,10.664.513/0001-50,15.124.464/0011-59,33.264.668/0002-86,62.144.175/0001-20,88.325.113/0001-08,05.331.882/0001-91,43.180.355/0001-12,05.351.887/0001-86"
+CT_NAMES="321 SOCIEDADE,AGIBANK,BANCO MASTER,WILL FINANCEIRA,ZEMA,SAPIRANGA,BANCO BMG,BANCO PINE,MINUANO"
+fetch "$TMP/ct_live.html" "$CT_URL"
+go run ./scripts/trim_ctrab_fixture -in "$TMP/ct_live.html" -out "$ZIPS/ctrab_live.html" -keep "$CT_ROWS"
+fetch "$TMP/ct_wb_v1.html" "https://web.archive.org/web/20250425201308id_/$CT_URL"
+go run ./scripts/trim_ctrab_fixture -in "$TMP/ct_wb_v1.html" -out "$ZIPS/ctrab_wb_v1.html" -keep "$CT_NAMES"
+fetch "$TMP/ct_wb_v2.raw" "https://web.archive.org/web/20261125041728id_/$CT_URL"
+go run ./scripts/trim_ctrab_fixture -in "$TMP/ct_wb_v2.raw" -out "$ZIPS/ctrab_wb_v2.html.gz" -gzip -keep "$CT_ROWS"
+
 # Final guard: no e-mail-looking string in the JSON fixtures.
 if grep -RIl '[A-Za-z0-9._%+-]\+@[A-Za-z0-9.-]\+\.[A-Za-z]' "$JSON"; then
   echo "e-mail found in JSON fixtures" >&2; exit 1

@@ -227,8 +227,8 @@ func TestStaticAndStatusPageWired(t *testing.T) {
 	a.sched.Tick(ctx)
 	a.sched.Wait()
 	for path, want := range map[string]string{
-		"/static/js/htmx.min.js":        "htmx",
-		"/static/css/styles.css":        "bg-nav",
+		"/static/js/htmx.min.js":            "htmx",
+		"/static/css/styles.css":            "bg-nav",
 		"/bko/feeds":                        "Resoluções e Instruções Normativas",
 		"/bko/feeds/normativos/runs/latest": "normativos",
 	} {

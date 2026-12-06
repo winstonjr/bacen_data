@@ -12,6 +12,7 @@ type SourceRow struct {
 	LatestDone  string // formatted period
 	Rows        int
 	LastFetched string
+	Note        string // e.g. names of the 2025 capture without a CNPJ raiz
 }
 
 // Header is the line above the table.
@@ -41,6 +42,18 @@ type Lookup struct {
 	NotFound bool
 	Found    *Institution
 	Names    []Name
+	CTrab    []CTrabRow // Crédito do Trabalhador, one per enabled CNPJ (T16)
+	Events   []EventRow
+}
+
+// CTrabRow is one enabled CNPJ as shown.
+type CTrabRow struct {
+	CNPJ, Nome, Desde, Canal, Site string
+}
+
+// EventRow is one cad_eventos row as shown.
+type EventRow struct {
+	Data, Evento, Detalhe, Origem string
 }
 
 // Institution is the cad_instituicao row as shown.
@@ -56,6 +69,7 @@ type Institution struct {
 	TC              string
 	Unicad          string // "2007-09 – 2026-10"
 	IFData          string
+	CreditoTrab     string // "habilitada desde 20/03/2025" | "não habilitada"
 }
 
 // Name is one cad_nome_historico row as shown.
