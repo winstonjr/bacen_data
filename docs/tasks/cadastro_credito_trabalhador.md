@@ -37,4 +37,4 @@
 - [x] H1 End-to-end test in `cmd/web`
 - [x] H2 Docs: architecture, CLAUDE.md, idea doc taxonomy (§2.3), spec §11
 - [x] H3 Live load (backfill + live), results in spec §11
-- [ ] H4 PR to `uat`
+- [x] H4 PR to `uat` (#5)
