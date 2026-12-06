@@ -1,6 +1,6 @@
 # Spec: BACEN Cadastro (raw layer, registry enrichment)
 
-> Status: draft 2026-12-06, waiting for answers in §8 · Idea: `docs/ideas/bacen_refined_layer.md` (§2.5, §4.1 item 2, decisions D3, D5)
+> Status: approved 2026-12-06 · Idea: `docs/ideas/bacen_refined_layer.md` (§2.5, §4.1 item 2, decisions D3, D5)
 > Depends on: nothing in other features. It reuses the shared `bcbhttp.Client` (rate limit) that `cmd/web` already injects.
 
 ## 1. Goal
@@ -24,7 +24,7 @@ No classification happens here.
 | C4 | `Situacao` is not "operating today". TMB (approved in 2025, listed as operating in Unicad) is `I` in IF.data. IF.data and Unicad must be stored side by side and never merged in this layer. |
 | C5 | **Unicad monthly files** ("Relação de Instituições em Funcionamento no País"). The file list comes from `GET https://www.bcb.gov.br/api/servico/sitebcb/Documentos/byListGuid?tronco=estabilidadefinanceira&guidLista=65fec4aa-6e59-417f-818d-03896b8f134b&ordem=DataDocumento%20desc&pasta=<pasta>` (the GUID comes from `.../conteudosite?identificador=relacao_instituicoes_funcionamento`). Each item has `Url`, `Nome`, `Tamanho`, `DataPublicacao` and `DataDocumento` (the month). |
 | C6 | There are five folders (`pasta`): `Bancos_comerciais-multiplos-caixa` (230 files, 2007-09 → 2026-10), `Bancos-investimentos-desenvolvimento-sociedade-corretoras` (230, "SOCIEDADES": IP, SCD, SCFI, DTVM, CTVM, câmbio, SEP…), `Cooperativas-de-credito` (230), `Consorcios-adm` (230) and `Conglomerados` (185, 2011-06 → 2026-10; **2021 is missing from the list**). That makes ≈1,105 files, each ~50–160 KB zipped. |
-| C7 | Each file is a ZIP holding **one spreadsheet**: `.xls` (BIFF) up to ~2019, `.xlsx` from ~2020. The layout is the same in both: ~9 title rows, a `Posição: dd.mm.yyyy` row, then a header row and data. Headers change slightly over the years (`CNPJ PARTIC` → `CNPJ PARTICIPANTE`, `DT. INICIO` → `DATA INÍCIO`; `MUNICIPIO IBGE` added later). Cells are padded with spaces. CNPJ appears either as text `00.066.670` or as a number that has lost its leading zeros (`5717134`). |
+| C7 | Each file is a ZIP holding **one spreadsheet** (two 2008 ZIPs also carry 12 stray nested ZIPs, which are ignored). A workbook can have **several sheets** (10 files), and every sheet with a header is parsed: `.xls` (BIFF) up to ~2019, `.xlsx` from ~2020. The layout is the same in both: ~9 title rows, a `Posição: dd.mm.yyyy` row, then a header row and data. Headers change slightly over the years (`CNPJ PARTIC` → `CNPJ PARTICIPANTE`, `DT. INICIO` → `DATA INÍCIO`; `MUNICIPIO IBGE` added later). Cells are padded with spaces. CNPJ appears either as text `00.066.670` or as a number that has lost its leading zeros (`5717134`). |
 | C8 | Sedes columns: CNPJ, nome, segmento (not in the cooperativas file), endereço, complemento, bairro, CEP, cidade/município, UF, DDD, telefone, e-mail, site, município IBGE. Bancos also have `CARTEIRA COMERCIAL`. Cooperativas have `CLASSE` (Singular/Central/Confederação), `CRITÉRIO DE ASSOCIAÇÃO` (Livre Admissão…), `CATEG COOP SING` and `FILIAÇÃO` (the central they belong to). |
 | C9 | Conglomerados columns: nome do conglomerado, classe (Privado Nacional…), CNPJ participante, nome participante, tipo participação (`LIDER`, `PARTICIPANTE`, `HOLDING NÃO IF`…), data início, UF. These are **financial** conglomerates until 2022-12 and **prudential** ones from 2023-01 (Res. 4.950/2021). |
 | C10 | **Olinda `Instituicoes_em_funcionamento`** (current snapshot only, no history) has the same sedes data. It also has two sets that exist nowhere else: `TomadoresDeServicosBaas()` (3,717 rows: IF CNPJ raiz, tomador CNPJ raiz, start and end date, `"AINDA VIGENTE"` while active) and `DominiosVerificados` (1,875 rows: CNPJ, domain, domain type, conglomerado). |
@@ -71,12 +71,13 @@ Every `check_minutes` (default 1440, once a day), and at start-up when no run ha
 2. `sha256(zip)` equal to the current file's hash → only update `published_at` and `size` in the state.
 3. Otherwise, in **one transaction**: insert the file version (the previous one becomes `deprecated`), parse all rows, insert them linked to the new file version, and update the state.
 4. Parsing:
-   - The header row is the first row whose first non-empty cell, normalised, is `CNPJ` (sedes) or `NOME DO CONGLOMERADO` (conglomerados).
-   - Columns are mapped by normalised header (upper case, no accents, collapsed spaces) through an alias table. Unknown columns are kept in `extra_json`.
-   - `Posição: dd.mm.yyyy` becomes `posicao`.
+   - The header row is the first row whose first non-empty cell, normalised, is `CNPJ` (sedes) or `NOME CONGLOMERADO` / `NOME DO CONGLOMERADO` (conglomerados).
+   - Every sheet with a header row is parsed, and rows keep their `sheet` name.
+   - Columns are mapped by normalised header (upper case, no accents, spaces removed) through an alias table (plan §6). `ENDEREÇO ELETRÔNICO` means e-mail next to `SÍTIO NA INTERNET` and website next to `EMAIL`. Unknown columns are kept in `extra_json`.
+   - `Posição: dd.mm.yyyy` becomes `posicao` (NULL when the file has none).
    - Values are trimmed; empty strings become NULL.
    - CNPJ is reduced to digits and left-padded to 8. A CNPJ that is not 8 digits after that marks the row `cnpj_invalid` and stores it anyway.
-   - Dates become `YYYY-MM-DD`.
+   - Dates become `YYYY-MM-DD` (from Excel serials in `.xls`, dates in `.xlsx`, or text).
    - Rows with no CNPJ and no name are skipped (footers).
 5. A file that cannot be parsed keeps its ZIP stored, gets state `parse_error` with the message, and is retried only when the file changes or the parser version (`parser_version`) increases.
 
@@ -131,14 +132,14 @@ cad_unicad_files(source, period, file_name, url, published_at, size, inner_name,
   run_id, fetched_at, version_status DEFAULT 'current', deprecated_at,
   PRIMARY KEY (source, period, sha256))                      -- one current per (source, period)
 
-cad_unicad_sedes(source, period, file_sha256, row_no, posicao, cnpj_raiz, nome, segmento,
+cad_unicad_sedes(source, period, file_sha256, sheet, row_no, posicao, cnpj_raiz, nome, segmento,
   endereco, complemento, bairro, cep, municipio, uf, ddd, telefone, email, site, municipio_ibge,
-  carteira_comercial, classe, criterio_associacao, categoria_coop, filiacao,
-  flags, extra_json, PRIMARY KEY (source, period, file_sha256, row_no))
+  carteira_comercial, cod_compensacao, tipo_cooperativa, classe, criterio_associacao, categoria_coop, filiacao,
+  flags, extra_json, PRIMARY KEY (source, period, file_sha256, sheet, row_no))
 
-cad_unicad_conglomerados(period, file_sha256, row_no, posicao, tipo_conglomerado /* financeiro|prudencial */,
+cad_unicad_conglomerados(period, file_sha256, sheet, row_no, posicao, tipo_conglomerado /* financeiro|prudencial */,
   conglomerado, classe, cnpj_raiz, participante, tipo_participacao, data_inicio, uf,
-  flags, extra_json, PRIMARY KEY (period, file_sha256, row_no))
+  flags, extra_json, PRIMARY KEY (period, file_sha256, sheet, row_no))
 ```
 The current rows are those whose `file_sha256` belongs to the current file of that `(source, period)`.
 Indexes: `(cnpj_raiz, period)` on both row tables.
@@ -176,17 +177,14 @@ cad_snapshot_rows(source, row_key, content_hash, raw_json, cnpj_raiz, first_seen
 | K4 | The key is always the CNPJ raiz (8 digits). Neither source publishes the full 14-digit CNPJ. |
 
 ## 8. Open questions
-1. **Old `.xls` files (2007-09 → ~2019, ≈ 580 of the 1,105 files).** Reading BIFF in Go needs a second library (e.g. `github.com/extrame/xls`, which is unmaintained), next to `excelize` for `.xlsx`.
-   - **Recommendation:** parse them. They hold 12 years of "operating in month M" and of old names.
-   - The plan's first task is a spike over all `.xls` files. Any file the library fails on stays stored as `parse_error`, with its ZIP kept for a later parser.
-   - Alternative: store the old ZIPs but parse only `.xlsx`.
-2. **Keep the ZIP bytes (~110 MB)?** **Recommendation: yes.** That is the raw-layer rule, and it lets parser fixes reprocess files without downloading them again.
-3. **The views in §5.4.** **Recommendation: create them here.** They are cheap and are exactly the lookup `bacen_refined` needs. Alternative: leave them to `bacen_refined`.
-4. **Status page.** **Recommendation:** a separate `/cadastro` page in the sidebar, like `/fulltext`, with:
-   - per-source counts (periods done, empty, parse_error, error);
-   - latest period per source;
-   - latest runs;
-   - a CNPJ-raiz lookup box over `cad_instituicao`, which helps check the data by eye.
+None. The answers from 2026-12-06 are now decisions K5–K8:
+
+| # | Decision |
+|---|---|
+| K5 | Old `.xls` files: tested first. **`github.com/sergrom/xls-reader` parsed 655/655** (`extrame/xls` panics; `shakinm/xlsReader` corrupts long strings), so they are parsed. Details in plan §6. Files a future reader cannot read stay `parse_error`. |
+| K6 | **Keep the ZIP bytes** in `cad_unicad_files`. |
+| K7 | **Create the views** `cad_instituicao` and `cad_nome_historico` in this feature. |
+| K8 | **Separate `/cadastro` page** with a CNPJ-raiz lookup. |
 
 ## 9. Acceptance Tests
 
