@@ -41,21 +41,22 @@ type storedFile struct {
 }
 
 type fakeStore struct {
-	mu        sync.Mutex
-	sources   []domain.Source
-	settings  map[string]string
-	states    map[string]map[string]domain.State
-	files     map[[2]string]storedFile
-	saves     []output.FileSave
-	quarters  map[string][]domain.IFDataRow
-	snapshots map[string][]domain.SnapshotRow
-	failures  []output.Failure
-	runs      map[string]*output.RunResult
-	runKinds  map[string]string
-	runOrder  []string
-	stale     int
-	saveErr   error
-	lookups   []string
+	mu         sync.Mutex
+	sources    []domain.Source
+	settings   map[string]string
+	states     map[string]map[string]domain.State
+	files      map[[2]string]storedFile
+	saves      []output.FileSave
+	quarters   map[string][]domain.IFDataRow
+	snapshots  map[string][]domain.SnapshotRow
+	failures   []output.Failure
+	runs       map[string]*output.RunResult
+	runKinds   map[string]string
+	runOrder   []string
+	stale      int
+	saveErr    error
+	beforeSave func() // called at the start of SaveFile/SaveQuarter
+	lookups    []string
 }
 
 func newStore() *fakeStore {
@@ -151,7 +152,13 @@ func (f *fakeStore) MarkFailed(_ context.Context, fl output.Failure) error {
 	return nil
 }
 
-func (f *fakeStore) SaveFile(_ context.Context, fs output.FileSave) (output.FileResult, error) {
+func (f *fakeStore) SaveFile(ctx context.Context, fs output.FileSave) (output.FileResult, error) {
+	if f.beforeSave != nil {
+		f.beforeSave()
+	}
+	if ctx.Err() != nil { // like database/sql: a cancelled transaction rolls back
+		return output.FileResult{}, ctx.Err()
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.saveErr != nil {
@@ -189,7 +196,13 @@ func (f *fakeStore) ReparseCandidates(_ context.Context, v int) ([]output.Stored
 	return out, nil
 }
 
-func (f *fakeStore) SaveQuarter(_ context.Context, period string, rows []domain.IFDataRow, _ string, _ time.Time) (output.QuarterResult, error) {
+func (f *fakeStore) SaveQuarter(ctx context.Context, period string, rows []domain.IFDataRow, _ string, _ time.Time) (output.QuarterResult, error) {
+	if f.beforeSave != nil {
+		f.beforeSave()
+	}
+	if ctx.Err() != nil {
+		return output.QuarterResult{}, ctx.Err()
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.quarters[period] = rows

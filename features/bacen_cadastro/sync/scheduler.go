@@ -102,11 +102,11 @@ func (s *Scheduler) Tick(ctx context.Context) {
 		s.cfg.Log.Error("bacen_cadastro: tick failed", "err", err)
 	}
 	if res.Check != nil {
-		s.cfg.Log.Info("bacen_cadastro: check", "run", res.Check.RunID, "due", res.Check.Due, "status", res.Check.Summary.RunStatus())
+		s.cfg.Log.Info("bacen_cadastro: check", "run", res.Check.RunID, "due", res.Check.Due, "status", res.Check.Status)
 	}
 	if res.Batch != nil {
 		s.cfg.Log.Info("bacen_cadastro: batch", "run", res.Batch.RunID, "processed", res.Batch.Processed,
-			"remaining", res.Batch.Remaining, "status", res.Batch.Summary.RunStatus())
+			"remaining", res.Batch.Remaining, "status", res.Batch.Status)
 	}
 }
 

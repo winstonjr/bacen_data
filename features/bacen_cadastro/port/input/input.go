@@ -29,13 +29,15 @@ type Cadastro interface {
 // CheckResult summarises one check.
 type CheckResult struct {
 	RunID   string
-	Due     int // items queued
+	Status  string // cad_runs.status
+	Due     int    // items queued
 	Summary domain.RunSummary
 }
 
 // BatchResult summarises one batch.
 type BatchResult struct {
 	RunID     string // empty when nothing was queued
+	Status    string // cad_runs.status
 	Processed int
 	Remaining int
 	Summary   domain.RunSummary

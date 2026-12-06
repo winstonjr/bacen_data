@@ -55,7 +55,9 @@ func (s *Service) RunBatch(ctx context.Context) (input.BatchResult, error) {
 			break
 		}
 		out, err := s.process(ctx, st, pv, runID, j, &res.Summary)
-		if errors.Is(err, errInterrupted) {
+		// A shutdown can also land inside a store call (the transaction rolls
+		// back): that is an interruption, not a persistence failure (K25).
+		if errors.Is(err, errInterrupted) || (err != nil && ctx.Err() != nil) {
 			interrupted = true
 			s.requeue(jobs[i:])
 			break
@@ -83,6 +85,7 @@ func (s *Service) RunBatch(ctx context.Context) (input.BatchResult, error) {
 		status = domain.RunError
 		res.Summary.Warn("aborted: " + fatal.Error())
 	}
+	res.Status = status
 	if err := s.finish(ctx, output.RunResult{ID: runID, Status: status, ItemsChanged: changed, RowsInserted: rows,
 		Summary: res.Summary}); err != nil && fatal == nil {
 		fatal = err

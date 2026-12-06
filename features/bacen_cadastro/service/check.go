@@ -120,6 +120,7 @@ func (s *Service) Check(ctx context.Context) (input.CheckResult, error) {
 	if interrupted && status == domain.RunOK {
 		status = domain.RunPartial
 	}
+	res.Status = status
 	err = s.finish(ctx, output.RunResult{ID: runID, Status: status, ItemsChanged: res.Due, Summary: res.Summary})
 	return res, err
 }
@@ -142,6 +143,7 @@ func sortJobs(jobs []job) []job {
 
 // abortCheck finishes the run as error after a persistence failure.
 func (s *Service) abortCheck(ctx context.Context, runID string, res *input.CheckResult, cause error) error {
+	res.Status = domain.RunError
 	res.Summary.Warn("aborted: " + cause.Error())
 	if err := s.finish(ctx, output.RunResult{ID: runID, Status: domain.RunError, Summary: res.Summary}); err != nil {
 		s.d.Log.Error("bacen_cadastro: finish check run", "err", err)

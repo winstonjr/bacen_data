@@ -375,6 +375,29 @@ func TestBatch_ShutdownMidItem_K25(t *testing.T) {
 	assert.Equal(t, 2, p)
 }
 
+func TestBatch_ShutdownDuringSave_K25(t *testing.T) {
+	// Found by the live smoke test: the shutdown landed inside SaveQuarter.
+	e := newEnv(t, domain.SourceIFData, domain.SourceUnicadSociedades)
+	e.st.set(domain.SettingIFDataFrom, "202609")
+	e.listFile(pastaSoc, "202610", "rows:1", now)
+	e.check()
+	ctx, cancel := context.WithCancel(e.ctx)
+	e.st.beforeSave = cancel
+	res, err := e.svc.RunBatch(ctx)
+	require.NoError(t, err, "a shutdown is not a persistence failure")
+	assert.Equal(t, domain.RunPartial, res.Status)
+	assert.Zero(t, res.Processed)
+	assert.Equal(t, 3, res.Remaining)
+	run := e.st.lastRun(domain.RunKindBatch)
+	assert.Equal(t, domain.RunPartial, run.Status)
+	assert.Equal(t, []string{domain.WarnInterrupted}, run.Summary.Warnings)
+	assert.Empty(t, e.st.failures)
+
+	e.st.beforeSave = nil
+	p, _ := e.batch()
+	assert.Equal(t, 3, p)
+}
+
 func TestCheck_ListFailureOtherSourcesGoOn(t *testing.T) {
 	e := newEnv(t, domain.SourceUnicadSociedades, domain.SourceUnicadConglomerado)
 	e.bcb.listErr[pastaSoc] = &output.FetchError{URL: "x", Status: 502, Err: errors.New("bad gateway")}
@@ -413,6 +436,7 @@ func TestBatch_PersistenceErrorAborts(t *testing.T) {
 	assert.Equal(t, 2, res.Remaining)
 	run := e.st.lastRun(domain.RunKindBatch)
 	assert.Equal(t, domain.RunError, run.Status)
+	assert.Equal(t, domain.RunError, res.Status)
 	assert.True(t, strings.HasPrefix(run.Summary.Warnings[0], "aborted: "))
 	assert.Empty(t, e.st.failures, "a store failure does not put the item into backoff")
 

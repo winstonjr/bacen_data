@@ -4,10 +4,20 @@ import (
 	"fmt"
 	"strconv"
 	"time"
+	_ "time/tzdata" // the zone database is embedded: no dependency on the host's
 )
 
-// BRT is the zone BCB publishes dates in.
-var BRT = time.FixedZone("BRT", -3*3600)
+// BRT is the zone BCB publishes dates in: America/Sao_Paulo, with its
+// historical daylight saving time (the zone database is embedded).
+var BRT = mustZone("America/Sao_Paulo")
+
+func mustZone(name string) *time.Location {
+	loc, err := time.LoadLocation(name)
+	if err != nil {
+		panic(fmt.Sprintf("load time zone %s: %v", name, err))
+	}
+	return loc
+}
 
 // FirstPrudentialPeriod is the first month whose conglomerados file lists
 // prudential conglomerates (Res. 4.950/2021); earlier files list financial ones.
@@ -68,14 +78,20 @@ func QuartersBetween(from string, now time.Time) []string {
 	return out
 }
 
-// MonthFromDataDocumento turns a Unicad listing DataDocumento
-// ("2026-10-01T03:00:00Z", midnight BRT) into the file's period "202610".
+// MonthFromDataDocumento turns a Unicad listing DataDocumento into the file's
+// period. DataDocumento is local midnight on the 1st of the month
+// ("2026-10-01T03:00:00Z"), but BCB's offset follows its own daylight saving
+// rules: 201811 files are dated 2018-11-01T02:00:00Z although Brazil was still
+// on UTC−3 that day (DST began on 4 November 2018), so no time zone gives the
+// right month for every file (found by the live smoke test, 2026-12-06). The
+// timestamp is rounded to the nearest UTC day instead, which is the 1st for
+// any offset between UTC−11 and UTC+11.
 func MonthFromDataDocumento(s string) (string, error) {
 	t, err := time.Parse(time.RFC3339, s)
 	if err != nil {
 		return "", fmt.Errorf("invalid DataDocumento %q: %w", s, err)
 	}
-	t = t.In(BRT)
+	t = t.UTC().Add(12 * time.Hour)
 	return Period(t.Year(), int(t.Month())), nil
 }
 

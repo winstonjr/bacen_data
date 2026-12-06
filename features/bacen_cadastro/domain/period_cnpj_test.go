@@ -47,6 +47,22 @@ func TestMonthFromDataDocumento(t *testing.T) {
 	assert.Equal(t, "201106", p)
 	_, err = MonthFromDataDocumento("10/2026")
 	assert.Error(t, err)
+
+	// BCB's offsets follow its own DST rules: 201811 is dated 02:00Z although
+	// Brazil was on UTC−3 until 4 Nov 2018 (real listing dates, live smoke test).
+	for in, want := range map[string]string{
+		"2018-10-01T03:00:00Z": "201810",
+		"2018-11-01T02:00:00Z": "201811",
+		"2018-12-01T02:00:00Z": "201812",
+		"2019-02-01T02:00:00Z": "201902",
+		"2019-03-01T03:00:00Z": "201903",
+		"2008-01-01T02:00:00Z": "200801",
+	} {
+		p, err := MonthFromDataDocumento(in)
+		require.NoError(t, err)
+		assert.Equal(t, want, p, in)
+	}
+	assert.Equal(t, "America/Sao_Paulo", BRT.String())
 }
 
 func TestConglomeradoType_K13(t *testing.T) {
