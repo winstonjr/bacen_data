@@ -8,12 +8,12 @@
 - [x] A3 Nav entry `/cadastro` (K29)
 
 ## B. Domain
-- [ ] B1 Sources & settings (K01, K02, K07)
-- [ ] B2 Periods, conglomerado type (K13, K17)
-- [ ] B3 CNPJ & header normalisation, alias table (K10, K11, K14)
-- [ ] B4 Rows & hashing (K20, K22)
-- [ ] B5 Due rules & backoff (K03, K04, K06, K16–K19, K24)
-- [ ] B6 Run summary (K15, K25)
+- [x] B1 Sources & settings (K01, K02, K07)
+- [x] B2 Periods, conglomerado type (K13, K17)
+- [x] B3 CNPJ & header normalisation, alias table (K10, K11, K14)
+- [x] B4 Rows & hashing (K20, K22)
+- [x] B5 Due rules & backoff (K03, K04, K06, K16–K19, K24)
+- [x] B6 Run summary (K15, K25)
 
 ## C. Parsers
 - [ ] C1 Zip + xls/xlsx sheet readers (K08, K09, K15)

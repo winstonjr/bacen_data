@@ -93,7 +93,9 @@ This is the same append-only rule `bacen_rss` and `bacen_fulltext` use.
 ### 4.5 Snapshots
 The rows of each snapshot are keyed as follows:
 - BaaS: `cnpj_if + cnpj_tomador + data_inicio`;
-- domains: `cnpj + dominio`.
+- domains: `cnpj + dominio`. `dominio` is empty for "Sem domínio verificado" rows (~1,070 of 1,875), and CNPJ alone is unique among them.
+
+Two rows with the same key, or a row missing a required key field, reject the whole response, so a format change can never collapse rows.
 
 On each fetch:
 - new key → insert with `first_seen_at`;
