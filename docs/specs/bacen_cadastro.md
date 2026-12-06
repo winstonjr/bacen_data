@@ -171,7 +171,7 @@ The two main views avoid window functions so that a filter on `cnpj_raiz` reache
 - `cad_nome_historico` has `(cnpj_raiz, nome, fonte, primeiro_periodo, ultimo_periodo)`, one row per distinct trimmed upper-case name.
 
 ## 6. Non-functional
-- First load ≈ 20–25 min. It never delays `bacen_rss` polls by more than one request slot per host.
+- First load ≈ 20–25 min (measured: 29 min including the 60 s pauses between batches, §11). It never delays `bacen_rss` polls by more than one request slot per host.
 - A crash loses at most the item being fetched. Each file or quarter is committed on its own.
 - Parsing is a pure function from (bytes, parser_version) to rows, tested against fixtures from both eras.
 - It adds ~110 MB of ZIPs plus ~1M rows to the DB.
@@ -388,3 +388,33 @@ Feature: BACEN cadastro
 5. **Adapters:** Unicad list and download, IF.data quarter, Olinda snapshots, all through the shared client.
 6. **Service and scheduler:** check, batch, backoff, interruption.
 7. **Status page** `/cadastro` with lookup. Wire it in `cmd/web`, add an end-to-end test, do a live load and record the results in §11.
+
+## 11. Live load results (2026-12-06)
+
+The first load ran in the live app on :8080, next to `bacen_rss` and `bacen_fulltext`, sharing the client and its rate limit.
+
+**Smoke test (H1).** The first check rejected all 5 Unicad folder listings with "period 201810 listed twice". BCB dates the 201811 files `2018-11-01T02:00:00Z` although Brazil was still on UTC−3 that day (its DST began on 4 November 2018), so a fixed UTC−3 zone, or even `America/Sao_Paulo`, reads them as October. `DataDocumento` is now rounded to the nearest UTC day; all 1,105 live items get unique months that match their `Titulo`. The restart for that fix also showed that a shutdown landing inside a save was recorded as `error`. It is now `interrupted` (K25). That run stays in the history as `error`; nothing was half-written.
+
+**Load (H2).** After the fix: one check (1,183 items due) and 6 batches, from 14:40 to 15:09 UTC.
+
+| | |
+|---|---|
+| Wall clock | 28 min 47 s (23 min 30 s in batches; the rest is the 60 s tick pause after each batch) |
+| Batch pace | ~200 items in 3.5–4.3 min (~0.85 items/s at 1 req/s per host) |
+| Errors | 0 fetch errors, 0 parse errors |
+
+| Source | Periods done | Rows |
+|---|---|---|
+| `unicad_bancos` | 230 | 36,490 |
+| `unicad_sociedades` | 230 | 110,098 |
+| `unicad_cooperativas` | 230 | 252,326 |
+| `unicad_consorcios` | 230 | 45,103 |
+| `unicad_conglomerados` | 185 | 96,723 |
+| `ifdata_cadastro` | 106 quarters (200003–202606); 202609 and 202612 `empty` | 463,673 |
+| `olinda_baas` | snapshot | 3,717 |
+| `olinda_dominios` | snapshot | 1,875 |
+
+- Unicad: 1,105 files (83.5 MB of ZIPs stored) and 540,740 rows, the same totals as the local sweep. Warnings: only `zip_extra_entries` for 200803 and 200805 SOCIEDADES (12 nested ZIPs each, ignored as planned).
+- `cad_instituicao`: 5,565 institutions, 1,739 operating in the latest month of their folder (C11 expected ~1,720). `cad_nome_historico`: 24,955 rows.
+- Database: 1.22 GB → 1.99 GB (+0.78 GB).
+- Queries on the live database: lookup page ~2 ms end to end; full scan of `cad_instituicao` 56 ms, of `cad_nome_historico` 0.9 s.

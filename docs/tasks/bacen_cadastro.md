@@ -47,6 +47,6 @@
 
 ## H. Hardening & docs
 - [x] H1 Live smoke (found and fixed: DST-shifted listing dates, shutdown inside a save)
-- [ ] H2 Live load, results in spec §11
+- [x] H2 Live load, results in spec §11
 - [x] H3 architecture.md, CLAUDE.md
 - [ ] H4 PR to `uat`
