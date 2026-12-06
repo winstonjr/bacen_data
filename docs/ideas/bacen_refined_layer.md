@@ -97,6 +97,14 @@ target and, when stated, the percentage.
 - `declaracao_proposito`: wrapper; must be resolved to one of the events above from the text
   (most often `constituicao` or `ma.*`)
 
+**Habilitações** (structured, from `bacen_cadastro`'s `cad_eventos` view; confidence 1, no extraction)
+- `credito_trabalhador.habilitacao`: institution enabled by the MTE to grant Crédito do Trabalhador
+  (`date_kind=habilitacao`, the date published by the MTE). Polarity `expansao`.
+- `credito_trabalhador.descredenciamento`: no longer listed. The page gives no reason, so the date is a window
+  between two snapshots (`date_kind=observado`). Polarity `neutro`.
+- `credito_trabalhador.rehabilitacao`: listed again after a removal. Polarity `expansao`.
+- `credito_trabalhador.data_alterada`: the published habilitação date changed (old and new in the detail). Polarity `neutro`.
+
 **Regimes especiais**
 - `liquidacao_extrajudicial` (**Liquidações**): decretação, prorrogação, cessação, conversão em falência
 - `intervencao`, `raet`: decretação, prorrogação, cessação

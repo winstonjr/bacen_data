@@ -317,3 +317,32 @@ Feature: Crédito do Trabalhador source in bacen_cadastro
 5. **Service**: queue rules (§4.6), item processing, summaries.
 6. **Page**: source row, unresolved names, lookup block and events timeline.
 7. **E2E + docs + live load** (backfill then live; record results in §11), then PR to `uat` from `feat/cadastro-credito-trabalhador`.
+
+## 11. Live load results (2026-12-06)
+
+Run against the live `raw_bc_rss.db` (backup taken first; migration 003 rehearsed on a copy: the 8 existing
+`cad_sources` rows kept kind and `active`).
+
+| Step | Result |
+|---|---|
+| Wayback backfill (first check + batch, 40 s after start) | 2 captures `done`: 2025-04-25 (v1, 66 names, **55 resolved, 11 unresolved**, as F11 predicted) and 2026-11-25 (v2, 156 rows, page date 12/11/2026) |
+| Live page (next check, after a restart) | `done`, 163 rows, page date 01/12/2026; all 163 roots flagged `credito_trabalhador = 1` in `cad_instituicao` |
+| Presence log | wayback: 162 appeared, 6 disappeared · live: 6 appeared, 1 reappeared, 90 date_changed |
+| Events (`cad_eventos`) | 168 habilitação (5 without a date: removed before any v2 row), 6 descredenciamento, 1 rehabilitação, 90 data alterada |
+| Storage | 3 pages, 0.68 MB of HTML; DB +0.7 MB |
+| Lookup | 2–3 ms (`/bko/cadastro/lookup`) |
+
+Findings:
+- **Removals between the captures** (window 25/04/2025 – 25/11/2026): Banco Master (33923798), Will Financeira
+  (23862762), Crefaz (18188384), Dufrio (35479592), Qista (36583700) and Banco Pine (62144175). **Banco Pine is back**
+  on today's page with its original date (21/03/2025), so it has a `rehabilitacao` event.
+- **The MTE revised most published dates**: 91 of the 156 rows common to the 12/11 and 01/12 versions changed their
+  `Data da habilitação`, 90 of them to a later date (e.g. Minuano 27/03/2025 → 24/06/2025). The pipeline logged 90;
+  the 91st had `00:00:00` as its date in the capture (`date_invalid`), so there was no old date to compare. The
+  `habilitacao` event keeps the first published date and each revision is a `data_alterada` event.
+- The page's `<time datetime>` swaps day and month on the 2026-11 capture (`2026-12-11` for 12 de novembro); the
+  parser reads the text.
+- Found while testing end to end: on a fresh database the Wayback items must run **after** the Unicad files (their
+  names resolve against the Unicad history), so they now go last in the queue (§4.6).
+- Operational note: the live item is queued by the check *after* the backfill finished, so on a first install the
+  live page arrives at the next check (daily) or after a restart.
