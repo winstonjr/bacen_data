@@ -225,3 +225,37 @@ Feature: bacen_dou, BCB corporate decisions from the DOU Seção 3
 4. Store: migrations, pages (append-only), decisions, months, runs, views.
 5. Service + scheduler: backfill, daily check, re-parse; `/bko/dou`.
 6. End-to-end test, docs, live backfill 2020→today (results in §11), PR.
+
+## 11. Live results (backfill 2026-12-06 → 2026-12-07)
+
+**Coverage.** All 84 months (2020-01 → 2026-12) are `done`. Every month has at least one relevant page, so no month
+is flagged for review. The daily check took over on 2026-12-07 at 15:05.
+
+| Measure | Value |
+|---|---|
+| Pages stored (current) | 2,598, of which 1,455 relevant |
+| Decisions (current) | 4,717, on 1,604 distinct CNPJ roots |
+| Decisions with `parse_error` | 23 (0.5 %), kept for a later parser version |
+| Decisions with `cnpj_unknown` | 54 (mostly foreign entities and new institutions not yet in the cadastro) |
+| Decisions per year | 2020: 684 · 2021: 770 · 2022: 601 · 2023: 610 · 2024: 631 · 2025: 702 · 2026: 618 (plus 8 decided late in 2019 and published in 2020) |
+| Deciding body | DEORF 4,359 · Diretor 226 · Diretoria Colegiada 46 |
+| Events by tipo | capital 2,208 · outro 1,054 · autorizacao 980 · denominacao 839 · sede 534 · cancelamento 335 · controle 290 · incorporacao 172 · transformacao 34 · cisao 29 · arquivamento 17 · indeferimento 10 · objeto_social 3 |
+| Storage | 1.27 GB of page PDFs, 32 MB of text |
+| Binary | 34.5 MB (go-pdfium WASM adds ~11 MB) |
+| Runs | 38 backfill runs (23 ok, 15 partial), 18 re-parse runs, 13 runs ended by the firewall |
+
+**Throttling (differs from §6).** The 3 s gap was not enough: the F5 firewall answers "Request Rejected" (HTTP 200)
+after bursts of roughly 100–150 requests. The collector now stops the tick on the first block, resets the session
+and waits `block_cooldown_minutes`; the live DB runs with `gap_seconds=10` and `block_cooldown_minutes=45`. The
+backfill took ~23 h of wall time instead of ~2 h, with the machine asleep for part of it. The strict search term was
+dropped (§4.1, D2): the loose term alone returned every relevant page and halved the searches.
+
+**Parser fixes found live.**
+- v2: decisions of foreign entities without CNPJ ("Mirabaud SCA. Sede: Genebra") made the block regex span two
+  decisions and panic; blocks are now split on the `NNNNNN - ` markers, the parse is guarded by `recover`, and the
+  scheduler recovers from panics.
+- v3: dates with an ordinal first day ("Data: 1º.6.2020").
+- v4: decisions ending with a long-form date ("Em 23 de dezembro de 2022", month matched by its first three
+  letters to tolerate typos), and a control character printed in place of a hyphen.
+
+Each bump re-parsed the stored pages from their text, without new downloads (D8).
