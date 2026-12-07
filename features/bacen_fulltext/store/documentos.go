@@ -15,7 +15,7 @@ import (
 // Título, data, assunto (ementa), texto and DOU come from the stored BCB JSON
 // as published (assunto and texto are HTML; turning them into plain text is
 // the reader's job). link is the bacen_rss item link; has_pdf says a current
-// file is stored.
+// file is stored and pdf_url is its BCB address.
 const DocumentosView = "ft_documentos"
 
 // RebuildDocumentosView implements output.SourceRepo. It recreates
@@ -33,15 +33,16 @@ func (s *Store) RebuildDocumentosView(ctx context.Context, sources []domain.Sour
        json_extract(d.raw, '$.Assunto') AS assunto, json_extract(d.raw, '$.Texto') AS texto,
        json_extract(d.raw, '$.DOU') AS dou, r.link, d.revogado, d.cancelado, d.has_text,
        EXISTS (SELECT 1 FROM %s f WHERE f.item_key = d.item_key AND f.version_status = 'current') AS has_pdf,
+       (SELECT f.url FROM %s f WHERE f.item_key = d.item_key AND f.version_status = 'current' ORDER BY f.rowid LIMIT 1) AS pdf_url,
        d.content_hash, d.fetched_at
 FROM %s d
 LEFT JOIN %s r ON r.item_key = d.item_key AND r.version_status = 'current'
-WHERE d.version_status = 'current'`, src.FeedSlug, file, doc, feed))
+WHERE d.version_status = 'current'`, src.FeedSlug, file, file, doc, feed))
 	}
 	if len(parts) == 0 {
 		parts = []string{`SELECT NULL AS feed, NULL AS id, NULL AS endpoint, NULL AS tipo, NULL AS numero, NULL AS titulo,
        NULL AS data, NULL AS assunto, NULL AS texto, NULL AS dou, NULL AS link, NULL AS revogado, NULL AS cancelado,
-       NULL AS has_text, NULL AS has_pdf, NULL AS content_hash, NULL AS fetched_at WHERE 0`}
+       NULL AS has_text, NULL AS has_pdf, NULL AS pdf_url, NULL AS content_hash, NULL AS fetched_at WHERE 0`}
 	}
 	ddl := "CREATE VIEW " + DocumentosView + " AS\n" + strings.Join(parts, "\nUNION ALL\n")
 

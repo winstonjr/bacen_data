@@ -174,3 +174,12 @@ func TestGroupDecisions(t *testing.T) {
 	assert.Equal(t, "R$ 1.040.000.000,00", FormatBRL(1040000000))
 	assert.Equal(t, "R$ 0,50", FormatBRL(0.5))
 }
+
+func TestRegistryTextsAndShortName(t *testing.T) {
+	assert.Equal(t, "Banco Pine voltou à lista do Crédito do Trabalhador",
+		RegistryEventText("credito_trabalhador.rehabilitacao", "Banco Pine", ""))
+	assert.Equal(t, "BMP: data de habilitação no Crédito do Trabalhador alterada de 21/03/2025 para 01/04/2025",
+		RegistryEventText("credito_trabalhador.data_alterada", "BMP", `{"old":"2025-03-21","new":"2025-04-01"}`))
+	assert.Equal(t, "BMP SCD", ShortName("BMP SOCIEDADE DE CRÉDITO DIRETO S.A"))
+	assert.Equal(t, "Money Plus SCMEPP", ShortName("Money Plus Sociedade de Crédito ao Microempreendedor e à Empresa de Pequeno Porte Ltda."))
+}
