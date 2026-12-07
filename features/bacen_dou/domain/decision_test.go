@@ -209,3 +209,26 @@ func TestParsePage_OrdinalFirstDay(t *testing.T) {
 	assert.Equal(t, "Gerente-Técnico da GTRJA", d.Decisao)
 	assert.Equal(t, int64(6263317387), d.Assuntos[0].CapitalPara)
 }
+
+func TestParsePage_LongFormDate(t *testing.T) {
+	page := "DEPARTAMENTO DE ORGANIZAÇÃO DO SISTEMA FINANCEIRO AVISOS PROCESSOS DECIDIDOS PELO DEPARTAMENTO DE ORGANIZAÇÃO DO SISTEMA FINANCEIRO " +
+		"219320 - Sorocred Instituição de Pagamento S.A. (CNPJ 60.114.865). Assunto: mudança da denominação social para Afinz Instituição de Pagamento S.A. (AGE de 21.10.2022). " +
+		"Decisão: Gerente-Técnico da GTSP1. Em 23 de dezembro de 2022. " +
+		"219102 - Banco Digimais S.A. (CNPJ 92.874.270). Assunto: alteração do capital de R$240.000.000,00 para R$440.000.000,00 (AGE de 24.10.2022). " +
+		"Decisão: Gerente\x02Técnico da GTSP3. Em 28 de dezembro de 2022 " +
+		"312723 - Banco Brasileiro de Crédito Sociedade Anônima (CNPJ 01.852.137). Assunto: alteração do capital de R$311.500.000,00 para R$336.500.000,00 (AGE de 4.8.2026). " +
+		"Decisão: Gerente-Técnico da GTSP2. Em 12 de agosoto de 2026. FULANO Chefe"
+	b := ParsePage(page)
+	require.Len(t, b.Decisions, 3)
+	for i, want := range []struct{ date, dec string }{
+		{"2022-12-23", "Gerente-Técnico da GTSP1"},
+		{"2022-12-28", "Gerente-Técnico da GTSP3"},
+		{"2026-08-12", "Gerente-Técnico da GTSP2"},
+	} {
+		d := b.Decisions[i]
+		assert.Empty(t, d.Flags, d.Processo)
+		assert.Equal(t, want.date, d.DataDecisao, d.Processo)
+		assert.Equal(t, want.dec, d.Decisao, d.Processo)
+	}
+	assert.Equal(t, int64(44000000000), b.Decisions[1].Assuntos[0].CapitalPara)
+}

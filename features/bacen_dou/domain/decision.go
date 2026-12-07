@@ -8,7 +8,7 @@ import (
 
 // ParserVersion is the version of the decision parser. Raise it when a change
 // should re-parse stored pages (D8).
-const ParserVersion = 3
+const ParserVersion = 4
 
 // Deciding bodies (the heading above a group of decisions).
 const (
@@ -19,7 +19,7 @@ const (
 
 // Decision flags.
 const (
-	FlagParseError  = "parse_error"  // no "Data: d.m.aaaa." in the decision
+	FlagParseError  = "parse_error"  // no "Data: d.m.aaaa." nor "Em d de mês de aaaa" in the decision
 	FlagCNPJUnknown = "cnpj_unknown" // CNPJ raiz not in cad_instituicao (set by the store)
 )
 
@@ -68,12 +68,25 @@ var (
 	nextArea    = regexp.MustCompile(`ÁREA DE [A-ZÀ-Ý]`)
 	dataRx      = regexp.MustCompile(`Data: ?(\d{1,2})[ºo°]?\.(\d{1,2})\.(\d{4})\.?`)
 	decisaoRx   = regexp.MustCompile(`Decisão: ?`)
+	// emRx is the long-form date some decisions end with ("Em 23 de dezembro
+	// de 2022."); the month is matched by its first three letters, which
+	// tolerates typos such as "agosoto".
+	emRx = regexp.MustCompile(`Em (\d{1,2})[ºo°]? de ([A-Za-zçÇ]{3,12}) de (\d{4})\.?`)
+	// ctrlInWord is a control character printed in place of a hyphen
+	// ("Gerente\x02Técnico").
+	ctrlInWord = regexp.MustCompile(`(\pL)[\x00-\x08\x0e-\x1f](\pL)`)
 )
+
+var meses = map[string]string{
+	"jan": "1", "fev": "2", "mar": "3", "abr": "4", "mai": "5", "jun": "6",
+	"jul": "7", "ago": "8", "set": "9", "out": "10", "nov": "11", "dez": "12",
+}
 
 // Normalize removes the page boilerplate and collapses whitespace, so a block
 // can be read across line breaks and joined with its continuation.
 func Normalize(text string) string {
-	t := boilerplate.ReplaceAllString(text, " ")
+	t := ctrlInWord.ReplaceAllString(text, "$1-$2")
+	t = boilerplate.ReplaceAllString(t, " ")
 	return strings.TrimSpace(spaces.ReplaceAllString(t, " "))
 }
 
@@ -192,8 +205,18 @@ func parseDecision(text string) (Decision, bool) {
 		d.Instituicao = strings.TrimSuffix(strings.TrimSpace(head), ".")
 	}
 	rest := text[al[1]:]
-	if dm := lastMatch(dataRx, rest); dm != nil {
+	dm := lastMatch(dataRx, rest)
+	if dm != nil {
 		d.DataDecisao = isoDate(rest[dm[2]:dm[3]], rest[dm[4]:dm[5]], rest[dm[6]:dm[7]])
+	} else if dm = lastMatch(emRx, rest); dm != nil {
+		if mes, ok := meses[strings.ToLower(rest[dm[4]:dm[4]+3])]; ok {
+			d.DataDecisao = isoDate(rest[dm[2]:dm[3]], mes, rest[dm[6]:dm[7]])
+		}
+		if d.DataDecisao == "" {
+			dm = nil
+		}
+	}
+	if dm != nil {
 		subj := rest[:dm[0]]
 		if dl := decisaoRx.FindStringIndex(subj); dl != nil {
 			d.Decisao = strings.TrimRight(strings.TrimSpace(subj[dl[1]:]), ". ")
