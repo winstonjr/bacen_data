@@ -8,8 +8,9 @@ Implemented:
 - `features/bacen_rss`: raw ingestion of all BCB feeds into `raw_bc_rss.db`; status page at `/bko/feeds`.
 - `features/bacen_fulltext`: full text of atos, comunicados and normativos, plus PDFs for documents without text, in the same DB; status page at `/bko/fulltext`.
 - `features/bacen_cadastro`: registry of supervised institutions (Unicad monthly files since 2007, IF.data cadastro quarters since 2000, BaaS and verified-domain snapshots, and the MTE list of institutions enabled for Crédito do Trabalhador with its history as events in `cad_eventos`) in the same DB; page with CNPJ lookup at `/bko/cadastro`.
+- `features/bacen_dou`: BCB corporate decisions (capital changes, control transfers, authorisations, cancellations…) published in the DOU Seção 3 since 2020, collected from the public DOU search portal as page PDFs and parsed per decision, in the same DB; status page with CNPJ lookup at `/bko/dou`.
 
-Next: `bacen_refined` → `bacen_search` (`docs/ideas/bacen_refined_layer.md`). Specs, plans and task lists are under `docs/`. Keep `docs/architecture.md` and this file current as features land.
+Next: `bacen_app`, the end-user frontend at `/app` (`docs/specs/bacen_app.md`), then `bacen_refined` (`docs/ideas/bacen_refined_layer.md`). Specs, plans and task lists are under `docs/`. Keep `docs/architecture.md` and this file current as features land.
 
 ## Architecture
 
@@ -39,9 +40,10 @@ go test ./features/<feature>/... -run TestName   # one test
 ./scripts/capture_fulltext_fixtures.sh           # refresh full-text fixtures (repo is public: no personal data in fixtures)
 ./scripts/capture_cadastro_fixtures.sh           # refresh registry fixtures (incl. Crédito do Trabalhador pages); masks e-mail local parts
 BACEN_CAD_SWEEP=<dir> go test ./features/bacen_cadastro/parse -run TestSweep -v   # parse a full Unicad download (local only)
+BACEN_DOU_TEXTS=<dir> go test ./features/bacen_dou/domain -run TestSweep -v     # parse a folder of DOU page texts (local only)
 ```
 
-Runtime env: `ADDR` (default `:8080`), `BACEN_RAW_DB` (default `./raw_bc_rss.db`). Runtime knobs (poll interval, rate limit, retries) live in the `settings` table; feeds live in the `feeds` table. Full-text knobs (batch size, priority departments, change-check cadence) live in `ft_settings`; `enabled=0` pauses it. Cadastro knobs (check cadence, batch size, first IF.data quarter, parser version, `ct_wayback_backfill`) live in `cad_settings`; `enabled=0` pauses it.
+Runtime env: `ADDR` (default `:8080`), `BACEN_RAW_DB` (default `./raw_bc_rss.db`). Runtime knobs (poll interval, rate limit, retries) live in the `settings` table; feeds live in the `feeds` table. Full-text knobs (batch size, priority departments, change-check cadence) live in `ft_settings`; `enabled=0` pauses it. Cadastro knobs (check cadence, batch size, first IF.data quarter, parser version, `ct_wayback_backfill`) live in `cad_settings`; `enabled=0` pauses it. DOU knobs (`from_month`, `batch_pages`, `gap_seconds`, `check_days`, `check_hours`, parser version) live in `dou_settings`; `enabled=0` pauses it.
 
 Every `makefile` build target must run `templ generate` first. Air should watch `.go`, `.templ`, `.css`, `.js`.
 

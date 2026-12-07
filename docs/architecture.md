@@ -113,6 +113,30 @@ features/bacen_cadastro/
 
 It imports nothing from other slices, writes only `cad_*` tables and uses the same `bcbhttp.Client` instance as the other features.
 
+### `bacen_dou`: BCB corporate decisions from the DOU Seção 3 (since 2020)
+
+Spec: `docs/specs/bacen_dou.md`. Plan: `docs/plans/bacen_dou.md`. Spike: `docs/ideas/dou_secao3.md`.
+
+```
+features/bacen_dou/
+  domain/                   settings, calendar (months, business days, year-split search ranges), decision parser
+                            (DEORF block, headings/órgão, cut blocks + continuation), subject types and capital amounts,
+                            month queue, run summary; sweep test over page texts (BACEN_DOU_TEXTS)
+  port/input/               Dou (Bootstrap, Settings, Tick), Status (Snapshot, Lookup)
+  port/output/              Portal, TextExtractor, repositories, ErrBlocked
+  service/                  tick: re-parse → backfill (search next month, fetch due pages) → daily check
+  store/                    migration 001_init (dou_* tables, views dou_decisoes_current, dou_eventos)
+  sync/                     scheduler (bootstrap until ready, no overlap)
+  adapter/output/portal/    pesquisa.in.gov.br: session, Seção 3 search + paging, page PDF, firewall detection
+  adapter/output/pdftext/   PDF text with PDFium compiled to WASM (go-pdfium + wazero, pure Go; +11 MB binary)
+  adapter/input/            GET /bko/dou, /bko/dou/table, /bko/dou/lookup?cnpj=
+  testdata/                 2 page PDFs + their text, a cut page, portal pages (client IP replaced)
+```
+
+It imports nothing from other slices, writes only `dou_*` tables, reads the `cad_instituicao` view to flag unknown
+CNPJs, and sends its requests through the shared `bcbhttp.Client` (`Do`, one request, no retries) with its own gap
+between requests (`gap_seconds`, default 3 s).
+
 `features/common` holds the base layout (`view/layout.templ`) and the shared sidebar (`view/nav.go`, `Nav(section)`) and the embedded static assets served at `/static/` (Tailwind CSS from `docs/base_template`, Font Awesome, HTMX 2). `features/shared/sqlite` opens databases (WAL, single writer + read-only pool) and runs namespaced migrations.
 
 ## Composition Root
@@ -153,6 +177,16 @@ Tables in `raw_bc_rss.db`: `settings` (runtime knobs), `feeds` (registry, seeded
   `cad_nome_historico` (names over time), `cad_eventos` (structured events for `bacen_refined`),
   `cad_credito_trabalhador_current`, plus `*_current` helpers.
 
+`bacen_dou` adds (migration namespace `bacen_dou`):
+- `dou_settings`, `dou_runs`, `dou_months` (per month: pending/partial/done, backoff), `dou_candidates` (pages found by
+  the searches, with retry state).
+- `dou_pages`: every fetched Seção 3 page (PDF bytes and text), append-only versions, `relevant` when it holds a BCB
+  decision block.
+- `dou_decisoes` and `dou_decisao_tipos`: the parsed decisions of each page version and their subject types (capital
+  amounts in cents).
+- Views `dou_decisoes_current` and `dou_eventos` (one row per decision and type, with the portal page link): the
+  contract read by `bacen_app` and `bacen_refined`.
+
 ## Background Jobs
 
 - **BACEN RSS Sync** (`bacen_rss_sync`, `features/bacen_rss/sync`): every 30 s it reloads the registry and settings, starts backfills for feeds that are `pending`/`in_progress` (and `failed` ones once per start, from their cursor), polls feeds whose interval elapsed, and checks BCB's index page for new/removed feeds daily. History comes from per-feed strategies (`normativos_search`, `ptax_olinda`, `sml_olinda`, `servico_list`, `servico_ano`, or `none`).
@@ -167,6 +201,14 @@ Tables in `raw_bc_rss.db`: `settings` (runtime knobs), `feeds` (registry, seeded
   - A check at the first tick of every process start, then every `check_minutes` (default once a day): list the 5 Unicad folders, work out the due IF.data quarters, queue both snapshots. The queue lives in memory.
   - One batch of up to `batch_size` (default 200) queued items: snapshots first, then newest period first.
 
+- **BACEN DOU** (`features/bacen_dou/sync`), every `tick_seconds` (default 60 s):
+  - Bootstrap (seed settings, close runs a previous process left running).
+  - Re-parse stored pages when `parser_version` rises (no network).
+  - Backfill from `from_month` (default 2020-01), oldest month first: two searches per month (strict and loose terms),
+    then up to `batch_pages` (default 100) page downloads per tick; a cut block brings the next page.
+  - Once every month is done: a daily check of the last `check_days` business days every `check_hours` (default 12).
+  - A firewall answer from the portal stops the tick; failed searches and pages back off up to `retry_max_hours`.
+
 ## Data Flow
 
 ```
@@ -176,6 +218,7 @@ BACEN RSS feeds
    → store → raw_bc_rss.db (rss_*)
    → bacen_fulltext (full text by type + PDFs, change feed) → raw_bc_rss.db (ft_*)
    → bacen_cadastro (Unicad files, IF.data quarters, Olinda snapshots, MTE Crédito do Trabalhador page) → raw_bc_rss.db (cad_*)
+   → bacen_dou (DOU Seção 3 search portal → page PDFs → BCB decisions) → raw_bc_rss.db (dou_*)
    → (future) bacen_refined (classification, entities), bacen_search
    → controller + templ views (HTMX) → user
 ```
@@ -195,4 +238,6 @@ BACEN RSS feeds
 - `golang.org/x/time/rate`: per-host rate limiting
 - `github.com/sergrom/xls-reader`: legacy `.xls` (BIFF8) reader for the 2007–2019 Unicad files (chosen by a spike over 655 files)
 - `github.com/xuri/excelize/v2`: `.xlsx` reader for the 2020+ Unicad files
+- `github.com/klippa-app/go-pdfium` (WebAssembly mode, `github.com/tetratelabs/wazero`): PDF text of DOU pages, pure Go
+- `golang.org/x/net/html`: HTML parsing (Crédito do Trabalhador page)
 - HTMX 2.0.4 (vendored in `features/common/static/js`)

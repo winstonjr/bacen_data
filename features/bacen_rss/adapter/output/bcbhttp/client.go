@@ -203,3 +203,30 @@ func sleepCtx(ctx context.Context, d time.Duration) error {
 		return nil
 	}
 }
+
+// Do sends req once through the host's rate limiter, with the client's
+// User-Agent and timeout, and returns status, headers and body (capped like
+// Get). There are no retries: callers that need POSTs, cookies or custom
+// headers (bacen_dou's DOU portal session) decide what to do on failure. A
+// transport error is returned as is; any HTTP status is returned without
+// error.
+func (c *Client) Do(ctx context.Context, req *http.Request) (int, http.Header, []byte, error) {
+	if err := c.limiter(req.URL.Host).Wait(ctx); err != nil {
+		return 0, nil, nil, err
+	}
+	_, timeout := c.knobs()
+	if timeout > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, timeout)
+		defer cancel()
+	}
+	req = req.WithContext(ctx)
+	req.Header.Set("User-Agent", c.userAgent)
+	resp, err := c.hc.Do(req)
+	if err != nil {
+		return 0, nil, nil, err
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBody))
+	return resp.StatusCode, resp.Header, body, err
+}

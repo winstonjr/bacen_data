@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"sort"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -152,4 +153,43 @@ func absDur(d time.Duration) time.Duration {
 		return -d
 	}
 	return d
+}
+
+func TestDoSendsOnceWithHeadersAndSharesTheLimiter(t *testing.T) {
+	var hits atomic.Int32
+	var mu sync.Mutex
+	var got []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		_ = r.ParseForm()
+		mu.Lock()
+		got = append(got, r.Method+" "+r.Header.Get("User-Agent")+" "+r.Header.Get("Cookie")+" "+r.PostForm.Get("q"))
+		mu.Unlock()
+		w.Header().Set("Set-Cookie", "JSESSIONID=abc; Path=/")
+		w.WriteHeader(http.StatusServiceUnavailable)
+		_, _ = w.Write([]byte("busy"))
+	}))
+	defer srv.Close()
+	c := fast(settings(1000, 3))
+	req, err := http.NewRequest(http.MethodPost, srv.URL+"/consulta", strings.NewReader("q=capital"))
+	require.NoError(t, err)
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("Cookie", "JSESSIONID=old")
+	status, hdr, body, err := c.Do(context.Background(), req)
+	require.NoError(t, err)
+	assert.Equal(t, http.StatusServiceUnavailable, status)
+	assert.Equal(t, "busy", string(body))
+	assert.Contains(t, hdr.Get("Set-Cookie"), "JSESSIONID=abc")
+	assert.Equal(t, int32(1), hits.Load(), "no retries")
+	assert.Equal(t, []string{"POST " + bcbhttp.DefaultUserAgent + " JSESSIONID=old capital"}, got)
+
+	// Do waits for the same per-host limiter as Get.
+	slow := bcbhttp.New(settings(5, 0))
+	start := time.Now()
+	for i := 0; i < 3; i++ {
+		r, _ := http.NewRequest(http.MethodGet, srv.URL, nil)
+		_, _, _, err := slow.Do(context.Background(), r)
+		require.NoError(t, err)
+	}
+	assert.GreaterOrEqual(t, time.Since(start), 300*time.Millisecond)
 }

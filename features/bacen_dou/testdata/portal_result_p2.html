@@ -1,0 +1,415 @@
+
+
+
+
+
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+	<link rel="shortcut icon" 		href="../img/favicon.ico" type="image/x-icon" />
+	<link rel="apple-touch-icon" 	href="../img/touch_icon.png">
+	<link rel="stylesheet" href="../css/bootstrap.min.css" />
+	<link rel="stylesheet" media="all" href="../css/estilos.css" />
+	<script language="JavaScript" src="../js/javascript.js"></script>
+	<script language="JavaScript" src="../js/cookie.js"></script>
+	<script src="../js/jquery-slim.min.js"></script>
+	<script src="../js/popper.min.js"></script>
+	<script src="../js/bootstrap.min.js"></script>
+	<script type="text/javascript" src="../js/jquery-1.12.4.min.js"></script>
+	
+	<!-- Global site tag (gtag.js) - Google Analytics -->
+	<script async src="https://www.googletagmanager.com/gtag/js?id=G-P2CEJM7H2M"></script>
+	<script>
+	  window.dataLayer = window.dataLayer || [];
+	  function gtag(){dataLayer.push(arguments);}
+	  gtag('js', new Date());
+	
+	  gtag('config', 'G-P2CEJM7H2M');
+	</script>
+		
+
+<script language="JavaScript" src="../js/javascript.js"></script>
+<script language="JavaScript" src="../js/cookie.js"></script>
+<!-- produção-->
+
+
+<!-- Homol-->
+
+
+<!-- Desenv-->
+
+<br />
+<br />
+<br />
+
+
+
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1" />
+<meta http-equiv="imagetoolbar" content="no" />
+
+<style>
+	body {
+		padding-bottom: 0px;
+	}
+	
+	.container-narrow {
+		margin: 0 auto;
+		max-width: 65%;
+		margin-top: -50px;
+	}
+	
+	.container-narrow>hr {
+		margin: 30px 0;
+	}
+	
+	.marketing {
+		margin: -20px 0;
+		text-align: center;
+	}
+	
+	.marketing p+h4 {
+		margin-top: 28px;
+		text-align: justify
+	}
+	
+	.justify {
+		text-align: justify
+	}
+	
+	.titulo_jornal {
+		font-weight: bold;
+		text-align: center;
+	}
+	
+	#navigation {
+		color: black;
+		font-size: 10pt;
+		padding-left: 15%;
+		padding-right: 15%;
+	}
+	
+</style>
+<title>Portal da Imprensa Nacional &mdash; Resultado da Pesquisa</title>
+<script>
+			$(document).ready(function(){
+				$(".consulta").hide();
+				$(".abaconteudo").click(function(){
+					$(".consulta").animate({height:'toggle'})
+				});
+			});
+			function submete(pagina){
+			    //window.document.forms[0].action = "consulta.action";
+			    document.getElementById("pesquisa02").action = "consulta.action";
+			    document.getElementById("paginaAtual").value = pagina;
+			    //window.document.forms[0].submit();
+			    document.getElementById("pesquisa02").submit();
+			}
+			$(document).ready(function() {
+				$("form#pesquisa02").submit(function() {
+					var selectedGroups  = new Array();
+					$(".jornal_avancada:checkbox:checked").each(function() {
+							selectedGroups.push($(this).val());
+						});
+					$(".hidden_avancada").each(function(){
+						if (selectedGroups.length==0) {				
+							document.getElementById('hidden_avancada').value = document.getElementById('consultaAntiga_jornal').value;
+						};
+					});
+					
+				});
+			});
+			function validaForm(formulario){
+				if(formulario == 'dia' || formulario == 'avancada'){
+					var valorCampoTexto = 'txtPesquisa_'+ formulario;
+					texto = document.getElementById(valorCampoTexto).value;
+					if(Trim(texto) == "") {
+						alert("Informe uma palavra ou termo para pesquisa!");
+						return false;
+					}
+				}
+				var varAno = "ano_"+formulario;
+				var varFim = "dt_fim_"+formulario;
+				var varInicio = "dt_inicio_"+formulario;
+				var ano = document.getElementById(varAno).value;
+				var data1 = document.getElementById(varInicio).value;
+				var data2 = document.getElementById(varFim).value;
+				var dia1 = data1.substring (0, data1.indexOf("/",1));
+				var mes1 = data1.substring ((data1.indexOf("/",1)+1), (data1.lastIndexOf("/")+3));
+				var dataInvertida1 = ano +"/"+ mes1 +"/"+ dia1;
+				valida1 = VerificaData(dataInvertida1);
+				if(!valida1) {
+					return false;
+				};
+				var dia2 = data2.substring (0, data2.indexOf("/",1));
+				var mes2 = data2.substring ((data2.indexOf("/",1)+1), (data2.lastIndexOf("/")+3));
+				dataInvertida2 = ano +"/"+ mes2 +"/"+ dia2;
+				valida2 = VerificaData(dataInvertida2);
+				if(!valida2) {
+					return false;
+				};
+				date1= Date.parse(dataInvertida1);
+				date2= Date.parse(dataInvertida2);
+				iDifference = (date2-date1)/(24*60*60*1000);
+				if (iDifference < 0) {
+					alert("A data inicial deve ser menor que a data final.");
+					return false;
+				}
+				return true;
+			}
+		</script>
+</head>
+<body>
+	<div class="consulta" style="display:none;">
+			        
+<form id="pesquisa02" name="pesquisaAvancada" onsubmit="javascript:return validaForm('avancada');" action="/imprensa/core/consulta.action;jsessionid=yMyLcW4Pcm8TkqAXPssyQPug.42e48db9-136b-37f6-971b-a900ad40ceb7" method="post">
+ 				<input type="hidden" name="edicao.paginaAtual" value="2" id="paginaAtual"/>
+ 				<input type="hidden" name="edicao.jornal_hidden" value="" id="hidden_avancada" class="hidden_avancada"/>
+ 				<input type="hidden"
+					   name="edicao.consultaAntiga"
+ 					   id="consultaAntiga_jornal"
+					   value='3,3000,3020,1040,526,530,608,609,610,611,656,657,658,659,660,661,662,663,664,665,666,667,668,669,670,671,672,673,674,675,676,677' />
+				<input type="hidden"
+ 					   name="edicao.fonetica"
+					   id="consultaAntiga_fonetica"
+					   value='' />
+ 				<span class="TRNtexto">Informe o termo que deseja pesquisar:</span>
+				<span class="TRNtexto">
+					<input type="text" name="edicao.txtPesquisa" value="processos decididos pelo departamento de organização do sistema financeiro" id="txtPesquisa_avancada"/>&nbsp;
+					<input type="submit" id="pesquisa02_0" value="consulta" class="submit" onclick="submete(1);"/>
+
+				</span>
+ 				<br><br>
+ 				<table width="500"
+					   border="0"
+ 					   cellspacing="0"
+ 					   cellpadding="0">
+					<tr>
+						<td colspan="3">Selecione o Jornal: </td>
+ 					</tr>
+					<tr>
+						<td>
+							<input type="checkbox" name="edicao.jornal" value="1,1000,1010,2,2000,3,3000,4,5,6,126,4000,5000,600,20,21,1020" id="chk_avancada_0" class="jornal_avancada" className="todos"/><input type="hidden" id="__checkbox_chk_avancada_0" name="__checkbox_edicao.jornal" value="1,1000,1010,2,2000,3,3000,4,5,6,126,4000,5000,600,20,21,1020" />
+							Todos
+						</td>
+ 						<td>
+							<input type="checkbox" name="edicao.jornal" value="1,1000,1010,1020" id="chk_avancada_1" class="jornal_avancada"/><input type="hidden" id="__checkbox_chk_avancada_1" name="__checkbox_edicao.jornal" value="1,1000,1010,1020" />
+							<a href="#" 
+ 							   id="DO1"
+ 							   title="Leis, decretos, resoluções, instruções normativas, portarias e outros atos normativos de interesse geral.">
+ 							   DOU1 
+ 							</a>
+						</td>
+ 						<td>
+ 							<input type="checkbox" name="edicao.jornal" value="2,2000" id="chk_avancada_3" class="jornal_avancada"/><input type="hidden" id="__checkbox_chk_avancada_3" name="__checkbox_edicao.jornal" value="2,2000" />
+ 							<a href="#"
+							   id="DO2"
+							   title="Atos de interesse dos servidores da Administração Pública Federal.">
+							   DOU2
+							</a>
+						</td>
+ 					</tr>
+ 					<tr>
+ 						<td>
+							<input type="checkbox" name="edicao.jornal" value="3,3000" id="chk_avancada_4" class="jornal_avancada"/><input type="hidden" id="__checkbox_chk_avancada_4" name="__checkbox_edicao.jornal" value="3,3000" />
+							<a href="#"
+							   id="DO3"
+							   title="Contratos, editais, avisos e ineditoriais.">
+							   DOU3
+							</a>
+						</td>
+ 					</tr>
+ 				</table>
+				<table width="300"
+ 					   border="0"
+					   cellspacing="0"
+ 					   cellpadding="0">
+ 					<tr>
+ 						<td colspan="2">Tipo de Pesquisa:</td>
+ 					</tr>
+					<tr>
+ 						<td>
+ 							<input type="radio"
+								   name="edicao.fonetica"
+ 								   value="S" />Fon&eacute;tica
+ 						</td>
+						<td>
+ 							<input type="radio"
+ 								   name="edicao.fonetica"
+								   value="null"
+ 								   checked="checked" />Exata
+						</td>
+ 					</tr>
+ 				</table>
+				<table width="400"
+					   border="0"
+					   cellspacing="0"
+ 					   cellpadding="0">
+					<tr>
+						<td colspan="3">Período:</td>
+					</tr>
+ 					<tr>
+						<td>Data Início:
+							<input type="text" name="edicao.dtInicio" size="5" maxlength="5" value="01/11" id="dt_inicio_avansada" onKeyPress="javascript:mascara(this,mesAno);"/>
+						</td>
+						<td> Data Fim:
+							<input type="text" name="edicao.dtFim" size="5" maxlength="5" value="30/11" id="dt_fim_avansada" onKeyPress="javascript:mascara(this,mesAno);"/>
+						</td> -->
+ 						<td> Ano:  -->
+							<select name="edicao.ano" id="ano_avansada" style="width: 140px;">
+    <option value="0"
+    > -- Selecionar -- </option>
+    <option value="2026" selected="selected">2026</option>
+    <option value="2025">2025</option>
+    <option value="2024">2024</option>
+    <option value="2023">2023</option>
+    <option value="2022">2022</option>
+    <option value="2021">2021</option>
+    <option value="2020">2020</option>
+    <option value="2019">2019</option>
+    <option value="2018">2018</option>
+    <option value="2017">2017</option>
+    <option value="2016">2016</option>
+    <option value="2015">2015</option>
+    <option value="2014">2014</option>
+    <option value="2013">2013</option>
+    <option value="2012">2012</option>
+    <option value="2011">2011</option>
+    <option value="2010">2010</option>
+    <option value="2009">2009</option>
+    <option value="2008">2008</option>
+    <option value="2007">2007</option>
+    <option value="2006">2006</option>
+    <option value="2005">2005</option>
+    <option value="2004">2004</option>
+    <option value="2003">2003</option>
+    <option value="2002">2002</option>
+    <option value="2001">2001</option>
+    <option value="2000">2000</option>
+    <option value="1999">1999</option>
+    <option value="1998">1998</option>
+    <option value="1997">1997</option>
+    <option value="1996">1996</option>
+    <option value="1995">1995</option>
+    <option value="1994">1994</option>
+    <option value="1993">1993</option>
+    <option value="1992">1992</option>
+    <option value="1991">1991</option>
+    <option value="1990">1990</option>
+
+
+</select>
+
+
+						</td>
+ 					</tr>
+				</table>
+ 			</form>
+
+
+
+
+		</div>
+
+	<div class="container-narrow">
+
+		<div class="text-center">
+			<img alt="Logotipo da Imprensa Nacional"
+				src="../img/logoColorido.gif">
+		</div>
+		<hr>
+		<h4 class="marketing">
+			<p>Resultado da Pesquisa</p>
+		</h4>
+		<hr>
+		
+		<form name="formBusca" method="post" target="_parent">
+		<center>
+		<nav aria-label="Page navigation edicoes" id="navigation">
+			<ul class="pagination">17 itens encontrados, exibindo 11 a 20. <li class="page-item">[<a href='#' onclick='submete(1)'>Primeiro</a></li>/<li class="page-item"><a href='#' onclick='submete(1)'>Anterior</a></li>]&nbsp;<li class="page-item"><a href='#' onclick='submete(1)'>1</a></li>&nbsp;<b>2</b>&nbsp;&nbsp;[<b>Próximo</b>/<b>Último</b>]
+		</nav>
+		
+		
+							
+								
+<table class="table table-striped displayTagTabela" id="ResultadoConsulta">
+<thead>
+<tr>
+<th></th></tr></thead>
+<tbody>
+<tr class="displayTagLinhaBranca">
+<td>
+										
+											<nav  align='left'><a class="titulo_jornal"target='_blank'
+												href='../jsp/visualiza/index.jsp?jornal=530&amp;pagina=185&amp;data=12/11/2026'> Diário Oficial da União - Seção 3 Edição nr 213 de 12/11/2026 - Pág. 185
+											</a></nav>
+										
+										
+										... <font color=black><b>pelo</b></font> código 05302026111200185 185 Nº 213, quinta-feira, 12 <font color=black><b>de</b></font> novembro <font color=black><b>de</b></font> 2026ISSN 1677-7069Seção 3 <font color=black><b>do</b></font> documento SEI nº 26501365, conforme consta <font color=black><b>do</b></font> Processo Administrativo nº 50610.001210/2024-91. <font color=black><b>DO</b></font> SALDO CONTRATUAL: ...
+									</td></tr>
+<tr class="displayTagLinhaAzul">
+<td>
+										
+											<nav  align='left'><a class="titulo_jornal"target='_blank'
+												href='../jsp/visualiza/index.jsp?jornal=530&amp;pagina=368&amp;data=11/11/2026'> Diário Oficial da União - Seção 3 Edição nr 212 de 11/11/2026 - Pág. 368
+											</a></nav>
+										
+										
+										... <font color=black><b>pelo</b></font> código 05302026111100368 368 Nº 212, quarta-feira, 11 <font color=black><b>de</b></font> novembro <font color=black><b>de</b></font> 2026ISSN 1677-7069Seção 3 SECRETARIA NACIONAL <font color=black><b>DE</b></font> POLÍTICAS <font color=black><b>DE</b></font> TURISMO AVISO <font color=black><b>DE</b></font> DISPENSA <font color=black><b>DE</b></font> CHAMAMENTO PÚBLICO SNPTUR Nº 38/2026 O Secretário Naci...
+									</td></tr>
+<tr class="displayTagLinhaBranca">
+<td>
+										
+											<nav  align='left'><a class="titulo_jornal"target='_blank'
+												href='../jsp/visualiza/index.jsp?jornal=530&amp;pagina=153&amp;data=09/11/2026'> Diário Oficial da União - Seção 3 Edição nr 210 de 09/11/2026 - Pág. 153
+											</a></nav>
+										
+										
+										... <font color=black><b>pelo</b></font> código 05302026110900153 153 Nº 210, segunda-feira, 9 <font color=black><b>de</b></font> novembro <font color=black><b>de</b></font> 2026ISSN 1677-7069Seção 3 SUPERINTENDÊNCIA REGIONAL EM SANTA CATARINA EXTRATO <font color=black><b>DE</b></font> TERMO ADITIVO Nº 21/2026 - UASG 393013 Número <font color=black><b>do</b></font> Contrato: 703/2...
+									</td></tr>
+<tr class="displayTagLinhaAzul">
+<td>
+										
+											<nav  align='left'><a class="titulo_jornal"target='_blank'
+												href='../jsp/visualiza/index.jsp?jornal=530&amp;pagina=158&amp;data=06/11/2026'> Diário Oficial da União - Seção 3 Edição nr 209 de 06/11/2026 - Pág. 158
+											</a></nav>
+										
+										
+										... <font color=black><b>pelo</b></font> código 05302026110600158 158 Nº 209, sexta-feira, 6 <font color=black><b>de</b></font> novembro <font color=black><b>de</b></font> 2026ISSN 1677-7069Seção 3 GERÊNCIA ADMINISTRATIVA NO RIO <font color=black><b>DE</b></font> JANEIRO EXTRATO <font color=black><b>DE</b></font> RESCISÃO Processo Eletrônico nº 118634. Contrato: Bacen/ADRJA 50007/...
+									</td></tr>
+<tr class="displayTagLinhaBranca">
+<td>
+										
+											<nav  align='left'><a class="titulo_jornal"target='_blank'
+												href='../jsp/visualiza/index.jsp?jornal=530&amp;pagina=180&amp;data=05/11/2026'> Diário Oficial da União - Seção 3 Edição nr 208 de 05/11/2026 - Pág. 180
+											</a></nav>
+										
+										
+										... <font color=black><b>pelo</b></font> código 05302026110500180 180 Nº 208, quinta-feira, 5 <font color=black><b>de</b></font> novembro <font color=black><b>de</b></font> 2026ISSN 1677-7069Seção 3 considerados na apuração da taxa efetiva <font color=black><b>de</b></font> juros <font color=black><b>do</b></font> instrumento <font color=black><b>financeiro</b></font> ou no resultado <font color=black><b>do</b></font> período em que foram inco...
+									</td></tr>
+<tr class="displayTagLinhaAzul">
+<td>
+										
+											<nav  align='left'><a class="titulo_jornal"target='_blank'
+												href='../jsp/visualiza/index.jsp?jornal=530&amp;pagina=132&amp;data=04/11/2026'> Diário Oficial da União - Seção 3 Edição nr 207 de 04/11/2026 - Pág. 132
+											</a></nav>
+										
+										
+										... <font color=black><b>pelo</b></font> código 05302026110400132 132 Nº 207, quarta-feira, 4 <font color=black><b>de</b></font> novembro <font color=black><b>de</b></font> 2026ISSN 1677-7069Seção 3 VALEC - ENGENHARIA, CONSTRUÇÕES E FERROVIAS S.A. EXTRATO <font color=black><b>DE</b></font> CONTRATO Contrato nº 028/2026, celebrado entre a INFRA S.A, ...
+									</td></tr>
+<tr class="displayTagLinhaBranca">
+<td>
+										
+											<nav  align='left'><a class="titulo_jornal"target='_blank'
+												href='../jsp/visualiza/index.jsp?jornal=530&amp;pagina=173&amp;data=03/11/2026'> Diário Oficial da União - Seção 3 Edição nr 206 de 03/11/2026 - Pág. 173
+											</a></nav>
+										
+										
+										... <font color=black><b>pelo</b></font> código 05302026110300173 173 Nº 206, terça-feira, 3 <font color=black><b>de</b></font> novembro <font color=black><b>de</b></font> 2026ISSN 1677-7069Seção 3 SICAF, momento a partir <font color=black><b>do</b></font> qual passará a produzir seus efeitos. Este edital é publicado em razão <font color=black><b>de</b></font> ter sido frustrada a...
+									</td></tr></tbody></table>
+							
+		 
+		</center>		
+		</form>
+	</div>
+</body>
+</html>
