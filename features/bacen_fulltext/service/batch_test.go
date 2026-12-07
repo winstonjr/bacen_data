@@ -22,6 +22,7 @@ func TestBootstrap_S01(t *testing.T) {
 	require.NoError(t, h.svc.Bootstrap(context.Background()))
 	assert.Equal(t, []string{"atosecomunicados", "normativos"}, h.st.ensured)
 	assert.Equal(t, []string{"atosecomunicados", "normativos"}, h.st.contracts)
+	assert.Equal(t, 2, h.st.viewSources, "ft_documentos covers every source (A24)")
 
 	h.st.contractErr = errors.New("feed table rss_normativos is missing columns link")
 	assert.ErrorContains(t, h.svc.Bootstrap(context.Background()), "missing columns link")

@@ -49,6 +49,9 @@ type SourceRepo interface {
 	// CheckFeedContract verifies the bacen_rss table has the columns this
 	// feature reads (spec §5 contract).
 	CheckFeedContract(ctx context.Context, src domain.Source) error
+	// RebuildDocumentosView recreates the ft_documentos view (the contract
+	// read by bacen_app) over the given sources when its definition changed.
+	RebuildDocumentosView(ctx context.Context, sources []domain.Source) error
 }
 
 // SettingsRepo manages ft_settings.

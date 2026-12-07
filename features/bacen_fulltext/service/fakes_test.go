@@ -61,6 +61,7 @@ type fakeStore struct {
 	invalid     map[string]error
 	settings    map[string]string
 	contractErr error
+	viewSources int
 
 	pending      map[string][]output.QueueItem
 	pendingCalls []output.QueueParams
@@ -100,6 +101,11 @@ func (f *fakeStore) SeedSourcesIfEmpty(context.Context, []domain.Source) (bool, 
 func (f *fakeStore) ListSources(context.Context) ([]domain.Source, map[string]error, error) {
 	return f.sources, f.invalid, nil
 }
+func (f *fakeStore) RebuildDocumentosView(_ context.Context, sources []domain.Source) error {
+	f.viewSources = len(sources)
+	return nil
+}
+
 func (f *fakeStore) EnsureTables(_ context.Context, s domain.Source) error {
 	f.ensured = append(f.ensured, s.FeedSlug)
 	return nil
