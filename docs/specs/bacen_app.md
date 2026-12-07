@@ -1,6 +1,6 @@
 # Spec: `bacen_app`, the end-user frontend at `/app` (phase 1)
 
-Status: approved 2026-12-06; **amendment for review (2026-12-07): BCB decisions from the DOU Seção 3** (§2–§4, §6–§8,
+Status: approved 2026-12-06; **amendment approved 2026-12-07: BCB decisions from the DOU Seção 3** (§2–§4, §6–§8,
 A25–A30, marked *DOU*). Idea and decisions: `docs/ideas/app_frontend.md` (F1–F5). Wireframes:
 https://claude.ai/artifact/FmBgrJwvbgCEGZKz3hkN53. IDs here use the prefix **A**.
 
