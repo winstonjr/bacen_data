@@ -27,7 +27,10 @@ func New(db *sqlite.DB) *Store { return &Store{w: db.Write, r: db.Read} }
 
 // Migrate applies this feature's migrations.
 func (s *Store) Migrate(ctx context.Context) error {
-	return sqlite.Migrate(ctx, s.w, Namespace, migrations, "migrations")
+	if err := sqlite.Migrate(ctx, s.w, Namespace, migrations, "migrations"); err != nil {
+		return err
+	}
+	return s.RebuildPublicacoesView(ctx)
 }
 
 // ---------- time helpers: all timestamps are stored as UTC RFC3339Nano ----------

@@ -141,6 +141,7 @@ func TestNewRegistryRowIsPickedUpOnNextTick(t *testing.T) { // S03
 	snap, err := e.svc.SyncRegistry(e.ctx)
 	require.NoError(t, err)
 	assert.True(t, e.store.tables["rss_novofeed"])
+	assert.Positive(t, e.store.viewRebuilds, "rss_publicacoes is rebuilt after the tables are ensured (A24)")
 	assert.Equal(t, domain.BackfillPending, snap.States["novofeed"].Status)
 	var needs []string
 	for _, f := range snap.Feeds {

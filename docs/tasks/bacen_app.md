@@ -3,7 +3,7 @@
 > Plan: `docs/plans/bacen_app.md` · Spec: `docs/specs/bacen_app.md`
 
 ## A. Contracts (views owned by the raw features)
-- [ ] A1 `rss_publicacoes` view in `bacen_rss`, rebuilt when the feed registry changes (A24)
+- [x] A1 `rss_publicacoes` view in `bacen_rss`, rebuilt when the feed registry changes (A24)
 - [ ] A2 `ft_documentos` view in `bacen_fulltext` (A24)
 - [ ] A3 `cad_baas_current` view in `bacen_cadastro` (A17)
 

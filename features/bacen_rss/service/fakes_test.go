@@ -32,16 +32,17 @@ type row struct {
 }
 
 type memStore struct {
-	mu       sync.Mutex
-	feeds    []domain.Feed
-	invalid  map[string]error
-	settings map[string]string
-	tables   map[string]bool
-	items    map[string][]*row // table -> rows
-	state    map[string]domain.FeedState
-	runs     map[string]*domain.RunResult
-	runMeta  map[string]runMeta
-	runSeq   int
+	mu           sync.Mutex
+	feeds        []domain.Feed
+	invalid      map[string]error
+	settings     map[string]string
+	tables       map[string]bool
+	items        map[string][]*row // table -> rows
+	state        map[string]domain.FeedState
+	runs         map[string]*domain.RunResult
+	runMeta      map[string]runMeta
+	runSeq       int
+	viewRebuilds int
 }
 
 type runMeta struct {
@@ -105,6 +106,13 @@ func (m *memStore) EnsureFeedTable(_ context.Context, f domain.Feed) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.tables[f.TableName] = true
+	return nil
+}
+
+func (m *memStore) RebuildPublicacoesView(context.Context) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.viewRebuilds++
 	return nil
 }
 
