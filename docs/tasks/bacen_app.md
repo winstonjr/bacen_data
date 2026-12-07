@@ -5,7 +5,7 @@
 ## A. Contracts (views owned by the raw features)
 - [x] A1 `rss_publicacoes` view in `bacen_rss`, rebuilt when the feed registry changes (A24)
 - [x] A2 `ft_documentos` view in `bacen_fulltext` (A24)
-- [ ] A3 `cad_baas_current` view in `bacen_cadastro` (A17)
+- [x] A3 `cad_baas_current` view in `bacen_cadastro` (A17)
 
 ## B. Slice skeleton
 - [ ] B1 `/new-feature bacen_app`, migration 001, ports, wiring stub, nav entries (A1)
