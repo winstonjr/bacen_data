@@ -1,0 +1,314 @@
+# Spec: `bacen_app`, the end-user frontend at `/app` (phase 1)
+
+Status: draft for review (2026-12-06). Idea and decisions: `docs/ideas/app_frontend.md` (F1–F5). Wireframes:
+https://claude.ai/artifact/FmBgrJwvbgCEGZKz3hkN53. IDs here use the prefix **A**.
+
+## 1. Goal
+
+A read-only web app at `/app` where an end user follows what the Banco Central publishes and what it says about each
+supervised institution, built **only on data the raw features already collect**. The back office (`/bko`) gains
+one screen to define **custom feeds**, which `/app` lists as submenu items under Feed.
+
+## 2. Scope
+
+In:
+- `/app` shell (top bar with global search, side menu, light base_template look), no login (F2).
+- Início, Feed (all publications), custom feeds, Instituições, Instituição, Normas, document reader.
+- `/bko/feeds-personalizados`: create, edit, preview, publish and hide custom feeds.
+- A search index over the full text and a document → institution mention index, owned by `bacen_app`.
+- Read-only SQL views added to `bacen_rss` and `bacen_fulltext` so `bacen_app` never reads their tables directly.
+
+Out (later phases, `docs/ideas/app_frontend.md` §5):
+- Event labels (liquidation, control, capital, appointment…), people and norm relations: `bacen_refined`.
+- Capital increases: the DOU Seção 3 source (`docs/ideas/dou_secao3.md`).
+- Capital social ranking (new source), accounts, user alerts, CADOCs, any AI feature.
+
+The wireframe blocks marked "Requer bacen_refined", "Nova fonte" or "Futuro" are **not rendered** in phase 1 (no
+empty placeholders shown to users), except the Alertas menu entry, which is not shown either.
+
+## 3. Data the slice reads
+
+| View (owner) | Content | Used by |
+|---|---|---|
+| `ft_documentos` (**new**, `bacen_fulltext`) | One row per current normativo, comunicado or ato: feed, id, tipo, número, título, data, assunto (ementa), texto (plain), link, revogado, cancelado, has_pdf | Feed, Normas, reader, search, mentions |
+| `rss_publicacoes` (**new**, `bacen_rss`) | One row per current item of the other feeds (notícias, notas, relatórios…): feed, title, link, published_at, summary | Feed ("Notas e relatórios"), search |
+| `cad_instituicao`, `cad_nome_historico`, `cad_credito_trabalhador_current`, `cad_eventos` (`bacen_cadastro`) | Registry, names, Crédito do Trabalhador, events | Instituições, Instituição, custom feeds |
+| `cad_snapshot_rows` (olinda_baas, via a **new** view `cad_baas_current`) | BaaS provider → clients | Instituição, filters |
+| `cad_unicad_conglomerados_current` (`bacen_cadastro`) | Prudential conglomerado members | "include the conglomerado" rule |
+
+`bacen_app` writes only its own `app_*` tables (§6).
+
+## 4. Behaviour
+
+### 4.1 Shell and navigation
+- Every `/app` page has the top bar (product name, global search) and the side menu: Início, Feed (with its
+  submenu: "Todos" and one entry per **published** custom feed, ordered by position), Instituições, Normas.
+- Light theme from `docs/base_template` (top bar `#3F495E`, side menu `#ECF0F1`, blue `#2779bd`); at phone width the
+  menu stacks above the content and wide tables scroll inside their box.
+- All dates in Brasília time, `dd/mm/aaaa`; CNPJs formatted `00.000.000` (raiz) or `00.000.000/0000-00`.
+
+### 4.2 Global search (`/app/busca?q=`)
+- A query that is a CNPJ (raiz or full, any punctuation) opens that institution when it exists.
+- Otherwise results come in two groups: **instituições** (current or old name contains all words, accent- and
+  case-insensitive) and **documentos** (full-text match, best first, then newest), each with a count and paging.
+- A query like "Resolução BCB 613" or "Comunicado 46.437" ranks the document with that type and number first.
+
+### 4.3 Início (`/app`)
+- Search box; the **last business day with publications**: counts of comunicados/atos and of normas in that week;
+  "Mudanças no cadastro": latest Crédito do Trabalhador page date and count, latest Unicad month.
+- A list of that day's comunicados and atos (type, number, ementa), linking to the reader. (The wireframe's
+  "Destaques" with event labels waits for `bacen_refined`.)
+
+### 4.4 Feed (`/app/feed`)
+- Items from `ft_documentos`, `rss_publicacoes` and registry events (`cad_eventos`), newest first, **grouped by
+  day** (Brasília), 50 items per page with "carregar mais".
+- Filter by publication kind: Todas, Normas, Comunicados, Atos do Presidente, Atos de Diretor, Cadastro, Notas e
+  relatórios; and a text search inside the feed. Filters live in the URL (`?tipo=…&q=…`) so a view can be shared.
+- Each row: kind and number, ementa (or title), and the institutions it cites when the mention index has any (§4.8).
+
+### 4.5 Custom feeds
+- `/app/feed/<slug>` shows a published custom feed: name, description, the institutions it follows, and the matching
+  items in the same layout as the Feed, plus a **"por que aparece"** column (e.g. "o CNPJ 34.337.707 está no
+  texto", "o nome está no texto", "via conglomerado de QI SCD", "evento do cadastro").
+- An unknown or hidden slug answers 404.
+
+Rules (edited in the back office, §4.9). A feed has rule groups; **OR inside a group, AND between groups; an empty
+group does not filter**:
+1. **Instituições**: a set of CNPJ raízes, each optionally "with its prudential conglomerado" (members of the
+   conglomerado that root belongs to in the latest Unicad month, resolved at match time).
+2. **Atributos do cadastro**: enabled for Crédito do Trabalhador; BaaS provider; segment; size (S1–S5).
+3. **O que entra**: publications citing the institution; registry events. At least one must be on.
+4. **Palavras-chave**: full-text terms (any of them).
+
+An item matches when it passes every non-empty group. With groups 1 or 2 set, an item must cite (or, for registry
+events, concern) an institution that passes them. Items are not stored per feed: the feed is evaluated on request
+over the mention index, so editing a feed changes it at once, history included.
+
+### 4.6 Instituições (`/app/instituicoes`)
+- KPIs: institutions in the registry, operating, enabled for Crédito do Trabalhador, BaaS providers.
+- Segment cards (operating counts), filters: status (operating, not operating, IF.data LE/LO/F), size S1–S5,
+  Crédito do Trabalhador, BaaS provider, text search (current or old name, CNPJ). Filters live in the URL.
+- Table: name + CNPJ raiz, segment, size, status, Crédito do Trabalhador ("desde dd/mm/aaaa"), BaaS clients, first
+  Unicad month. Ordered by size (S1 → S5, none last), then name; 50 per page.
+
+### 4.7 Instituição (`/app/instituicoes/<cnpj_raiz>`)
+- Header: name, CNPJ raiz, segment, size, city/UF, badges (status in the registry and its month, Crédito do
+  Trabalhador, BaaS provider). KPIs: first Unicad month, Crédito do Trabalhador date, BaaS clients, documents citing it.
+- Tabs: **Linha do tempo** (default), **Documentos**, **Clientes BaaS** (when a provider), **Nomes**.
+- The timeline, newest first, grouped by year, merges: documents citing the institution (type, number, ementa,
+  link to the reader); Crédito do Trabalhador events; name changes (from `cad_nome_historico`, dated by the first
+  month of the new name); the first appearance in Unicad.
+- Unknown raiz → 404 page with a link to Instituições; a raiz that is not 8 digits → normalised or 400.
+
+### 4.8 Mention index
+- For every document in `ft_documentos` (and later new ones), store the institutions it cites:
+  - **by CNPJ**: any CNPJ in the text (`00.000.000`, `00.000.000/0000-00`, or 14/8 bare digits next to "CNPJ") whose
+    raiz exists in `cad_instituicao` (check digits validated for full CNPJs);
+  - **by name**: an exact, accent- and case-insensitive match of a current or old registry name of at least 3 words
+    (common short names like "BANCO" alone never match).
+- Each mention records how it was found (`cnpj` | `nome`). Indexing is incremental (new or changed documents) and
+  can be rebuilt from scratch with an index version bump.
+
+### 4.9 Back office: `/bko/feeds-personalizados`
+- A list of custom feeds (name, slug, status: rascunho/publicado/oculto, institutions count) and "Novo feed".
+- Edit form: name in the menu, slug (`[a-z0-9-]`, unique, not "todos"), description, position, visible in `/app`;
+  the four rule groups. The institution picker searches current name, old name and CNPJ and shows old names, and has a
+  "com o conglomerado prudencial" checkbox per institution.
+- **Prévia**: the count of matching items in the last 6 months and the latest 5, computed with the same code as
+  `/app/feed/<slug>`.
+- "Salvar rascunho", "Salvar e publicar", "Ocultar"; every save keeps the previous version (append-only).
+- Validation errors are shown next to the field; nothing is saved.
+
+### 4.10 Normas and reader
+- `/app/normas`: normativos from `ft_documentos`, newest first; filters: type (Resolução CMN, Resolução BCB, Instrução
+  Normativa BCB, conjuntas, historical types), "só vigentes" (not revoked or cancelled), text search; 50 per page.
+- `/app/documentos/<feed>/<id>`: type, number, date, status (vigente/revogada/cancelada), ementa, full text, link to
+  the BCB page, the original PDF when one exists, and the institutions it cites (§4.8). Unknown id → 404.
+
+## 5. Non-functional
+- Pages render server-side (templ) with HTMX for filters and paging; no SPA, no client framework.
+- p95 under 300 ms on the live DB for list pages and the institution page; global search under 500 ms.
+- Search: SQLite FTS5 over título + ementa + texto (to confirm on the modernc driver in the first task; fallback
+  documented in the plan if unavailable).
+- No personal data beyond what BCB publishes; no tracking; no login.
+- Fixtures for tests are built from existing fixtures (cadastro, fulltext); no new captures.
+
+## 6. Data model (`bacen_app`, migration namespace `bacen_app`, tables `app_*`, in `raw_bc_rss.db`)
+- `app_search` (FTS5) and `app_search_docs(doc_key, content_hash, indexed_at)`.
+- `app_mentions(doc_key, cnpj_raiz, how, index_version)`, indexed by `cnpj_raiz` and `doc_key`.
+- `app_index_state(name, version, last_run_at, last_doc_seen)`.
+- `app_custom_feeds(feed_id, slug, name, description, position, status, version, version_status, created_at, …)`
+  (append-only versions, one current per slug) and `app_custom_feed_rules(feed_id, version, grupo, valor, opcao)`.
+
+## 7. Decisions (from the idea doc)
+F1 phase 1 first · F2 no login · F3 light theme · F4 slice `bacen_app` · F5 DOU spike in parallel, since 2020.
+
+## 8. Open questions
+None blocking. To confirm in the plan: FTS5 on modernc; how many name mentions the 3-word rule misses or adds
+(measured on the live DB before freezing it).
+
+## 9. Acceptance Tests
+
+```gherkin
+Feature: bacen_app, the end-user frontend at /app
+
+  Background:
+    Given the raw features have stored normativos, comunicados, atos, RSS items and the cadastro
+    And bacen_app has built its search and mention indexes
+
+  @A1
+  Scenario: Shell and navigation
+    When I open /app
+    Then I see the top bar with a search box and the side menu Início, Feed, Instituições, Normas
+    And the Feed menu lists "Todos" and each published custom feed by position
+    And no menu entry, badge or block refers to features of later phases
+
+  @A2
+  Scenario: Search by CNPJ opens the institution
+    When I search "34.337.707/0001-00"
+    Then I am taken to /app/instituicoes/34337707
+
+  @A3
+  Scenario: Search by name, old name and text
+    When I search "money plus"
+    Then the institutions group lists BMP SCD and BMP SCMEPP with their old names
+    When I search "liquidação extrajudicial BMP"
+    Then the documents group lists Ato do Presidente nº 1.396 and Comunicado nº 46.438 first
+
+  @A4
+  Scenario: Search by norm type and number
+    When I search "Resolução BCB 613"
+    Then the first document is Resolução BCB nº 613
+
+  @A5
+  Scenario: Home shows the last business day
+    Given the latest publications are from 04/12/2026
+    When I open /app
+    Then I see "04/12/2026" with 14 comunicados and atos
+    And the list of that day's acts links each item to the reader
+
+  @A6
+  Scenario: Feed grouped by day with filters in the URL
+    When I open /app/feed?tipo=atos-presidente
+    Then I see only Atos do Presidente, newest first, grouped under day headings
+    And reloading the URL shows the same filter selected
+
+  @A7
+  Scenario: Feed paging
+    Given more than 50 items match
+    When I click "carregar mais"
+    Then the next 50 items are appended without reloading the page
+
+  @A8
+  Scenario: Registry events in the feed
+    When I open /app/feed?tipo=cadastro
+    Then I see Crédito do Trabalhador events such as "Banco Pine voltou à lista"
+
+  @A9
+  Scenario: Custom feed by institutions
+    Given a published custom feed "parceiros" with Credifit SCD, QI SCD with its conglomerado, BMP SCD, BMP SCMEPP and TMB SCD
+    When I open /app/feed/parceiros
+    Then I see Ato do Presidente nº 1.396 with "o nome está no texto" for BMP SCD
+    And Comunicado nº 46.335 for TMB SCD
+    And a QI Corretora item with "via conglomerado de QI SCD"
+    And the Crédito do Trabalhador events of Credifit SCD, QI SCD and BMP SCD
+
+  @A10
+  Scenario: Custom feed by registry attribute
+    Given a published custom feed "ct" whose only rule is "habilitada no Crédito do Trabalhador"
+    When I open /app/feed/ct
+    Then every item cites or concerns an institution enabled for Crédito do Trabalhador
+
+  @A11
+  Scenario: OR inside a group, AND between groups
+    Given a custom feed with institutions BMP SCD and TMB SCD and the keyword "liquidação"
+    Then it shows the BMP SCD liquidation acts
+    And it does not show TMB SCD's change-of-control comunicado
+
+  @A12
+  Scenario: Hidden or unknown custom feed
+    Given the custom feed "parceiros" is hidden
+    Then /app/feed/parceiros answers 404 and the submenu does not list it
+
+  @A13
+  Scenario: Create and publish a custom feed in the back office
+    When I open /bko/feeds-personalizados and create "Parceiros" with slug "parceiros"
+    And I add "money plus" from the institution picker
+    Then the picker shows BMP SCD and BMP SCMEPP with their old names
+    When I save and publish
+    Then /app shows "Parceiros" under Feed
+    And the previous version of the feed is kept
+
+  @A14
+  Scenario: Back-office validation
+    When I save a custom feed with slug "Todos!" or a slug already in use, or with no "O que entra" option
+    Then the form shows the error next to the field and nothing is saved
+
+  @A15
+  Scenario: Preview uses the same rules as /app
+    When I edit "parceiros" and look at the preview
+    Then its count and latest items equal what /app/feed/parceiros shows for the last 6 months
+
+  @A16
+  Scenario: Institutions list
+    When I open /app/instituicoes
+    Then I see the KPIs and the segment cards with operating counts
+    And the table is ordered S1 to S5, then by name, 50 per page
+    When I filter "Crédito do Trabalhador" and size "S5"
+    Then every row is S5 and shows "desde" with a date
+
+  @A17
+  Scenario: Institution page timeline from existing data
+    When I open /app/instituicoes/34337707
+    Then the header shows BMP Sociedade de Crédito Direto S.A., CNPJ raiz 34.337.707, SCD, S5, São Paulo/SP
+    And the KPIs show Unicad since 10/2019, Crédito do Trabalhador 01/04/2025, 280 BaaS clients and the documents count
+    And the timeline lists Ato do Presidente nº 1.396 (04/12/2026), the Crédito do Trabalhador events,
+      the name change from BMP Money Plus (09/2022) and the first Unicad appearance (10/2019)
+
+  @A18
+  Scenario: Unknown institution
+    When I open /app/instituicoes/99999999
+    Then I get a 404 page with a link back to Instituições
+
+  @A19
+  Scenario: Mention index by CNPJ and by name
+    Given Comunicado nº 46.438 contains "34.337.707" and Ato do Presidente nº 1.396 contains "BMP Sociedade de Crédito Direto S.A."
+    When the mention index runs
+    Then 46.438 is linked to 34337707 with how "cnpj"
+    And 1.396 is linked to 34337707 with how "nome"
+    And a text containing only "Banco" links to nothing
+
+  @A20
+  Scenario: Incremental indexing
+    Given the indexes are up to date
+    When bacen_fulltext stores a new comunicado
+    Then the next index run adds it to the search and mention indexes without reprocessing the others
+
+  @A21
+  Scenario: Normas list and reader
+    When I open /app/normas with "só vigentes" and type "Resolução BCB"
+    Then I see Resolução BCB nº 613 first and no revoked norm
+    When I open it
+    Then I see its ementa, full text, the BCB link and the PDF link when there is one
+
+  @A22
+  Scenario: Reader for a comunicado with cited institutions
+    When I open Comunicado nº 46.437 in the reader
+    Then I see its text and "BMP SCMEPP" linked to /app/instituicoes/11581339
+
+  @A23
+  Scenario: Phone width
+    When I open any /app page 390 px wide
+    Then the menu stacks above the content and no page scrolls sideways
+
+  @A24
+  Scenario: Raw features keep their boundaries
+    Then bacen_app reads only the views of section 3 and writes only app_* tables
+```
+
+## 10. Plan outline (detailed in `docs/plans/` once this spec is approved)
+1. Views in `bacen_rss` (`rss_publicacoes`), `bacen_fulltext` (`ft_documentos`), `bacen_cadastro` (`cad_baas_current`).
+2. Slice skeleton (`/new-feature bacen_app`), FTS5 check, migrations, indexers (search, mentions) with a scheduler.
+3. Read models and pages: shell, Início, Feed, reader, Normas, Instituições, Instituição, search.
+4. Custom feeds: rule engine, back-office editor, `/app/feed/<slug>`.
+5. End-to-end test, docs, live run (index build time, mention counts), PR to `uat`.
