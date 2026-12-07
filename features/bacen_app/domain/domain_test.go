@@ -1,0 +1,176 @@
+package domain
+
+import (
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestFoldAndPlainText(t *testing.T) {
+	assert.Equal(t, "LIQUIDACAO EXTRAJUDICIAL DO BANCO", Fold("  Liquidação extrajudicial — do Banco! "))
+	assert.Equal(t, "Comunicado nº 46.437\nA BMP & cia",
+		PlainText(`<p>Comunicado n&ordm; 46.437</p><div>A  <b>BMP</b> &amp; cia</div>`))
+	assert.Equal(t, "sem html", PlainText(" sem html "))
+	assert.Equal(t, "ç", PlainText("&#231;"))
+}
+
+func TestNormalizeRaizAndCNPJ(t *testing.T) {
+	r, ok := NormalizeRaiz("34.337.707")
+	assert.True(t, ok)
+	assert.Equal(t, "34337707", r)
+	r, ok = NormalizeRaiz("34.337.707/0001-00")
+	assert.True(t, ok)
+	assert.Equal(t, "34337707", r)
+	_, ok = NormalizeRaiz("34.337.707/0001-01") // bad check digit
+	assert.False(t, ok)
+	_, ok = NormalizeRaiz("Resolução 613")
+	assert.False(t, ok)
+	assert.Equal(t, "34.337.707", FormatRaiz("34337707"))
+}
+
+// A19: CNPJ mentions.
+func TestFindCNPJRoots(t *testing.T) {
+	text := "A BMP SCD (CNPJ 34.337.707) e a Money Plus, CNPJ nº 11581339000145, com capital de R$ 12.345.678,00 " +
+		"e R$ 98.765.432. Repetido: 34.337.707/0001-00. Inválido: 11.222.333/0001-00."
+	assert.Equal(t, []string{"34337707", "11581339"}, FindCNPJRoots(text))
+}
+
+// A19: name mentions, the 3-word rule and ambiguity.
+func TestNameMatcher(t *testing.T) {
+	m := NewNameMatcher([]NameEntry{
+		{Raiz: "34337707", Name: "BMP SOCIEDADE DE CRÉDITO DIRETO S.A", Current: true},
+		{Raiz: "34337707", Name: "BMP MONEY PLUS SOCIEDADE DE CRÉDITO DIRETO S.A."},
+		{Raiz: "00000000", Name: "BANCO DO BRASIL S.A.", Current: true},
+		{Raiz: "11111111", Name: "BANCO"},
+		{Raiz: "22222222", Name: "CAIXA DE CREDITO UNIAO", Current: true},
+		{Raiz: "33333333", Name: "CAIXA DE CREDITO UNIAO"},
+		{Raiz: "44444444", Name: "COOP DE CREDITO NORTE"},
+		{Raiz: "55555555", Name: "COOP DE CREDITO NORTE"},
+	})
+	hits := m.Find(Tokens("Decreta a liquidação da BMP Sociedade de Crédito Direto S.A. e cita o Banco do Brasil; " +
+		"ex-BMP Money Plus Sociedade de Crédito Direto. Caixa de Crédito União; Coop de Crédito Norte."))
+	assert.Equal(t, []NameHit{
+		{Raiz: "34337707", Name: "BMP SOCIEDADE DE CREDITO DIRETO"},
+		{Raiz: "00000000", Name: "BANCO DO BRASIL"},
+		{Raiz: "22222222", Name: "CAIXA DE CREDITO UNIAO"},
+	}, hits)
+	assert.Empty(t, m.Find(Tokens("O Banco publicou")))
+}
+
+// A2–A4: search queries.
+func TestParseQuery(t *testing.T) {
+	q := ParseQuery("34.337.707/0001-00")
+	assert.Equal(t, "34337707", q.Raiz)
+
+	q = ParseQuery("Resolução BCB 613")
+	assert.Equal(t, "Resolução BCB", q.Tipo)
+	assert.Equal(t, "613", q.Numero)
+
+	q = ParseQuery("comunicado nº 46.437")
+	assert.Equal(t, "Comunicado", q.Tipo)
+	assert.Equal(t, "46437", q.Numero)
+
+	q = ParseQuery("Ato do Presidente 1.396")
+	assert.Equal(t, "Ato do Presidente", q.Tipo)
+	assert.Equal(t, "1396", q.Numero)
+
+	q = ParseQuery(`money "plus"`)
+	assert.Empty(t, q.Tipo)
+	assert.Equal(t, `"money" "plus"*`, q.FTSMatch())
+	assert.Equal(t, `"liquidacao extrajudicial" OR "falencia"`, FTSMatchAny([]string{"liquidação extrajudicial", " falência ", ""}))
+}
+
+// A9–A11: groups.
+func TestRulesAdmits(t *testing.T) {
+	r := Rules{Institutions: []InstRule{{Raiz: "34337707"}, {Raiz: "32402502", Conglomerado: true}}}
+	assert.True(t, r.FiltersInstitutions())
+	assert.True(t, r.Admits(InstFacts{Raiz: "34337707"}))
+	assert.True(t, r.Admits(InstFacts{Raiz: "99999999", Via: "32402502"}))
+	assert.False(t, r.Admits(InstFacts{Raiz: "99999999"}))
+
+	ct := Rules{Attrs: Attrs{CreditoTrabalhador: true, Sizes: []string{"S1"}}}
+	assert.True(t, ct.Admits(InstFacts{CreditoTrabalhador: true, Size: "S5"}))
+	assert.True(t, ct.Admits(InstFacts{Size: "S1"}))
+	assert.False(t, ct.Admits(InstFacts{Size: "S5"}))
+
+	both := Rules{Institutions: []InstRule{{Raiz: "34337707"}}, Attrs: Attrs{CreditoTrabalhador: true}}
+	assert.False(t, both.Admits(InstFacts{Raiz: "34337707"}))
+	assert.True(t, both.Admits(InstFacts{Raiz: "34337707", CreditoTrabalhador: true}))
+
+	assert.True(t, Rules{}.Admits(InstFacts{}))
+	in := Include{DOU: true, DOUTipos: []string{"capital"}}
+	assert.True(t, in.AdmitsDOUTipo([]string{"outro", "capital"}))
+	assert.False(t, in.AdmitsDOUTipo([]string{"controle"}))
+	assert.False(t, Include{}.AdmitsDOUTipo([]string{"capital"}))
+}
+
+// A14: validation.
+func TestValidate(t *testing.T) {
+	ok := CustomFeed{Name: "Parceiros", Slug: "parceiros", Status: StatusPublicado, Rules: Rules{Include: Include{Mentions: true}}}
+	assert.Empty(t, Validate(ok, func(string) bool { return false }))
+
+	bad := ok
+	bad.Slug = "Todos!"
+	assert.Contains(t, Validate(bad, nil), "slug")
+	bad.Slug = "todos"
+	assert.Contains(t, Validate(bad, nil), "slug")
+	assert.Contains(t, Validate(ok, func(s string) bool { return s == "parceiros" }), "slug")
+
+	none := ok
+	none.Rules.Include = Include{}
+	assert.Contains(t, Validate(none, nil), "include")
+	none.Rules.Include = Include{DOU: true, DOUTipos: []string{"xyz"}}
+	assert.Contains(t, Validate(none, nil), "dou_tipos")
+}
+
+// A6: day grouping in Brasília.
+func TestGroupByDay(t *testing.T) {
+	a, _ := ParseDate("2026-12-04T02:30:00Z") // 03/12 23:30 in Brasília
+	b, _ := ParseDate("2026-12-04")
+	c, _ := ParseDate("2026-12-04 15:00:00")
+	items := []Item{{Key: "a", Date: a}, {Key: "b", Date: b}, {Key: "c", Date: c}}
+	SortItems(items)
+	days := GroupByDay(items)
+	require.Len(t, days, 2)
+	assert.Equal(t, "04/12/2026", FormatDate(days[0].Date))
+	assert.Len(t, days[0].Items, 2)
+	assert.Equal(t, "c", days[0].Items[0].Key)
+	assert.Equal(t, "03/12/2026", FormatDate(days[1].Date))
+	assert.Equal(t, time.December, days[1].Date.Month())
+	assert.Equal(t, "Comunicado nº 46.437", DocLabel("Comunicado", "46437"))
+	assert.Equal(t, KindAtoPresident, DocKind("atosecomunicados", "Ato do Presidente"))
+	assert.Equal(t, KindNorma, DocKind("normativos", "Resolução BCB"))
+	assert.Equal(t, "dou", FilterByKey("dou").Key)
+	assert.Equal(t, "", FilterByKey("nope").Key)
+}
+
+func f(v float64) *float64 { return &v }
+
+// A25, A26: one row per decision, labels, capital text.
+func TestGroupDecisions(t *testing.T) {
+	rows := []DOURow{
+		{PageID: 1, Ordem: 2, CNPJRaiz: "32402502", Tipo: "capital", DataPublicacao: "2024-10-21",
+			CapitalDe: f(50000000), CapitalPara: f(100000000), Instituicao: "QI Sociedade de Crédito Direto S.A.",
+			Orgao: "deorf", Assunto: "aumento de capital", Link: "https://dou"},
+		{PageID: 1, Ordem: 2, CNPJRaiz: "32402502", Tipo: "outro", DataPublicacao: "2024-10-21", Assunto: "reforma estatutária"},
+		{PageID: 1, Ordem: 3, CNPJRaiz: "12345678", Tipo: "capital", DataPublicacao: "2024-10-21",
+			CapitalDe: f(10), CapitalPara: f(5), Flags: "cnpj_unknown"},
+		{PageID: 1, Ordem: 4, Tipo: "outro", DataPublicacao: "2024-10-21", Flags: "parse_error"},
+	}
+	ds := GroupDecisions(rows)
+	require.Len(t, ds, 3)
+	assert.Equal(t, []string{"Aumento de capital", "Outros assuntos"}, ds[0].Labels())
+	assert.Equal(t, "de R$ 50.000.000,00 para R$ 100.000.000,00", ds[0].CapitalText())
+	it := ds[0].Item(InstRef{Raiz: "32402502"})
+	assert.Equal(t, "dou:1:2", it.Key)
+	assert.Equal(t, "21/10/2024", FormatDate(it.Date))
+	assert.Contains(t, it.Detail, "decidido por Deorf")
+	assert.Equal(t, []string{LabelReducao}, ds[1].Labels())
+	assert.True(t, ds[1].CNPJUnknown)
+	assert.True(t, ds[2].ParseError)
+	assert.Equal(t, []string{"Outros assuntos"}, ds[2].Labels())
+	assert.Equal(t, "R$ 1.040.000.000,00", FormatBRL(1040000000))
+	assert.Equal(t, "R$ 0,50", FormatBRL(0.5))
+}
