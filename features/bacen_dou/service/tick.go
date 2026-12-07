@@ -40,12 +40,7 @@ func (s *Service) Tick(ctx context.Context) (input.TickResult, error) {
 		return s.run(ctx, domain.RunKindReparse, func(sum *domain.RunSummary) error {
 			for _, p := range stored {
 				text, next := p.Text, p.NextText
-				b, err := safeParse(func() domain.Block {
-					if next != "" {
-						return domain.ParseContinued(text, next)
-					}
-					return domain.ParsePage(text)
-				})
+				b, err := safeParse(func() domain.Block { return domain.ParseWithNext(text, next) })
 				if err != nil {
 					sum.Fail(fmt.Sprintf("reparse %s p.%d", p.Key.Data, p.Key.Pagina), err.Error())
 					continue
@@ -298,7 +293,7 @@ func (s *Service) fetchPage(ctx context.Context, st domain.Settings, k domain.Pa
 			}
 		}
 		if nextText != "" {
-			if cb, err := safeParse(func() domain.Block { return domain.ParseContinued(text, nextText) }); err == nil {
+			if cb, err := safeParse(func() domain.Block { return domain.ParseWithNext(text, nextText) }); err == nil {
 				b = cb
 			}
 		}

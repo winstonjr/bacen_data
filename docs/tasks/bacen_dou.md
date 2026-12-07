@@ -33,4 +33,4 @@
 - [x] G1 End-to-end test with a fake portal
 - [x] G2 Docs: architecture, CLAUDE.md, spec §11
 - [x] G3 Live backfill 2020 → today
-- [ ] G4 PR to `uat`
+- [x] G4 PR to `uat` (#8)

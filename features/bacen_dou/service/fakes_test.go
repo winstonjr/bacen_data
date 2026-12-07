@@ -293,10 +293,8 @@ func (f *fakeStore) ReparseCandidates(_ context.Context, version, limit int) ([]
 	for k, p := range f.pages {
 		if p.block.Relevant && p.version < version {
 			sp := output.StoredPage{Key: k, SHA256: p.sha, Text: p.text}
-			if p.block.Cut {
-				if n, ok := f.pages[domain.PageKey{Data: k.Data, Jornal: k.Jornal, Pagina: k.Pagina + 1}]; ok {
-					sp.NextText = n.text
-				}
+			if n, ok := f.pages[domain.PageKey{Data: k.Data, Jornal: k.Jornal, Pagina: k.Pagina + 1}]; ok {
+				sp.NextText = n.text
 			}
 			out = append(out, sp)
 		}

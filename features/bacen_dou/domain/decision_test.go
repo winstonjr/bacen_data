@@ -232,3 +232,25 @@ func TestParsePage_LongFormDate(t *testing.T) {
 	}
 	assert.Equal(t, int64(44000000000), b.Decisions[1].Assuntos[0].CapitalPara)
 }
+
+// A joined parse keeps Cut, so a later re-parse still brings the next page
+// (a stored cut=0 used to make the following re-parse drop the continuation).
+func TestParseWithNext_KeepsCut(t *testing.T) {
+	first := "DEPARTAMENTO DE ORGANIZAÇÃO DO SISTEMA FINANCEIRO AVISOS PROCESSOS DECIDIDOS PELO DEPARTAMENTO DE ORGANIZAÇÃO DO SISTEMA FINANCEIRO " +
+		"181952 - Banco Agibank S.A. (CNPJ 10.664.513). Assuntos: incorporação de parcela cindida do patrimônio da Nuova Holding S.A. (CNPJ 29.780.677);"
+	next := "alteração do capital de R$1,00 para R$2,00 (AGE de 18.12.2020). Decisão: Chefe. Data: 3.3.2021. FULANO DE TAL Chefe"
+
+	alone := ParseWithNext(first, "")
+	require.Len(t, alone.Decisions, 1)
+	assert.True(t, alone.Cut)
+	assert.True(t, alone.Decisions[0].HasFlag(FlagParseError))
+
+	joined := ParseWithNext(first, next)
+	require.Len(t, joined.Decisions, 1)
+	assert.True(t, joined.Cut, "Cut describes the first page on its own")
+	assert.Empty(t, joined.Decisions[0].Flags)
+	assert.Equal(t, "2021-03-03", joined.Decisions[0].DataDecisao)
+
+	notCut := ParseWithNext(first+" alteração. Data: 3.3.2021. FULANO DE TAL Chefe", next)
+	assert.False(t, notCut.Cut)
+}

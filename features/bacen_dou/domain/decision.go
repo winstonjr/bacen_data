@@ -8,7 +8,7 @@ import (
 
 // ParserVersion is the version of the decision parser. Raise it when a change
 // should re-parse stored pages (D8).
-const ParserVersion = 4
+const ParserVersion = 5
 
 // Deciding bodies (the heading above a group of decisions).
 const (
@@ -50,7 +50,7 @@ func (d Decision) HasFlag(f string) bool {
 // Block is what a page (or a page plus its continuation) holds.
 type Block struct {
 	Relevant  bool // a BCB DEORF block was found
-	Cut       bool // the block runs to the end of the text: the next page continues it
+	Cut       bool // the page's own block runs to its end: the next page continues it
 	Decisions []Decision
 }
 
@@ -98,6 +98,20 @@ func ParsePage(text string) Block { return parse(Normalize(text), -1) }
 func ParseContinued(first, next string) Block {
 	a := Normalize(first)
 	return parse(a+" "+Normalize(next), len(a))
+}
+
+// ParseWithNext reads one page, completing a cut block with the next page's
+// text when there is one (D7). Cut always describes the page on its own, so it
+// stays true after the join: storing the joined value would make the next
+// re-parse skip the continuation.
+func ParseWithNext(text, next string) Block {
+	b := ParsePage(text)
+	if !b.Cut || next == "" {
+		return b
+	}
+	c := ParseContinued(text, next)
+	c.Cut = true
+	return c
 }
 
 func parse(t string, firstLen int) Block {

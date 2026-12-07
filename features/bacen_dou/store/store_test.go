@@ -212,10 +212,10 @@ func TestReparse_D8(t *testing.T) {
 		}
 	}
 	assert.Contains(t, c.NextText, "GTPAR", "the next page's text comes with a cut page")
-	b := domain.ParseContinued(c.Text, c.NextText)
+	b := domain.ParseWithNext(c.Text, c.NextText)
 	require.NoError(t, e.st.SaveReparse(e.ctx, c.SHA256, b, 2))
 	assert.Equal(t, 0, e.count(`SELECT COUNT(*) FROM dou_decisoes_current WHERE flags LIKE '%parse_error%'`))
-	assert.Equal(t, 0, e.count(`SELECT cut FROM dou_pages WHERE sha256 = 'cut'`))
+	assert.Equal(t, 1, e.count(`SELECT cut FROM dou_pages WHERE sha256 = 'cut'`), "cut describes the page alone")
 	got, _ = e.st.ReparseCandidates(e.ctx, 2, 10)
 	assert.Len(t, got, 1)
 }

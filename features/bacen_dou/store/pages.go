@@ -147,7 +147,7 @@ func knownRoots(ctx context.Context, tx *sql.Tx, ds []domain.Decision) map[strin
 
 // ReparseCandidates implements output.PageRepo (D8).
 func (s *Store) ReparseCandidates(ctx context.Context, version, limit int) ([]output.StoredPage, error) {
-	rows, err := s.r.QueryContext(ctx, `SELECT p.data, p.jornal, p.pagina, p.sha256, p.text, p.cut,
+	rows, err := s.r.QueryContext(ctx, `SELECT p.data, p.jornal, p.pagina, p.sha256, p.text,
 		COALESCE((SELECT n.text FROM dou_pages n WHERE n.data = p.data AND n.jornal = p.jornal AND n.pagina = p.pagina + 1
 		  AND n.version_status = 'current'), '')
 		FROM dou_pages p WHERE p.version_status = 'current' AND p.relevant = 1 AND p.parser_version < ?
@@ -159,13 +159,8 @@ func (s *Store) ReparseCandidates(ctx context.Context, version, limit int) ([]ou
 	var out []output.StoredPage
 	for rows.Next() {
 		var sp output.StoredPage
-		var cut int
-		var next string
-		if err := rows.Scan(&sp.Key.Data, &sp.Key.Jornal, &sp.Key.Pagina, &sp.SHA256, &sp.Text, &cut, &next); err != nil {
+		if err := rows.Scan(&sp.Key.Data, &sp.Key.Jornal, &sp.Key.Pagina, &sp.SHA256, &sp.Text, &sp.NextText); err != nil {
 			return nil, err
-		}
-		if cut == 1 {
-			sp.NextText = next
 		}
 		out = append(out, sp)
 	}

@@ -97,7 +97,7 @@ func TestBackfill_D2_D7_D10(t *testing.T) {
 	// D7: the cut decision was completed with page 181.
 	p := e.st.pages[key("2026-11-05", 180)]
 	require.NotNil(t, p)
-	assert.False(t, p.block.Cut)
+	assert.True(t, p.block.Cut, "the flag describes page 180 on its own")
 	for _, d := range p.block.Decisions {
 		assert.Empty(t, d.Flags, d.Processo)
 	}

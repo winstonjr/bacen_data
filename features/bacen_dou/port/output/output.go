@@ -117,7 +117,8 @@ type StoredPage struct {
 	Key    domain.PageKey
 	SHA256 string
 	Text   string
-	// NextText is the text of the next page when the stored block was cut.
+	// NextText is the text of the next page, when stored; the parser decides
+	// whether the page is cut (the stored cut flag is not trusted).
 	NextText string
 }
 
