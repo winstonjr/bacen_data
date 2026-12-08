@@ -12,7 +12,7 @@ Implemented:
 - `features/bacen_refined` (first slice): rule-based events (tema, evento, estágio, polaridade) and the institutions they concern for every ato and comunicado, plus the DOU decisions mapped to the same codes, in the view `ref_eventos`; status page at `/bko/refined`. Raise `RulesVersion` in `features/bacen_refined/domain/rules.go` when a rule change alters the output.
 - `features/bacen_dou`: BCB corporate decisions (capital changes, control transfers, authorisations, cancellations…) published in the DOU Seção 3 since 2020, collected from the public DOU search portal as page PDFs and parsed per decision, in the same DB; status page with CNPJ lookup at `/bko/dou`.
 
-Next: later `bacen_refined` slices (people, roles, norm relations; the review-queue batch), accounts and alerts for `/app` (`docs/ideas/app_frontend.md`). Specs, plans and task lists are under `docs/`. Keep `docs/architecture.md` and this file current as features land.
+Next: later `bacen_refined` slices (people, roles, norm relations; the review-queue batch; `docs/ideas/bacen_refined_layer.md`). Specs, plans and task lists are under `docs/`. Keep `docs/architecture.md` and this file current as features land.
 
 ## Architecture
 
@@ -28,6 +28,8 @@ git checkout -b feat/<description>   # or bug/<description>
 # implement, commit, push
 gh pr create --base uat
 ```
+
+Keep `main`: it is the release branch. Pushes to `main` (promoting `uat` to it) will trigger publishing the image to Docker Hub; that pipeline doesn't exist yet. Never delete it, and never target feature PRs at it.
 
 ## Commands
 
