@@ -11,6 +11,9 @@ import (
 	appstore "bacen/features/bacen_app/store"
 	appsync "bacen/features/bacen_app/sync"
 	cadgovbr "bacen/features/bacen_cadastro/adapter/output/govbr"
+	refservice "bacen/features/bacen_refined/service"
+	refstore "bacen/features/bacen_refined/store"
+	refsync "bacen/features/bacen_refined/sync"
 	cadolinda "bacen/features/bacen_cadastro/adapter/output/olinda"
 	cadunicad "bacen/features/bacen_cadastro/adapter/output/unicad"
 	cadwayback "bacen/features/bacen_cadastro/adapter/output/wayback"
@@ -54,6 +57,7 @@ type config struct {
 	DouTick    time.Duration // bacen_dou scheduler tick (0 = dou_settings.tick_seconds)
 	DouNoWait  bool          // tests: no gap between DOU portal requests
 	AppTick    time.Duration // bacen_app indexer tick (0 = default 5 min)
+	RefTick    time.Duration // bacen_refined classifier tick (0 = default 5 min)
 	HTTPClient *http.Client  // nil = default; tests inject a redirecting transport
 	Log        *slog.Logger
 }
@@ -73,6 +77,8 @@ type app struct {
 	douPDF   *doupdf.Extractor
 	appSvc   *appservice.Service
 	appSched *appsync.Scheduler
+	ref      *refservice.Service
+	refSched *refsync.Scheduler
 	client   *bcbhttp.Client // shared by every feature
 	mux      *http.ServeMux
 }
@@ -117,6 +123,13 @@ func build(ctx context.Context, cfg config) (*app, error) {
 	if err := dous.Migrate(ctx); err != nil {
 		_ = db.Close()
 		return nil, fmt.Errorf("migrate bacen_dou %s: %w", cfg.DBPath, err)
+	}
+	// bacen_refined shares the file, reads ft_documentos, the cad_* views and
+	// dou_eventos, and writes only ref_* tables (after bacen_dou's migrations).
+	refs := refstore.New(db)
+	if err := refs.Migrate(ctx); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("migrate bacen_refined %s: %w", cfg.DBPath, err)
 	}
 	// bacen_app shares the file, reads only the raw features' views and writes
 	// only app_* tables (its migrations run last).
@@ -193,12 +206,16 @@ func build(ctx context.Context, cfg config) (*app, error) {
 	// bacen_app: the /app frontend over the raw features' views.
 	appSvc := appservice.New(appservice.Deps{Index: apps, Reader: apps, Feeds: apps, Clock: realClock{}, Log: cfg.Log})
 
+	// bacen_refined: rule-based events for atos and comunicados.
+	ref := refservice.New(refservice.Deps{Repo: refs, Status: refs, Clock: realClock{}, Log: cfg.Log})
+
 	// 4. Background jobs
 	sched := bsync.New(svc, bsync.Config{Tick: cfg.Tick, Configure: client.Configure, Log: cfg.Log})
 	ftSched := ftsync.New(ft, ftsync.Config{Tick: cfg.FTTick, Log: cfg.Log})
 	cadSched := cadsync.New(cad, cadsync.Config{Tick: cfg.CadTick, Log: cfg.Log})
 	douSched := dousync.New(dou, dousync.Config{Tick: cfg.DouTick, Log: cfg.Log})
 	appSched := appsync.New(appSvc, appsync.Config{Tick: cfg.AppTick, Log: cfg.Log})
+	refSched := refsync.New(ref, refsync.Config{Tick: cfg.RefTick, Log: cfg.Log})
 
 	// 5. Routes
 	mux := http.NewServeMux()
@@ -206,10 +223,10 @@ func build(ctx context.Context, cfg config) (*app, error) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok"))
 	})
-	registerRoutes(mux, svc, ft, cad, dou, appSvc, appSvc)
+	registerRoutes(mux, svc, ft, cad, dou, appSvc, appSvc, ref)
 
 	return &app{db: db, store: st, svc: svc, sched: sched, ft: ft, ftSched: ftSched, cad: cad, cadSched: cadSched,
-		dou: dou, douSched: douSched, douPDF: douPDF, appSvc: appSvc, appSched: appSched, client: client, mux: mux}, nil
+		dou: dou, douSched: douSched, douPDF: douPDF, appSvc: appSvc, appSched: appSched, ref: ref, refSched: refSched, client: client, mux: mux}, nil
 }
 
 func (a *app) Close() error {
