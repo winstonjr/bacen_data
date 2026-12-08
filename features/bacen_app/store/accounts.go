@@ -10,12 +10,12 @@ import (
 )
 
 const accountCols = `account_id, email, name, company_raiz, active, created_at, COALESCE(last_login_at, ''),
-  failed_logins, COALESCE(locked_until, '')`
+  failed_logins, COALESCE(locked_until, ''), bko`
 
 func scanAccount(sc interface{ Scan(...any) error }, extra ...any) (domain.Account, error) {
 	var a domain.Account
 	var created, last, locked string
-	dest := append([]any{&a.ID, &a.Email, &a.Name, &a.CompanyRaiz, &a.Active, &created, &last, &a.FailedLogins, &locked}, extra...)
+	dest := append([]any{&a.ID, &a.Email, &a.Name, &a.CompanyRaiz, &a.Active, &created, &last, &a.FailedLogins, &locked, &a.Bko}, extra...)
 	if err := sc.Scan(dest...); err != nil {
 		return a, err
 	}
@@ -169,4 +169,46 @@ func (s *Store) DeleteSession(ctx context.Context, hash string) error {
 func (s *Store) DeleteSessions(ctx context.Context, accountID int64) error {
 	_, err := s.w.ExecContext(ctx, `DELETE FROM app_sessions WHERE account_id = ?`, accountID)
 	return err
+}
+
+// SetOperator implements output.AccountRepo.
+func (s *Store) SetOperator(ctx context.Context, id int64, on bool) error {
+	_, err := s.w.ExecContext(ctx, `UPDATE app_accounts SET bko = ? WHERE account_id = ?`, boolInt(on), id)
+	return err
+}
+
+// HasOperator implements output.AccountRepo: an active account with the
+// back-office permission exists.
+func (s *Store) HasOperator(ctx context.Context) (bool, error) {
+	var n int
+	err := s.r.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM app_accounts WHERE bko = 1 AND active = 1)`).Scan(&n)
+	return n == 1, err
+}
+
+// RecordBkoAction implements output.AccountRepo.
+func (s *Store) RecordBkoAction(ctx context.Context, accountID int64, action, object string, now time.Time) error {
+	_, err := s.w.ExecContext(ctx, `INSERT INTO app_bko_audit (account_id, action, object, created_at) VALUES (?, ?, ?, ?)`,
+		accountID, action, object, ts(now))
+	return err
+}
+
+// BkoAudit implements output.AccountRepo: the latest entries, newest first.
+func (s *Store) BkoAudit(ctx context.Context, limit int) ([]domain.AuditEntry, error) {
+	rows, err := s.r.QueryContext(ctx, `SELECT l.created_at, a.name, l.action, l.object FROM app_bko_audit l
+JOIN app_accounts a ON a.account_id = l.account_id ORDER BY l.audit_id DESC LIMIT ?`, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []domain.AuditEntry
+	for rows.Next() {
+		var e domain.AuditEntry
+		var at string
+		if err := rows.Scan(&at, &e.Account, &e.Action, &e.Object); err != nil {
+			return nil, err
+		}
+		e.At = parseTS(at)
+		out = append(out, e)
+	}
+	return out, rows.Err()
 }

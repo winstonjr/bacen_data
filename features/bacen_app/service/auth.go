@@ -70,7 +70,7 @@ func (s *Service) Viewer(ctx context.Context, token string) (*input.Viewer, bool
 	if err != nil || !ok {
 		return nil, false, err
 	}
-	v := &input.Viewer{AccountID: acc.ID, Name: acc.Name, Email: acc.Email, CompanyRaiz: acc.CompanyRaiz, CSRF: csrf}
+	v := &input.Viewer{AccountID: acc.ID, Name: acc.Name, Email: acc.Email, CompanyRaiz: acc.CompanyRaiz, CSRF: csrf, Bko: acc.Bko}
 	if s.d.Alerts != nil {
 		if v.Unread, err = s.d.Alerts.Unread(ctx, acc.ID); err != nil {
 			return nil, false, err

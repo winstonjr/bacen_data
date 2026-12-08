@@ -29,6 +29,7 @@ type Viewer struct {
 	CompanyRaiz string
 	CSRF        string
 	Unread      int
+	Bko         bool // back-office operator
 }
 
 type viewerKey struct{}
@@ -280,6 +281,20 @@ type AccountsAdmin interface {
 	ResetLink(ctx context.Context, accountID int64) (string, error)
 	SetAccountActive(ctx context.Context, accountID int64, active bool) error
 	RecentEmails(ctx context.Context) ([]output.Email, error)
+	// SetOperator grants or revokes the back-office permission; an operator
+	// cannot revoke their own (bko_acesso K5).
+	SetOperator(ctx context.Context, actorID, accountID int64, on bool) error
+	RecentAudit(ctx context.Context) ([]domain.AuditEntry, error)
+}
+
+// Operators is what the /bko guard and the bko-operador command need
+// (docs/specs/bko_acesso.md §3).
+type Operators interface {
+	HasOperator(ctx context.Context) (bool, error)
+	RecordBkoAction(ctx context.Context, accountID int64, action, object string) error
+	// EnsureOperator creates the account if needed and grants the permission;
+	// link is a one-time password link when the account has no password yet.
+	EnsureOperator(ctx context.Context, email, name, raiz string) (link string, created bool, errs domain.FieldErrors, err error)
 }
 
 // Suggestion is a one-click alert (§3.3).

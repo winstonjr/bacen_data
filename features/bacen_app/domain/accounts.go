@@ -3,6 +3,7 @@ package domain
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"net/mail"
 	"strings"
 	"time"
@@ -35,7 +36,20 @@ type Account struct {
 	LastLoginAt  time.Time
 	FailedLogins int
 	LockedUntil  time.Time
-	Alerts       int // count, for lists
+	Alerts       int  // count, for lists
+	Bko          bool // back-office operator (docs/specs/bko_acesso.md §3.1)
+}
+
+// ErrSelfRevoke: an operator cannot remove their own back-office permission,
+// so at least one operator always remains (docs/specs/bko_acesso.md K5).
+var ErrSelfRevoke = errors.New("você não pode remover o seu próprio acesso ao back-office")
+
+// AuditEntry is one back-office action (bko_acesso §3.6).
+type AuditEntry struct {
+	At      time.Time
+	Account string // the operator's name
+	Action  string // route pattern
+	Object  string // account id, feed slug…
 }
 
 // NormalizeEmail lower-cases and trims an e-mail address.

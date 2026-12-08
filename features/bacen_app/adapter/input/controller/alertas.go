@@ -1,7 +1,10 @@
 package controller
 
 import (
+	"bacen/features/common"
+	commonview "bacen/features/common/view"
 	"crypto/subtle"
+	"errors"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -39,6 +42,7 @@ func (h *handlers) registerAlertas(mux *http.ServeMux, app func(string, http.Han
 	mux.HandleFunc("POST /bko/contas/criar", h.bkoCreateAccount)
 	mux.HandleFunc("POST /bko/contas/{id}/link", h.bkoResetLink)
 	mux.HandleFunc("POST /bko/contas/{id}/ativa", h.bkoSetActive)
+	mux.HandleFunc("POST /bko/contas/{id}/bko", h.bkoSetOperator)
 }
 
 // withViewer resolves the session cookie into the request's viewer.
@@ -53,8 +57,13 @@ func (h *handlers) withViewer(next http.Handler) http.Handler {
 				}
 				if ok {
 					r = r.WithContext(input.WithViewer(r.Context(), v))
+					// Sessions from before bko_acesso had Path=/app: move them
+					// to Path=/ so they also reach /bko (K7).
+					if r.Method == http.MethodGet && r.Header.Get("HX-Request") == "" {
+						h.setCookie(w, r, c.Value)
+					}
 				} else {
-					clearCookie(w, r)
+					h.clearCookie(w, r)
 				}
 			}
 		}
@@ -85,19 +94,29 @@ func (h *handlers) signed(next func(http.ResponseWriter, *http.Request, *input.V
 	}
 }
 
-func setCookie(w http.ResponseWriter, r *http.Request, token string) {
-	http.SetCookie(w, &http.Cookie{Name: SessionCookie, Value: token, Path: "/app", HttpOnly: true,
-		SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil, MaxAge: int(domain.SessionFor / time.Second)})
-}
-
-func clearCookie(w http.ResponseWriter, r *http.Request) {
+// setCookie issues the session cookie for the whole site, so one sign-in
+// covers /app and /bko (bko_acesso K-D3), and expires the old Path=/app one.
+func (h *handlers) setCookie(w http.ResponseWriter, r *http.Request, token string) {
+	secure := h.secure || r.TLS != nil
+	http.SetCookie(w, &http.Cookie{Name: SessionCookie, Value: token, Path: "/", HttpOnly: true,
+		SameSite: http.SameSiteLaxMode, Secure: secure, MaxAge: int(domain.SessionFor / time.Second)})
 	http.SetCookie(w, &http.Cookie{Name: SessionCookie, Value: "", Path: "/app", HttpOnly: true,
-		SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil, MaxAge: -1})
+		SameSite: http.SameSiteLaxMode, Secure: secure, MaxAge: -1})
 }
 
-// safeNext keeps redirects inside /app.
+func (h *handlers) clearCookie(w http.ResponseWriter, r *http.Request) {
+	secure := h.secure || r.TLS != nil
+	for _, path := range []string{"/", "/app"} {
+		http.SetCookie(w, &http.Cookie{Name: SessionCookie, Value: "", Path: path, HttpOnly: true,
+			SameSite: http.SameSiteLaxMode, Secure: secure, MaxAge: -1})
+	}
+}
+
+// safeNext keeps redirects inside /app and /bko.
 func safeNext(n string) string {
-	if strings.HasPrefix(n, "/app") && !strings.HasPrefix(n, "//") && !strings.Contains(n, "\\") {
+	inside := n == "/app" || n == "/bko" || strings.HasPrefix(n, "/app/") || strings.HasPrefix(n, "/app?") ||
+		strings.HasPrefix(n, "/bko/") || strings.HasPrefix(n, "/bko?")
+	if inside && !strings.Contains(n, "\\") {
 		return n
 	}
 	return "/app/alertas"
@@ -105,7 +124,9 @@ func safeNext(n string) string {
 
 func (h *handlers) signInForm(w http.ResponseWriter, r *http.Request) {
 	if input.ViewerFrom(r.Context()) != nil {
-		http.Redirect(w, r, "/app/alertas", http.StatusSeeOther)
+		// Already signed in (e.g. sent here by /bko with an old Path=/app
+		// cookie): the cookie was just re-issued for the whole site (K7).
+		http.Redirect(w, r, safeNext(r.URL.Query().Get("next")), http.StatusSeeOther)
 		return
 	}
 	render(w, r, http.StatusOK, view.SignIn(h.shell(r.Context()), "", "", r.URL.Query().Get("next")))
@@ -124,7 +145,7 @@ func (h *handlers) signIn(w http.ResponseWriter, r *http.Request) {
 			"E-mail ou senha incorretos, ou acesso bloqueado temporariamente. Tente de novo em alguns minutos.", r.PostForm.Get("next")))
 		return
 	}
-	setCookie(w, r, token)
+	h.setCookie(w, r, token)
 	http.Redirect(w, r, safeNext(r.PostForm.Get("next")), http.StatusSeeOther)
 }
 
@@ -135,7 +156,7 @@ func (h *handlers) signOut(w http.ResponseWriter, r *http.Request, _ *input.View
 			return
 		}
 	}
-	clearCookie(w, r)
+	h.clearCookie(w, r)
 	http.Redirect(w, r, "/app", http.StatusSeeOther)
 }
 
@@ -166,7 +187,7 @@ func (h *handlers) setPassword(w http.ResponseWriter, r *http.Request) {
 		render(w, r, http.StatusUnprocessableEntity, view.SetPasswordPage(h.shell(r.Context()), token, valid, problem))
 		return
 	}
-	setCookie(w, r, session)
+	h.setCookie(w, r, session)
 	http.Redirect(w, r, "/app/alertas", http.StatusSeeOther)
 }
 
@@ -335,7 +356,12 @@ func (h *handlers) renderAccounts(w http.ResponseWriter, r *http.Request, status
 		fail(w, r, err)
 		return
 	}
-	render(w, r, status, view.BkoAccounts(list, emails, link, flash, errs, email, name, company))
+	audit, err := h.accounts.RecentAudit(r.Context())
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	render(w, r, status, view.BkoAccounts(list, emails, audit, link, flash, errs, email, name, company))
 }
 
 func (h *handlers) bkoCreateAccount(w http.ResponseWriter, r *http.Request) {
@@ -350,6 +376,7 @@ func (h *handlers) bkoCreateAccount(w http.ResponseWriter, r *http.Request) {
 		h.renderAccounts(w, r, http.StatusUnprocessableEntity, "", "", errs, email, name, company)
 		return
 	}
+	common.SetAuditObject(r.Context(), strconv.FormatInt(a.ID, 10))
 	h.renderAccounts(w, r, http.StatusOK, link, "Conta "+a.Email+" criada.", nil, "", "", "")
 }
 
@@ -382,6 +409,36 @@ func (h *handlers) bkoSetActive(w http.ResponseWriter, r *http.Request) {
 	msg := "Conta reativada."
 	if !active {
 		msg = "Conta desativada; as sessões foram encerradas e os alertas param."
+	}
+	h.renderAccounts(w, r, http.StatusOK, "", msg, nil, "", "", "")
+}
+
+// bkoSetOperator grants or revokes the back-office permission (bko_acesso K5).
+func (h *handlers) bkoSetOperator(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(r)
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	op := commonview.OperatorFrom(r.Context())
+	if op == nil {
+		http.Error(w, "sem operador", http.StatusForbidden)
+		return
+	}
+	_ = r.ParseForm()
+	on := r.PostForm.Get("bko") == "1"
+	err := h.accounts.SetOperator(r.Context(), op.AccountID, id, on)
+	if errors.Is(err, domain.ErrSelfRevoke) {
+		h.renderAccounts(w, r, http.StatusUnprocessableEntity, "", err.Error(), nil, "", "", "")
+		return
+	}
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	msg := "Acesso ao back-office liberado."
+	if !on {
+		msg = "Acesso ao back-office removido."
 	}
 	h.renderAccounts(w, r, http.StatusOK, "", msg, nil, "", "", "")
 }

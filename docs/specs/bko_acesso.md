@@ -75,7 +75,9 @@ Out:
 ## 5. Non-functional
 - The guard adds at most one indexed session lookup per request (the same one `/app` already does), under 1 ms.
 - No new dependency.
-- `go test ./...` keeps covering every `/bko` page: tests sign in as an operator through a helper.
+- `go test ./...` keeps covering every `/bko` page. Feature tests call the bare routes (`app.mux`); the K tests go
+  through the guarded handler (`app.handler`) and sign in as an operator, and K2 sweeps every `/bko` route pattern
+  found in the source.
 - Personal data rules of phase 4 apply: e-mails only in `app_accounts` and the outbox, masked in logs.
 
 ## 6. Decisions (approved 2026-12-08)

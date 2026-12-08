@@ -2,6 +2,7 @@
 package view
 
 import (
+	"context"
 	"net/url"
 	"strconv"
 	"strings"
@@ -21,6 +22,15 @@ func menu(sh input.Shell) []common.AppMenuFeed {
 }
 
 func date(t time.Time) string { return domain.FormatDate(t) }
+
+// dateTime is a date and time in Brasília time.
+func dateTime(t time.Time) string { return t.In(domain.BRT).Format("02/01/2006 15:04") }
+
+// isSelf: the account is the signed-in operator's own (bko_acesso K5).
+func isSelf(ctx context.Context, accountID int64) bool {
+	op := common.OperatorFrom(ctx)
+	return op != nil && op.AccountID == accountID
+}
 
 func dayHeading(t time.Time) string {
 	wd := [...]string{"domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"}

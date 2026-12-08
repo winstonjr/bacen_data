@@ -1,0 +1,33 @@
+package view
+
+// CSRFField is the hidden CSRF input every /bko form carries (bko_acesso §3.4).
+templ CSRFField() {
+	<input type="hidden" name="csrf" value={ csrfToken(ctx) }/>
+}
+
+// BkoForbidden is the page for a session without the back-office permission,
+// or for a database with no operator yet (bko_acesso §3.2, §3.5).
+templ BkoForbidden(noOperator bool) {
+	<!DOCTYPE html>
+	<html lang="pt-BR">
+		<head>
+			<meta charset="UTF-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+			<link rel="stylesheet" href="/static/css/styles.css"/>
+			<title>Sem acesso ao back-office | BACEN RSS</title>
+		</head>
+		<body class="bg-grey-lightest">
+			<main class="max-w-md mx-auto mt-8 bg-white border rounded p-4">
+				<h1 class="text-xl mb-3">Sem acesso ao back-office</h1>
+				if noOperator {
+					<p class="mb-3">Ainda não há operador do back-office. Crie o primeiro no servidor:</p>
+					<pre class="bg-grey-lighter p-2 mb-3 text-sm">web_app bko-operador --email &lt;e-mail&gt; --name &lt;nome&gt; --raiz &lt;cnpj raiz&gt;</pre>
+					<p class="mb-3">O comando mostra um link para definir a senha.</p>
+				} else {
+					<p class="mb-3">Sua conta não tem acesso ao back-office. Peça a um operador para liberar em Contas.</p>
+				}
+				<p><a href="/app">Ir para o BACEN Monitor</a></p>
+			</main>
+		</body>
+	</html>
+}

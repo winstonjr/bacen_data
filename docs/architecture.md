@@ -185,6 +185,9 @@ created at `/bko/contas` with a one-time link; `/app/entrar`, `/app/sair`, `/app
 need a session (cookie `bacen_sessao`, CSRF token on every signed POST); public pages stay public. Alerts reuse the
 custom-feed rules and evaluation; the alert job runs after every index run.
 
+`/bko` access (`docs/specs/bko_acesso.md`): operators are `/app` accounts with `app_accounts.bko = 1` (migration 003,
+plus the audit table `app_bko_audit`). The session cookie has `Path=/`, so one sign-in covers `/app` and `/bko`.
+
 It imports nothing from other slices. It reads only the views listed in its spec §3 (`ft_documentos`,
 `rss_publicacoes`, `cad_*` views including `cad_baas_current`, `dou_eventos`, `ref_eventos`) and writes only `app_*` tables;
 `cmd/web/app_frontend_test.go` (A24) greps the slice's SQL to keep it that way. Each raw feature owns its view:
@@ -202,6 +205,15 @@ bootstrap, `bacen_cadastro` (migration 004) and `bacen_dou` (migration 002) defi
 2. Instantiate repositories (`store`) and services
 3. Start background workers and schedulers
 4. Call each feature's `RegisterRoutes()` on an `http.ServeMux`
+5. Put the mux behind the `/bko` guard (`cmd/web/bko.go`, `docs/specs/bko_acesso.md`): every path under `/bko` needs
+   a signed-in operator, and every `/bko` POST needs the session's CSRF token (form field `csrf` or header
+   `X-CSRF-Token`). Successful POSTs are written to the audit log. The guard puts the operator in the request context
+   (`common/view.OperatorFrom`), which the `/bko` layout uses for the top bar, `hx-headers` and `CSRFField()`.
+   Features don't import `bacen_app` for this. `app.handler` is what the server serves; `app.mux` is the bare routes,
+   used by feature tests. Every new `/bko` form must include `@common.CSRFField()`.
+
+`main` also has a subcommand, `web_app bko-operador --email … --name … --raiz …`, that creates or promotes an account
+to operator and prints a one-time password link. It is how the first operator is made.
 
 ## Databases
 

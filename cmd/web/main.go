@@ -6,6 +6,7 @@ import (
 	appmailer "bacen/features/bacen_app/adapter/output/mailer"
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -15,6 +16,14 @@ import (
 )
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "bko-operador" {
+		cfg := config{DBPath: envOr("BACEN_RAW_DB", "./raw_bc_rss.db"), Log: slog.Default(), BaseURL: os.Getenv("APP_BASE_URL")}
+		if err := runBkoOperador(context.Background(), cfg, os.Args[2:], os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, "bko-operador:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	if err := run(); err != nil {
 		slog.Error("fatal", "err", err)
 		os.Exit(1)
@@ -52,7 +61,7 @@ func run() error {
 	refDone := make(chan error, 1)
 	go func() { refDone <- a.refSched.Run(ctx) }()
 
-	srv := &http.Server{Addr: cfg.Addr, Handler: a.mux, ReadHeaderTimeout: 10 * time.Second}
+	srv := &http.Server{Addr: cfg.Addr, Handler: a.handler, ReadHeaderTimeout: 10 * time.Second}
 	httpErr := make(chan error, 1)
 	go func() {
 		slog.Info("http server listening", "addr", cfg.Addr, "db", cfg.DBPath)
