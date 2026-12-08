@@ -110,6 +110,11 @@ func (s *Scheduler) Tick(ctx context.Context) {
 		}
 		return
 	}
+	if !res.NotReady {
+		if err := s.idx.WarmRegistry(ctx); err != nil && ctx.Err() == nil {
+			s.cfg.Log.Warn("bacen_app: registry warm-up failed", "err", err)
+		}
+	}
 	if res.Rebuilt || res.Indexed > 0 || res.Deleted > 0 {
 		s.cfg.Log.Info("bacen_app: index run", "rebuilt", res.Rebuilt, "indexed", res.Indexed, "deleted", res.Deleted,
 			"docs", res.Docs, "mentions", res.Mentions, "names", res.Names, "took", res.Took.Round(time.Millisecond))

@@ -30,9 +30,10 @@ type Deps struct {
 type Service struct {
 	d Deps
 
-	mu    sync.Mutex
-	reg   *registry
-	regAt time.Time
+	mu         sync.Mutex
+	reg        *registry
+	regAt      time.Time
+	refreshing bool // a background registry refresh is running
 }
 
 var (
@@ -61,19 +62,59 @@ type registry struct {
 	oldNames map[string][]string // raiz → old names as printed
 }
 
-// InvalidateRegistry drops the cached registry (after an index run).
+// InvalidateRegistry marks the cached registry stale (after an index run);
+// pages keep the old copy until the refresh is done.
 func (s *Service) InvalidateRegistry() {
 	s.mu.Lock()
-	s.reg = nil
+	s.regAt = time.Time{}
 	s.mu.Unlock()
 }
 
+// WarmRegistry reloads the registry now (the indexer scheduler calls it after
+// every run, so pages never wait for the reload).
+func (s *Service) WarmRegistry(ctx context.Context) error {
+	r, err := s.loadRegistry(ctx)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	s.reg, s.regAt = r, s.d.Clock.Now()
+	s.mu.Unlock()
+	return nil
+}
+
+// registry returns the cached registry. Only the first call waits for the
+// load; a stale copy is served while one background refresh runs.
 func (s *Service) registry(ctx context.Context) (*registry, error) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.reg != nil && s.d.Clock.Now().Sub(s.regAt) < s.d.RegistryTTL {
-		return s.reg, nil
+	reg, fresh := s.reg, s.reg != nil && s.d.Clock.Now().Sub(s.regAt) < s.d.RegistryTTL
+	if reg != nil && !fresh && !s.refreshing {
+		s.refreshing = true
+		go func() {
+			r, err := s.loadRegistry(context.WithoutCancel(ctx))
+			s.mu.Lock()
+			if err == nil {
+				s.reg, s.regAt = r, s.d.Clock.Now()
+			} else {
+				s.d.Log.Warn("bacen_app: registry refresh failed", "err", err)
+			}
+			s.refreshing = false
+			s.mu.Unlock()
+		}()
 	}
+	s.mu.Unlock()
+	if reg != nil {
+		return reg, nil
+	}
+	if err := s.WarmRegistry(ctx); err != nil {
+		return nil, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.reg, nil
+}
+
+func (s *Service) loadRegistry(ctx context.Context) (*registry, error) {
 	list, err := s.d.Reader.AllInstitutions(ctx)
 	if err != nil {
 		return nil, err
@@ -98,7 +139,6 @@ func (s *Service) registry(ctx context.Context) (*registry, error) {
 			}
 		}
 	}
-	s.reg, s.regAt = r, s.d.Clock.Now()
 	return r, nil
 }
 
