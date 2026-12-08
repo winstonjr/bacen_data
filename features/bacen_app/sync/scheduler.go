@@ -16,7 +16,7 @@ const DefaultTick = 5 * time.Minute
 
 // Config tunes a Scheduler.
 type Config struct {
-	Tick   time.Duration // 0 = DefaultTick
+	Tick   time.Duration  // 0 = DefaultTick
 	Alerts input.AlertJob // run after every index run; nil = no alerts
 	Log    *slog.Logger
 }
@@ -110,6 +110,11 @@ func (s *Scheduler) Tick(ctx context.Context) {
 			s.cfg.Log.Error("bacen_app: index run failed", "err", err)
 		}
 		return
+	}
+	if !res.NotReady {
+		if err := s.idx.WarmRegistry(ctx); err != nil && ctx.Err() == nil {
+			s.cfg.Log.Warn("bacen_app: registry warm-up failed", "err", err)
+		}
 	}
 	if res.Rebuilt || res.Indexed > 0 || res.Deleted > 0 {
 		s.cfg.Log.Info("bacen_app: index run", "rebuilt", res.Rebuilt, "indexed", res.Indexed, "deleted", res.Deleted,

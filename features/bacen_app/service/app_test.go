@@ -36,6 +36,9 @@ CREATE TABLE cad_ifdata_current (period TEXT, cnpj_raiz TEXT, municipio TEXT, uf
 CREATE TABLE ft_documentos (feed TEXT, id TEXT, tipo TEXT, numero TEXT, titulo TEXT, data TEXT, assunto TEXT,
   texto TEXT, link TEXT, revogado INTEGER, cancelado INTEGER, has_pdf INTEGER, pdf_url TEXT, content_hash TEXT);
 CREATE TABLE rss_publicacoes (feed TEXT, item_key TEXT, content_hash TEXT, title TEXT, link TEXT, published_at TEXT);
+CREATE TABLE ref_eventos (fonte TEXT, doc_key TEXT, feed TEXT, doc_id TEXT, tipo TEXT, numero TEXT, data TEXT,
+  evento TEXT, evento_pai TEXT, estagio TEXT, polaridade TEXT, confianca REAL, cnpj_raiz TEXT, how TEXT, span TEXT,
+  extractor_version TEXT);
 CREATE TABLE dou_eventos (page_id INTEGER, ordem INTEGER, cnpj_raiz TEXT, tipo TEXT, data_decisao TEXT,
   data_publicacao TEXT, capital_de REAL, capital_para REAL, processo TEXT, instituicao TEXT, orgao TEXT,
   assunto TEXT, link TEXT, flags TEXT);
@@ -99,6 +102,16 @@ INSERT INTO t_ft_documentos VALUES
   'Dispõe sobre o Pix.','<p>Texto da resolução.</p>','https://bcb/613',0,0,1,'https://normativos.bcb/613.pdf','h7'),
  ('normativos','300002','Resolução BCB','100','Resolução BCB Nº 100','2021-05-01T03:00:00Z',
   'Revogada.','<p>Texto.</p>','https://bcb/100',1,0,0,NULL,'h8');
+INSERT INTO t_ref_eventos VALUES
+ ('ato_comunicado','atosecomunicados:136844','atosecomunicados','136844','Ato do Presidente','1396','2026-12-04','liquidacao_extrajudicial',NULL,'aprovado_decretado','adverso',0.9,'34337707','nome','Decreta a liquidação extrajudicial','rules-1'),
+ ('ato_comunicado','atosecomunicados:200001','atosecomunicados','200001','Comunicado','46438','2026-12-04','liquidacao_extrajudicial',NULL,'aprovado_decretado','adverso',0.9,'34337707','cnpj','liquidação','rules-1'),
+ ('ato_comunicado','atosecomunicados:200001','atosecomunicados','200001','Comunicado','46438','2026-12-04','indisponibilidade_bens',NULL,'aprovado_decretado','adverso',0.9,'34337707','cnpj','indisponibilidade','rules-1'),
+ ('ato_comunicado','atosecomunicados:200002','atosecomunicados','200002','Comunicado','46335','2026-11-20','ma.transferencia_controle','ma','consulta_publica','neutro',0.9,'41592532','nome','transferência de controle','rules-1'),
+ ('ato_comunicado','atosecomunicados:200004','atosecomunicados','200004','Comunicado','46000','2026-10-01','nomeacao_administrador',NULL,'aprovado_decretado','neutro',0.9,'99887766','nome','eleição','rules-1'),
+ ('ato_comunicado','atosecomunicados:200005','atosecomunicados','200005','Comunicado','45000','2026-09-01','divulgacao_taxa',NULL,NULL,'neutro',0.9,NULL,NULL,'taxa','rules-1'),
+ ('ato_comunicado','atosecomunicados:200002','atosecomunicados','200002','Comunicado','46335','2026-11-20','inquerito',NULL,NULL,'adverso',0.9,'41592532','nome','inquérito','rules-1'),
+ ('dou','dou:2:4','dou','2:4','Decisão DOU','5','2026-12-02','ma.transferencia_controle','ma','aprovado_decretado','neutro',1.0,'12345678','cnpj','transferência de controle','dou');
+UPDATE t_ref_eventos SET data = '2023-01-10' WHERE doc_key = 'atosecomunicados:200002' AND evento = 'inquerito';
 INSERT INTO t_dou_eventos VALUES
  (1,1,'32402502','capital','2024-10-15','2024-10-21',50000000,100000000,'1','QI Sociedade de Crédito Direto S.A.','deorf','aumento de capital','https://dou/1',NULL),
  (1,1,'32402502','outro','2024-10-15','2024-10-21',NULL,NULL,'1','QI Sociedade de Crédito Direto S.A.','deorf','reforma estatutária','https://dou/1',NULL),
@@ -130,7 +143,7 @@ func newEnv(t *testing.T) *env {
 	t.Cleanup(func() { _ = db.Close() })
 	_, err = db.Write.ExecContext(ctx, rawViews+viewsOverTables("cad_instituicao", "cad_nome_historico",
 		"cad_credito_trabalhador_current", "cad_eventos", "cad_baas_current", "cad_unicad_conglomerados_current",
-		"cad_unicad_sedes_current", "cad_ifdata_current", "ft_documentos", "rss_publicacoes", "dou_eventos")+seed)
+		"cad_unicad_sedes_current", "cad_ifdata_current", "ft_documentos", "rss_publicacoes", "dou_eventos", "ref_eventos")+seed)
 	require.NoError(t, err)
 	for i := 0; i < 60; i++ {
 		_, err = db.Write.ExecContext(ctx, `INSERT INTO t_rss_publicacoes VALUES ('notasimprensa', ?, ?, ?, 'https://bcb/n', ?)`,
@@ -173,7 +186,9 @@ func find(items []domain.Item, pred func(domain.Item) bool) (domain.Item, bool) 
 	return domain.Item{}, false
 }
 
-func labeled(l string) func(domain.Item) bool { return func(it domain.Item) bool { return it.Label == l } }
+func labeled(l string) func(domain.Item) bool {
+	return func(it domain.Item) bool { return it.Label == l }
+}
 
 func (e *env) publish(f domain.CustomFeed) domain.CustomFeed {
 	e.t.Helper()
@@ -475,7 +490,9 @@ func TestInstitutionPage(t *testing.T) {
 	first, ok := find(all, func(it domain.Item) bool { return it.Kind == "unicad" })
 	require.True(t, ok)
 	assert.Contains(t, first.Title, "10/2019")
-	capital, ok := find(all, func(it domain.Item) bool { return it.Kind == domain.KindDOU && strings.Contains(it.Detail, "R$ 7.000.000,00") })
+	capital, ok := find(all, func(it domain.Item) bool {
+		return it.Kind == domain.KindDOU && strings.Contains(it.Detail, "R$ 7.000.000,00")
+	})
 	require.True(t, ok)
 	assert.Equal(t, "09/03/2022", domain.FormatDate(capital.Date))
 	assert.Contains(t, capital.Detail, "de R$ 1.000.000,00 para R$ 7.000.000,00")
@@ -552,4 +569,143 @@ func TestHomeNormasAndReader(t *testing.T) {
 	_, ok, err = e.svc.Document(e.ctx, "atosecomunicados", "999")
 	require.NoError(t, err)
 	assert.False(t, ok)
+}
+
+// A31, A32.
+func TestEventFilterAndLabels(t *testing.T) {
+	e := newEnv(t)
+	p, err := e.svc.Feed(e.ctx, input.FeedQuery{Evento: "liquidacao_extrajudicial"})
+	require.NoError(t, err)
+	assert.Equal(t, "liquidacao_extrajudicial", p.Query.Evento)
+	items := allItems(p.Days)
+	require.Len(t, items, 2)
+	for _, it := range items {
+		assert.Contains(t, []string{"Ato do Presidente nº 1.396", "Comunicado nº 46.438"}, it.Label)
+	}
+	ato, _ := find(items, labeled("Ato do Presidente nº 1.396"))
+	assert.Equal(t, []domain.EventTag{{Code: "liquidacao_extrajudicial", Label: "Liquidação extrajudicial", Adverse: true}}, ato.Events)
+
+	p, err = e.svc.Feed(e.ctx, input.FeedQuery{Evento: "ma"})
+	require.NoError(t, err)
+	items = allItems(p.Days)
+	_, ok := find(items, labeled("Comunicado nº 46.335"))
+	assert.True(t, ok)
+	_, ok = find(items, func(it domain.Item) bool { return it.Kind == domain.KindDOU && it.Key == "dou:2:4" })
+	assert.True(t, ok, "DOU control decision")
+	for _, it := range items {
+		assert.NotEqual(t, domain.KindCadastro, it.Kind)
+		assert.NotEqual(t, domain.KindRSS, it.Kind)
+	}
+
+	p, err = e.svc.Feed(e.ctx, input.FeedQuery{Evento: "nao-existe"})
+	require.NoError(t, err)
+	assert.Empty(t, p.Query.Evento)
+
+	// Market codes do not label rows.
+	p, err = e.svc.Feed(e.ctx, input.FeedQuery{Tipo: "comunicados"})
+	require.NoError(t, err)
+	c, ok := find(allItems(p.Days), labeled("Comunicado nº 45.000"))
+	require.True(t, ok)
+	assert.Empty(t, c.Events)
+
+	// A32: timeline labels.
+	inst, _, err := e.svc.Institution(e.ctx, "34337707", "")
+	require.NoError(t, err)
+	var all []domain.Item
+	for _, y := range inst.Timeline {
+		all = append(all, y.Items...)
+	}
+	ato, ok = find(all, labeled("Ato do Presidente nº 1.396"))
+	require.True(t, ok)
+	require.NotEmpty(t, ato.Events)
+	assert.True(t, ato.Events[0].Adverse)
+}
+
+// A33, A34.
+func TestBannerAndHighlights(t *testing.T) {
+	e := newEnv(t)
+	p, _, err := e.svc.Institution(e.ctx, "34337707", "")
+	require.NoError(t, err)
+	require.NotNil(t, p.Banner)
+	assert.Equal(t, "Liquidação extrajudicial", p.Banner.Label)
+	assert.Equal(t, "decretado", p.Banner.Stage)
+	assert.Equal(t, "04/12/2026", domain.FormatDate(p.Banner.Date))
+	assert.Equal(t, "Ato do Presidente nº 1.396", p.Banner.Doc)
+	assert.Equal(t, "/app/documentos/atosecomunicados/136844", p.Banner.Link)
+
+	p, _, err = e.svc.Institution(e.ctx, "41592532", "")
+	require.NoError(t, err)
+	assert.Nil(t, p.Banner, "TMB's only adverse event is from 2023, older than 24 months")
+	p, _, err = e.svc.Institution(e.ctx, "27098060", "")
+	require.NoError(t, err)
+	assert.Nil(t, p.Banner)
+
+	h, err := e.svc.Home(e.ctx)
+	require.NoError(t, err)
+	require.NotEmpty(t, h.Highlights)
+	assert.Equal(t, "Ato do Presidente nº 1.396", h.Highlights[0].Label)
+	assert.Equal(t, "34337707", h.Highlights[0].Institutions[0].Raiz)
+	for _, it := range h.Highlights {
+		assert.NotEqual(t, "Comunicado nº 45.000", it.Label, "rates are not highlights")
+		assert.NotEqual(t, "Comunicado nº 46.000", it.Label, "appointments are not highlights")
+	}
+}
+
+// A35, A36.
+func TestCustomFeedByEvents(t *testing.T) {
+	e := newEnv(t)
+	e.publish(domain.CustomFeed{Name: "Regimes", Slug: "regimes", Rules: domain.Rules{
+		Include: domain.Include{Eventos: []string{"liquidacao_extrajudicial", "intervencao"}}}})
+	p, ok, err := e.svc.CustomFeed(e.ctx, "regimes", input.FeedQuery{})
+	require.NoError(t, err)
+	require.True(t, ok)
+	items := allItems(p.Days)
+	require.Len(t, items, 2)
+	for _, it := range items {
+		assert.Contains(t, it.Reasons, "evento: Liquidação extrajudicial")
+	}
+	assert.Contains(t, p.Custom.Rules[0], "eventos classificados (liquidação extrajudicial, intervenção)")
+
+	e.publish(domain.CustomFeed{Name: "MA TMB", Slug: "ma-tmb", Rules: domain.Rules{
+		Institutions: []domain.InstRule{{Raiz: "41592532"}}, Include: domain.Include{Eventos: []string{"ma"}}}})
+	p, _, err = e.svc.CustomFeed(e.ctx, "ma-tmb", input.FeedQuery{})
+	require.NoError(t, err)
+	items = allItems(p.Days)
+	require.Len(t, items, 1, "the DOU control decision is about another institution")
+	assert.Equal(t, "Comunicado nº 46.335", items[0].Label)
+	assert.Contains(t, items[0].Reasons, "evento: Transferência de controle")
+
+	f, ok, err := e.svc.Get(e.ctx, "ma-tmb")
+	require.NoError(t, err)
+	require.True(t, ok)
+	assert.Equal(t, []string{"ma"}, f.Rules.Include.Eventos, "saved")
+	pv, err := e.svc.Preview(e.ctx, domain.CustomFeed{Name: "x", Slug: "x", Status: domain.StatusPublicado,
+		Rules: domain.Rules{Include: domain.Include{Eventos: []string{"ma"}}}})
+	require.NoError(t, err)
+	assert.Equal(t, 2, pv.Count)
+
+	_, errs, err := e.svc.Save(e.ctx, domain.CustomFeed{Name: "y", Slug: "y", Status: domain.StatusPublicado,
+		Rules: domain.Rules{Include: domain.Include{Eventos: []string{"xyz"}}}}, "")
+	require.NoError(t, err)
+	assert.Contains(t, errs, "eventos")
+}
+
+// Pages never wait for a registry reload: a stale copy is served while it
+// refreshes, and WarmRegistry (called by the scheduler) swaps it in.
+func TestRegistryServedStaleUntilWarm(t *testing.T) {
+	e := newEnv(t)
+	slow := service.New(service.Deps{Index: e.st, Reader: e.st, Feeds: e.st,
+		Clock: clock{time.Date(2026, 12, 7, 15, 0, 0, 0, time.UTC)}, RegistryTTL: time.Hour})
+	p, err := slow.Institutions(e.ctx, input.InstQuery{})
+	require.NoError(t, err)
+	assert.Equal(t, 9, p.KPIs.Total)
+	_, err = e.db.Write.ExecContext(e.ctx, `INSERT INTO t_cad_instituicao (cnpj_raiz, nome, em_funcionamento) VALUES ('12121212', 'NOVA S.A.', 1)`)
+	require.NoError(t, err)
+	p, err = slow.Institutions(e.ctx, input.InstQuery{})
+	require.NoError(t, err)
+	assert.Equal(t, 9, p.KPIs.Total, "cached copy")
+	require.NoError(t, slow.WarmRegistry(e.ctx))
+	p, err = slow.Institutions(e.ctx, input.InstQuery{})
+	require.NoError(t, err)
+	assert.Equal(t, 10, p.KPIs.Total)
 }

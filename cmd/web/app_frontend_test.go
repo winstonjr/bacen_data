@@ -46,6 +46,8 @@ func TestEndToEndApp(t *testing.T) {
 	require.NoError(t, err)
 	a.douSched.Tick(ctx)
 
+	// bacen_refined classifies; bacen_app reads ref_eventos.
+	a.refSched.Tick(ctx)
 	// bacen_app: the first run builds both indexes (A19).
 	a.appSched.Tick(ctx)
 	r := a.db.Read
@@ -93,6 +95,12 @@ func TestEndToEndApp(t *testing.T) {
 	assert.Contains(t, dou, "R$ 1.040.000.000,00")
 	assert.Contains(t, dou, "pesquisa.in.gov.br")
 
+	// A31: event filter (the DOU fixture decision is a capital increase).
+	ev := get(t, a, "/app/feed?evento=aumento_capital")
+	assert.Contains(t, ev, "Todos os eventos")
+	assert.Contains(t, ev, "R$ 1.040.000.000,00")
+	assert.NotContains(t, get(t, a, "/app/feed?evento=intervencao"), "R$ 1.040.000.000,00")
+
 	// A16: institutions list.
 	list := get(t, a, "/app/instituicoes")
 	assert.Contains(t, list, "em funcionamento")
@@ -130,7 +138,7 @@ func TestAppBoundaries(t *testing.T) {
 	allowedReads := map[string]bool{"ft_documentos": true, "rss_publicacoes": true, "cad_instituicao": true,
 		"cad_nome_historico": true, "cad_credito_trabalhador_current": true, "cad_eventos": true, "cad_baas_current": true,
 		"cad_unicad_conglomerados_current": true, "cad_unicad_sedes_current": true, "cad_ifdata_current": true,
-		"dou_eventos": true, "sqlite_master": true}
+		"dou_eventos": true, "ref_eventos": true, "sqlite_master": true}
 	from := regexp.MustCompile(`(?i)\b(?:FROM|JOIN)\s+([a-z_][a-z0-9_]*)`)
 	write := regexp.MustCompile(`(?i)\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|UPDATE|DELETE\s+FROM|CREATE\s+(?:VIRTUAL\s+|UNIQUE\s+)?(?:TABLE|INDEX|VIEW))\s+([a-z_][a-z0-9_]*)`)
 	root := "../../features/bacen_app"

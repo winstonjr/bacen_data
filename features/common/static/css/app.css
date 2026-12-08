@@ -65,6 +65,11 @@ table.list th { background: #f1f5f9; font-weight: 600; }
 .picker-results { border: 1px solid var(--line); border-radius: 4px; max-height: 280px; overflow-y: auto; background: #fff; }
 .picker-results div { padding: 6px 10px; border-bottom: 1px solid var(--line); }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.evtags { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 6px; }
+.evtag { font-size: 12px; padding: 1px 8px; border-radius: 4px; background: #e0f2fe; color: #1c3d5a; }
+.evtag.adverso { background: #fde2e2; color: #621b18; font-weight: 600; }
+.alert { background: #fcebea; border: 1px solid #ef5753; color: #621b18; border-radius: 6px; padding: 10px 14px; margin-bottom: 12px; }
+.alert a { color: #621b18; text-decoration: underline; }
 @media (max-width: 760px) {
   .app-body { flex-direction: column; }
   .app-menu { width: 100%; border-right: 0; border-bottom: 1px solid var(--line); }

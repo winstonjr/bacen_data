@@ -49,6 +49,15 @@ templ Home(p input.HomePage) {
 				<a href="/app/feed?tipo=dou">Ver decisões do BCB</a>
 			</div>
 		</div>
+		if len(p.Highlights) > 0 {
+			<div class="card" id="destaques">
+				<h2>Destaques</h2>
+				for _, it := range p.Highlights {
+					<div class="muted" style="font-size:13px">{ date(it.Date) }</div>
+					@itemRow(it, false)
+				}
+			</div>
+		}
 		if len(p.DayItems) > 0 {
 			<div class="day">Comunicados e atos de { date(p.Day) }</div>
 			for _, it := range p.DayItems {
@@ -86,7 +95,16 @@ templ Feed(p input.FeedPage) {
 					}
 				</div>
 			}
+			<div class="filters" aria-label="Eventos">
+				<a class={ "chip", templ.KV("on", p.Query.Evento == "") } href={ templ.SafeURL(eventoURL(p.Query, "")) }>Todos os eventos</a>
+				for _, e := range p.Eventos {
+					<a class={ "chip", templ.KV("on", p.Query.Evento == e.Key) } href={ templ.SafeURL(eventoURL(p.Query, e.Key)) }>{ e.Label }</a>
+				}
+			</div>
 			<form method="get" action="/app/feed" class="filters">
+				if p.Query.Evento != "" {
+					<input type="hidden" name="evento" value={ p.Query.Evento }/>
+				}
 				if p.Filter.Key != "" {
 					<input type="hidden" name="tipo" value={ p.Filter.Key }/>
 				}
@@ -277,6 +295,19 @@ templ InstitutionRows(p input.InstitutionsPage) {
 
 templ Institution(p input.InstitutionPage) {
 	@common.AppLayout(display(p.Inst.Nome), common.AppInstituicoes, "", menu(p.Shell), "", user(p.Shell)) {
+		if p.Banner != nil {
+			<div class="alert" role="alert" id="banner">
+				<i class="fas fa-exclamation-triangle"></i>
+				<strong>{ p.Banner.Label }</strong>
+				if p.Banner.Stage != "" {
+					({ p.Banner.Stage })
+				}
+				em { date(p.Banner.Date) }
+				if p.Banner.Link != "" {
+					· <a href={ templ.SafeURL(p.Banner.Link) }>{ p.Banner.Doc }</a>
+				}
+			</div>
+		}
 		<h1 class="page">{ display(p.Inst.Nome) }</h1>
 		<p class="sub">
 			CNPJ raiz { raiz(p.Inst.Raiz) } · { p.Inst.Segmento }

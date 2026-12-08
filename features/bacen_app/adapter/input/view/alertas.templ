@@ -261,6 +261,15 @@ templ AlertEdit(f input.AlertForm) {
 				</div>
 			</fieldset>
 			<fieldset>
+				<legend>3b. Eventos classificados (nenhum marcado = desligado)</legend>
+				<div style="font-size:13px">
+					for _, e := range domain.EventoFilterOrder {
+						<label style="display:inline;font-weight:normal;margin-right:8px;white-space:nowrap"><input type="checkbox" name="evento" value={ e } checked?={ has(f.Alert.Rules.Include.Eventos, e) }/> { domain.EventoLabel(e) }</label>
+					}
+				</div>
+				@fieldErr(f.Errors, "eventos")
+			</fieldset>
+			<fieldset>
 				<legend>4. Palavras-chave (qualquer uma, uma por linha)</legend>
 				<textarea name="keywords" rows="3" style="width:100%">{ joinLines(f.Alert.Rules.Keywords) }</textarea>
 			</fieldset>

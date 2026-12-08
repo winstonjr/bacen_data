@@ -137,6 +137,25 @@ It imports nothing from other slices, writes only `dou_*` tables, reads the `cad
 CNPJs, and sends its requests through the shared `bcbhttp.Client` (`Do`, one request, no retries) with its own gap
 between requests (`gap_seconds`, default 3 s).
 
+### `bacen_refined`: rule-based events for atos and comunicados (first slice)
+
+Spec: `docs/specs/bacen_refined.md`. Plan: `docs/plans/bacen_refined.md`. Idea: `docs/ideas/bacen_refined_layer.md`.
+
+```
+features/bacen_refined/
+  domain/                   PlainText, Fold (folded text with offsets back to the plain text, de-hyphenation),
+                            CNPJ/CGC and process finders, registry name matcher, lexicon (RulesVersion), Classifier
+  port/input/               Classifier (Run), Status (Snapshot, Samples, Lookup)
+  port/output/              Repo, StatusReader, Clock
+  service/                  incremental run by content hash and rules version, status read model
+  store/                    migration 001_init (ref_* tables, view ref_eventos)
+  sync/                     scheduler (every 5 min; waits for the source views)
+  adapter/input/            GET /bko/refined (?evento=, ?doc=)
+```
+
+It reads only `ft_documentos`, `cad_instituicao`, `cad_nome_historico` and `dou_eventos`, writes only `ref_*`
+(`cmd/web/refined_test.go` checks it), and keeps its tables in `raw_bc_rss.db` (open decision R-D1 in the spec).
+
 ### `bacen_app`: the end-user frontend at `/app`
 
 Spec: `docs/specs/bacen_app.md`. Plan: `docs/plans/bacen_app.md`. Wireframes and decisions: `docs/ideas/app_frontend.md`.
@@ -167,7 +186,7 @@ need a session (cookie `bacen_sessao`, CSRF token on every signed POST); public 
 custom-feed rules and evaluation; the alert job runs after every index run.
 
 It imports nothing from other slices. It reads only the views listed in its spec §3 (`ft_documentos`,
-`rss_publicacoes`, `cad_*` views including `cad_baas_current`, `dou_eventos`) and writes only `app_*` tables;
+`rss_publicacoes`, `cad_*` views including `cad_baas_current`, `dou_eventos`, `ref_eventos`) and writes only `app_*` tables;
 `cmd/web/app_frontend_test.go` (A24) greps the slice's SQL to keep it that way. Each raw feature owns its view:
 `bacen_rss` rebuilds `rss_publicacoes` at migrate and registry sync, `bacen_fulltext` rebuilds `ft_documentos` at
 bootstrap, `bacen_cadastro` (migration 004) and `bacen_dou` (migration 002) define theirs in migrations.
@@ -223,6 +242,12 @@ Tables in `raw_bc_rss.db`: `settings` (runtime knobs), `feeds` (registry, seeded
 - Views `dou_decisoes_current` and `dou_eventos` (one row per decision and type, with `page_id`/`ordem` and the
   portal page link): the contract read by `bacen_app` and `bacen_refined`.
 
+`bacen_refined` adds (migration namespace `bacen_refined`):
+- `ref_state`, `ref_documents` (one row per classified ato/comunicado, tema, rules version), `ref_labels` (evento,
+  stage, polarity, confidence, source, span), `ref_mentions` (CNPJ raiz, how, source), `ref_processos`,
+  `ref_review_queue`.
+- View `ref_eventos`: one row per document × evento × institution, plus the DOU decisions mapped to the same codes.
+
 `bacen_app` adds (migration namespace `bacen_app`):
 - `app_docs`: one row per indexed document or RSS item (kind, type, number, plain ementa, date, Brasília day, links).
 - `app_search`: FTS5 over título, ementa and full text (`unicode61 remove_diacritics 2`), rowid shared with `app_docs`.
@@ -263,6 +288,9 @@ with `pdf_url`), `cad_baas_current` (`bacen_cadastro`).
   become notifications, immediate e-mails and due daily/weekly digests go to the outbox, and pending messages are sent
   when an SMTP relay is configured (three attempts).
 
+- **BACEN Refined** (`features/bacen_refined/sync`), every 5 min: classifies new or changed atos/comunicados, and
+  everything again when `RulesVersion` rises (~18 s for the live corpus).
+
 ## Data Flow
 
 ```
@@ -274,7 +302,7 @@ BACEN RSS feeds
    → bacen_cadastro (Unicad files, IF.data quarters, Olinda snapshots, MTE Crédito do Trabalhador page) → raw_bc_rss.db (cad_*)
    → bacen_dou (DOU Seção 3 search portal → page PDFs → BCB decisions) → raw_bc_rss.db (dou_*)
    → bacen_app (search and mention indexes, custom feeds) → raw_bc_rss.db (app_*) → /app pages
-   → (future) bacen_refined (classification, entities)
+   → bacen_refined (rule-based events and institutions) → raw_bc_rss.db (ref_*)
    → controller + templ views (HTMX) → user
 ```
 

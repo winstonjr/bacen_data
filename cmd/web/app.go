@@ -30,6 +30,9 @@ import (
 	ftservice "bacen/features/bacen_fulltext/service"
 	ftstore "bacen/features/bacen_fulltext/store"
 	ftsync "bacen/features/bacen_fulltext/sync"
+	refservice "bacen/features/bacen_refined/service"
+	refstore "bacen/features/bacen_refined/store"
+	refsync "bacen/features/bacen_refined/sync"
 	"bacen/features/bacen_rss/adapter/output/atom"
 	"bacen/features/bacen_rss/adapter/output/bcbhttp"
 	"bacen/features/bacen_rss/adapter/output/discovery"
@@ -57,6 +60,7 @@ type config struct {
 	AppTick    time.Duration    // bacen_app indexer tick (0 = default 5 min)
 	SMTP       appmailer.Config // bacen_app e-mail relay; empty Host = e-mail off
 	BaseURL    string           // absolute base for links in e-mails (APP_BASE_URL)
+	RefTick    time.Duration    // bacen_refined classifier tick (0 = default 5 min)
 	HTTPClient *http.Client     // nil = default; tests inject a redirecting transport
 	Log        *slog.Logger
 }
@@ -76,6 +80,8 @@ type app struct {
 	douPDF   *doupdf.Extractor
 	appSvc   *appservice.Service
 	appSched *appsync.Scheduler
+	ref      *refservice.Service
+	refSched *refsync.Scheduler
 	client   *bcbhttp.Client // shared by every feature
 	mux      *http.ServeMux
 }
@@ -120,6 +126,13 @@ func build(ctx context.Context, cfg config) (*app, error) {
 	if err := dous.Migrate(ctx); err != nil {
 		_ = db.Close()
 		return nil, fmt.Errorf("migrate bacen_dou %s: %w", cfg.DBPath, err)
+	}
+	// bacen_refined shares the file, reads ft_documentos, the cad_* views and
+	// dou_eventos, and writes only ref_* tables (after bacen_dou's migrations).
+	refs := refstore.New(db)
+	if err := refs.Migrate(ctx); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("migrate bacen_refined %s: %w", cfg.DBPath, err)
 	}
 	// bacen_app shares the file, reads only the raw features' views and writes
 	// only app_* tables (its migrations run last).
@@ -198,12 +211,16 @@ func build(ctx context.Context, cfg config) (*app, error) {
 	appSvc := appservice.New(appservice.Deps{Index: apps, Reader: apps, Feeds: apps, Clock: realClock{}, Log: cfg.Log,
 		Accounts: apps, Alerts: apps, Outbox: apps, Mailer: appmailer.New(cfg.SMTP), BaseURL: cfg.BaseURL})
 
+	// bacen_refined: rule-based events for atos and comunicados.
+	ref := refservice.New(refservice.Deps{Repo: refs, Status: refs, Clock: realClock{}, Log: cfg.Log})
+
 	// 4. Background jobs
 	sched := bsync.New(svc, bsync.Config{Tick: cfg.Tick, Configure: client.Configure, Log: cfg.Log})
 	ftSched := ftsync.New(ft, ftsync.Config{Tick: cfg.FTTick, Log: cfg.Log})
 	cadSched := cadsync.New(cad, cadsync.Config{Tick: cfg.CadTick, Log: cfg.Log})
 	douSched := dousync.New(dou, dousync.Config{Tick: cfg.DouTick, Log: cfg.Log})
 	appSched := appsync.New(appSvc, appsync.Config{Tick: cfg.AppTick, Alerts: appSvc, Log: cfg.Log})
+	refSched := refsync.New(ref, refsync.Config{Tick: cfg.RefTick, Log: cfg.Log})
 
 	// 5. Routes
 	mux := http.NewServeMux()
@@ -211,10 +228,10 @@ func build(ctx context.Context, cfg config) (*app, error) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok"))
 	})
-	registerRoutes(mux, svc, ft, cad, dou, appSvc)
+	registerRoutes(mux, svc, ft, cad, dou, appSvc, ref)
 
 	return &app{db: db, store: st, svc: svc, sched: sched, ft: ft, ftSched: ftSched, cad: cad, cadSched: cadSched,
-		dou: dou, douSched: douSched, douPDF: douPDF, appSvc: appSvc, appSched: appSched, client: client, mux: mux}, nil
+		dou: dou, douSched: douSched, douPDF: douPDF, appSvc: appSvc, appSched: appSched, ref: ref, refSched: refSched, client: client, mux: mux}, nil
 }
 
 func (a *app) Close() error {

@@ -28,6 +28,13 @@ templ itemRow(it domain.Item, showWhy bool) {
 				}
 			}
 		</div>
+		if len(it.Events) > 0 {
+			<div class="evtags">
+				for _, e := range it.Events {
+					<span class={ "evtag", templ.KV("adverso", e.Adverse) } data-evento={ e.Code }>{ e.Label }</span>
+				}
+			</div>
+		}
 		if it.Title != "" && it.Title != itemHeadline(it) {
 			<div class="title">{ it.Title }</div>
 		}

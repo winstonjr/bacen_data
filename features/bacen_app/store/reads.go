@@ -46,6 +46,16 @@ func docQuery(f output.DocFilter) (string, []any) {
 		where = append(where, `d.published_at >= ?`)
 		args = append(args, ts(f.Since))
 	}
+	if f.Evento != "" {
+		where = append(where, `d.doc_key IN (SELECT doc_key FROM ref_eventos WHERE fonte = 'ato_comunicado'
+  AND (evento = ? OR evento_pai = ?))`)
+		args = append(args, f.Evento, f.Evento)
+	}
+	if len(f.Keys) > 0 {
+		ph, a := placeholders(f.Keys)
+		where = append(where, `d.doc_key IN (`+ph+`)`)
+		args = append(args, a...)
+	}
 	if !f.Until.IsZero() {
 		where = append(where, `d.published_at < ?`)
 		args = append(args, ts(f.Until))
@@ -445,6 +455,84 @@ GROUP BY tipo ORDER BY COUNT(*) DESC`, domain.KindNorma)
 			return nil, err
 		}
 		out = append(out, t)
+	}
+	return out, rows.Err()
+}
+
+// DocEvents implements output.Reader: the classified events of documents (one
+// row per document and evento).
+func (s *Store) DocEvents(ctx context.Context, docKeys []string) ([]output.EventRow, error) {
+	if len(docKeys) == 0 {
+		return nil, nil
+	}
+	ph, args := placeholders(docKeys)
+	return s.eventRows(ctx, `SELECT fonte, doc_key, COALESCE(tipo, ''), COALESCE(numero, ''), data, evento,
+  COALESCE(estagio, ''), polaridade, '' FROM ref_eventos WHERE doc_key IN (`+ph+`)
+GROUP BY doc_key, evento ORDER BY doc_key, evento`, args...)
+}
+
+// Events implements output.Reader.
+func (s *Store) Events(ctx context.Context, q output.EventQuery) ([]output.EventRow, error) {
+	var where []string
+	var args []any
+	if len(q.Eventos) > 0 {
+		var ors []string
+		for _, e := range q.Eventos {
+			if e == "ma" {
+				ors = append(ors, `evento_pai = 'ma'`)
+				continue
+			}
+			ors = append(ors, `evento = ?`)
+			args = append(args, e)
+		}
+		where = append(where, "("+strings.Join(ors, " OR ")+")")
+	}
+	if q.Fonte != "" {
+		where = append(where, `fonte = ?`)
+		args = append(args, q.Fonte)
+	}
+	if q.Polaridade != "" {
+		where = append(where, `polaridade = ?`)
+		args = append(args, q.Polaridade)
+	}
+	if !q.AllRoots {
+		if len(q.Roots) == 0 {
+			return nil, nil
+		}
+		ph, a := placeholders(q.Roots)
+		where = append(where, `cnpj_raiz IN (`+ph+`)`)
+		args = append(args, a...)
+	}
+	if !q.Since.IsZero() {
+		where = append(where, `data >= ?`)
+		args = append(args, q.Since.In(domain.BRT).Format("2006-01-02"))
+	}
+	sqlq := `SELECT fonte, doc_key, COALESCE(tipo, ''), COALESCE(numero, ''), data, evento, COALESCE(estagio, ''),
+  polaridade, COALESCE(cnpj_raiz, '') FROM ref_eventos`
+	if len(where) > 0 {
+		sqlq += ` WHERE ` + strings.Join(where, " AND ")
+	}
+	sqlq += ` ORDER BY data DESC, doc_key DESC`
+	if q.Limit > 0 {
+		sqlq += ` LIMIT ?`
+		args = append(args, q.Limit)
+	}
+	return s.eventRows(ctx, sqlq, args...)
+}
+
+func (s *Store) eventRows(ctx context.Context, q string, args ...any) ([]output.EventRow, error) {
+	rows, err := s.r.QueryContext(ctx, q, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []output.EventRow
+	for rows.Next() {
+		var e output.EventRow
+		if err := rows.Scan(&e.Fonte, &e.DocKey, &e.Tipo, &e.Numero, &e.Data, &e.Evento, &e.Estagio, &e.Polaridade, &e.Raiz); err != nil {
+			return nil, err
+		}
+		out = append(out, e)
 	}
 	return out, rows.Err()
 }

@@ -7,6 +7,7 @@ const (
 	SectionCadastro = "cadastro"
 	SectionDOU      = "dou"
 	SectionAppFeeds = "app-feeds"
+	SectionRefined  = "refined"
 	SectionAccounts = "contas"
 )
 
@@ -21,6 +22,7 @@ var navSections = []struct {
 	{SectionCadastro, NavItem{Href: "/bko/cadastro", Icon: "fa-university", Label: "Cadastro"}},
 	{SectionDOU, NavItem{Href: "/bko/dou", Icon: "fa-newspaper", Label: "DOU Seção 3"}},
 	{SectionAppFeeds, NavItem{Href: "/bko/feeds-personalizados", Icon: "fa-filter", Label: "Feeds personalizados"}},
+	{SectionRefined, NavItem{Href: "/bko/refined", Icon: "fa-tags", Label: "Eventos (refinado)"}},
 	{SectionAccounts, NavItem{Href: "/bko/contas", Icon: "fa-users", Label: "Contas"}},
 }
 

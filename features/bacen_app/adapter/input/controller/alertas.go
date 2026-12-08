@@ -269,7 +269,7 @@ func (h *handlers) suggested(w http.ResponseWriter, r *http.Request, v *input.Vi
 
 func (h *handlers) previewAlert(w http.ResponseWriter, r *http.Request, v *input.Viewer) {
 	a := parseAlert(r)
-	if in := a.Rules.Include; !in.Mentions && !in.Registry && !in.DOU {
+	if in := a.Rules.Include; !in.Mentions && !in.Registry && !in.DOU && len(in.Eventos) == 0 {
 		render(w, r, http.StatusOK, view.PreviewBox(input.Preview{}, domain.FieldErrors{"include": "Escolha ao menos uma opção em \"O que entra\"."}))
 		return
 	}

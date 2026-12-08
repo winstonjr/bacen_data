@@ -47,6 +47,9 @@ func feedURL(base string, q input.FeedQuery, tipo, decisao string, page int) str
 	if q.Q != "" {
 		v.Set("q", q.Q)
 	}
+	if q.Evento != "" {
+		v.Set("evento", q.Evento)
+	}
 	if page > 1 {
 		v.Set("pagina", strconv.Itoa(page))
 	}
@@ -54,6 +57,12 @@ func feedURL(base string, q input.FeedQuery, tipo, decisao string, page int) str
 		return base
 	}
 	return base + "?" + v.Encode()
+}
+
+// eventoURL is the Feed URL with another event filter ("" clears it).
+func eventoURL(q input.FeedQuery, evento string) string {
+	q.Evento = evento
+	return feedURL("/app/feed", q, q.Tipo, q.Decisao, 1)
 }
 
 func feedBase(p input.FeedPage) string {

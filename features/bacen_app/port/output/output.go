@@ -84,7 +84,25 @@ type DocFilter struct {
 	Until      time.Time // exclusive
 	Day        string    // YYYY-MM-DD, Brasília
 	Rank       bool      // order by FTS rank (with FTS) instead of date
+	Evento     string    // has this classified event (code or "ma"), via ref_eventos
+	Keys       []string  // only these doc keys
 	Offset     int
+	Limit      int
+}
+
+// EventRow is a row of bacen_refined's ref_eventos view.
+type EventRow struct {
+	Fonte, DocKey, Tipo, Numero, Data, Evento, Estagio, Polaridade, Raiz string
+}
+
+// EventQuery selects ref_eventos rows.
+type EventQuery struct {
+	Eventos    []string // codes; "ma" = every ma.*; empty = all
+	Fonte      string   // ato_comunicado | dou | "" (both)
+	Polaridade string
+	Roots      []string
+	AllRoots   bool
+	Since      time.Time
 	Limit      int
 }
 
@@ -172,6 +190,10 @@ type Reader interface {
 	CountMentions(ctx context.Context, raiz string) (int, error)
 	RegistryEvents(ctx context.Context, f EventFilter) ([]RegistryEvent, error)
 	DOUEvents(ctx context.Context, f EventFilter) ([]domain.DOURow, error)
+	// DocEvents returns the classified events of these documents.
+	DocEvents(ctx context.Context, docKeys []string) ([]EventRow, error)
+	// Events returns ref_eventos rows, newest first.
+	Events(ctx context.Context, q EventQuery) ([]EventRow, error)
 	LastDocDay(ctx context.Context, kinds []string) (string, error)
 	LatestCT(ctx context.Context) (date string, count int, err error)
 	LatestUnicad(ctx context.Context) (string, error)

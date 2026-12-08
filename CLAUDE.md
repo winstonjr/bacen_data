@@ -9,9 +9,10 @@ Implemented:
 - `features/bacen_fulltext`: full text of atos, comunicados and normativos, plus PDFs for documents without text, in the same DB; status page at `/bko/fulltext`.
 - `features/bacen_cadastro`: registry of supervised institutions (Unicad monthly files since 2007, IF.data cadastro quarters since 2000, BaaS and verified-domain snapshots, and the MTE list of institutions enabled for Crédito do Trabalhador with its history as events in `cad_eventos`) in the same DB; page with CNPJ lookup at `/bko/cadastro`.
 - `features/bacen_app`: the end-user frontend at `/app` (Início, Feed with custom feeds, Instituições, Instituição, Normas, reader, global search) over the raw features' views, with its own FTS5 search index and document → institution mention index; custom feeds are edited at `/bko/feeds-personalizados`. Phase 4 adds accounts (created at `/bko/contas` with a one-time password link), sign-in, and alerts at `/app/alertas` (custom-feed rules with an owner; notifications, optional e-mail through SMTP).
+- `features/bacen_refined` (first slice): rule-based events (tema, evento, estágio, polaridade) and the institutions they concern for every ato and comunicado, plus the DOU decisions mapped to the same codes, in the view `ref_eventos`; status page at `/bko/refined`. Raise `RulesVersion` in `features/bacen_refined/domain/rules.go` when a rule change alters the output.
 - `features/bacen_dou`: BCB corporate decisions (capital changes, control transfers, authorisations, cancellations…) published in the DOU Seção 3 since 2020, collected from the public DOU search portal as page PDFs and parsed per decision, in the same DB; status page with CNPJ lookup at `/bko/dou`.
 
-Next: `bacen_refined` (`docs/ideas/bacen_refined_layer.md`), then accounts and alerts for `/app` (`docs/ideas/app_frontend.md`). Specs, plans and task lists are under `docs/`. Keep `docs/architecture.md` and this file current as features land.
+Next: later `bacen_refined` slices (people, roles, norm relations; the review-queue batch), accounts and alerts for `/app` (`docs/ideas/app_frontend.md`). Specs, plans and task lists are under `docs/`. Keep `docs/architecture.md` and this file current as features land.
 
 ## Architecture
 
