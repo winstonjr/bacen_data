@@ -1,6 +1,7 @@
 # Spec: `bacen_refined`, first slice: rule-based events for atos and comunicados
 
-Status: written 2026-12-07 under the user's instruction to proceed overnight without review; **review pending**.
+Status: written 2026-12-07 under the user's instruction to proceed overnight without review and implemented before
+review; **approved 2026-12-08** (R-D1 and the cancellation polarity decided, §7).
 Idea and decisions: `docs/ideas/bacen_refined_layer.md` (D1–D5), `docs/ideas/app_frontend.md` §5 item 2. IDs here
 use the prefix **R**.
 
@@ -32,9 +33,12 @@ Claude Code batch later), the gold set measurement (a sample check is done in §
 Reads only views: `ft_documentos` (bacen_fulltext), `cad_instituicao`, `cad_nome_historico` (bacen_cadastro),
 `dou_eventos` (bacen_dou). Writes only `ref_*` tables.
 
-**Storage (open decision R-D1).** The idea doc sketched a separate `refined_bc.db`. This slice keeps `ref_*` tables
-in `raw_bc_rss.db`, because every consumer reads through SQL views and a view cannot span two database files
-without `ATTACH` on every connection. Moving to a separate file later only changes the store and the view owner.
+**Storage (decision R-D1).** The idea doc sketched a separate `refined_bc.db`. This slice keeps `ref_*` tables
+in `raw_bc_rss.db`. The user prefers a separate file only if it costs the same, and it doesn't: `ref_eventos` joins
+`ref_*` with `dou_eventos`, and `bacen_app` filters `app_docs` by `ref_eventos` in subqueries. SQLite doesn't let a
+view in one file read tables in another, so a separate file would need `ATTACH` on every pooled connection,
+temporary views recreated per connection, and cross-file queries in `bacen_app`. Moving later only changes the store
+and the view owner.
 
 ## 4. Behaviour
 
@@ -58,8 +62,9 @@ without `ATTACH` on every connection. Moving to a separate file later only chang
 - **Estágio** (per evento): `intencao_pedido`, `consulta_publica`, `aprovado_decretado`, `prorrogado`,
   `encerrado_cessado`, `arquivado`, `indeferido`, `retificacao`; empty when the text gives none.
 - **Polaridade** (per evento): `adverso` (liquidation or intervention decreed, RAET, asset freeze, inquiry,
-  sanction, intention to cancel an authorisation), `expansao` (constitution, capital increase, branch abroad),
-  `neutro` otherwise (including the end of a liquidation).
+  sanction, the BCB's intention to cancel an authorisation), `expansao` (constitution, capital increase, branch abroad),
+  `neutro` otherwise (including the end of a liquidation, and an institution's own request or declaração to
+  cancel, R-D4).
 - Every label stores its **span** (the matched words and their offsets in the ementa or text), the **source**
   (`ementa` | `texto`), a **confidence** (0.9 ementa, 0.7 text) and the **extractor version** (`rules-<n>`).
 
@@ -121,13 +126,13 @@ no evento code and are left out.
 ## 7. Decisions
 | # | Decision |
 |---|---|
-| R-D1 | **Open**: `ref_*` in `raw_bc_rss.db` instead of `refined_bc.db` (§3). |
+| R-D1 | `ref_*` in `raw_bc_rss.db`, not `refined_bc.db`: a separate file would make queries harder (§3). Decided 2026-12-08. |
 | R-D2 | Rules only; the review queue is for a later Claude Code batch (idea D4). |
 | R-D3 | First slice = events and institutions; people, roles and norm relations later. |
+| R-D4 | A voluntary cancellation ("pedido de cancelamento", declarações) stays `neutro`; only cancellations imposed by the BCB are `adverso`. Decided 2026-12-08. |
 
 ## 8. Open questions
-- R-D1 above.
-- Whether a voluntary cancellation ("pedido de cancelamento") should stay `neutro` (as now) or be `adverso`.
+None.
 
 ## 9. Acceptance Tests
 
