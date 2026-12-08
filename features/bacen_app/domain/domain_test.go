@@ -25,6 +25,9 @@ func TestNormalizeRaizAndCNPJ(t *testing.T) {
 	assert.Equal(t, "34337707", r)
 	_, ok = NormalizeRaiz("34.337.707/0001-01") // bad check digit
 	assert.False(t, ok)
+	r, ok = QueryRaiz("34.337.707/0001-01") // the search box is lenient
+	assert.True(t, ok)
+	assert.Equal(t, "34337707", r)
 	_, ok = NormalizeRaiz("Resolução 613")
 	assert.False(t, ok)
 	assert.Equal(t, "34.337.707", FormatRaiz("34337707"))

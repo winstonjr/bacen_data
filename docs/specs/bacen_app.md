@@ -375,3 +375,52 @@ Feature: bacen_app, the end-user frontend at /app
 4. Custom feeds: rule engine, back-office editor, `/app/feed/<slug>`.
 5. *DOU*: `dou_eventos` gains `page_id`/`ordem`; decisions in the Feed, Início, timeline and custom feeds (A25–A30).
 6. End-to-end test, docs, live run (index build time, mention counts), PR to `uat`.
+
+## 11. Live results (copy of the live DB, 2026-12-07)
+
+Measured on a snapshot of `raw_bc_rss.db` (the live file stays with the running app until this ships), with the
+collectors paused.
+
+**Index build.** The first run indexed 65,115 documents in 30.5 s: 44,129 comunicados, 14,961 normas, 1,394 Atos do
+Presidente, 706 Atos de Diretor and 3,925 RSS items. The app tables add ~370 MB to the file. A first version that
+deleted FTS rows by `doc_key` took ~20 min; FTS rows now share the rowid of their `app_docs` row.
+
+**Mentions.** 69,407 links on 20,393 documents: 30,650 by CNPJ (3,158 institutions) and 38,757 by name (3,235
+institutions), from 15,176 matchable names (current and old, ≥ 3 tokens after legal suffixes, ambiguous names kept only
+when exactly one institution holds them as its current name). The most-mentioned names are the public banks (Banco do
+Brasil 898, BNDES 530, Caixa 504); they are real mentions. Old names count too: Kirton Bank gets its HSBC-era
+mentions. No rule change was needed (§8).
+
+**Page timings** (warm, three requests each, the slowest shown):
+
+| Page | Time |
+|---|---|
+| `/app` | 130 ms |
+| `/app/feed` | 39 ms |
+| `/app/feed?tipo=dou&decisao=capital` | 9 ms |
+| `/app/feed?q=liquidação` | 203 ms |
+| `/app/instituicoes` | 88 ms |
+| `/app/instituicoes/34337707` | 6 ms |
+| `/app/busca?q=money+plus` | 3 ms |
+| `/app/busca?q=liquidacao+extrajudicial` | 12 ms |
+| reader, `/app/normas` | < 10 ms |
+
+All within §5 (300 ms for lists and the institution page, 500 ms for search). The registry (5.6k institutions and
+25k names) is cached in memory for 5 minutes; joining the `cad_instituicao` view per page cost ~90 ms and was dropped.
+
+**"Parceiros".** Built in the back office with Credifit SCD (39.676.772), QI SCD (32.402.502) with its conglomerado,
+BMP SCD (34.337.707), BMP SCMEPP (11.581.339) and TMB SCD (65.815.966), including publications, registry events and
+DOU decisions. The picker finds BMP SCD and BMP SCMEPP for "money plus" with their old names (A13). The feed shows
+Ato do Presidente nº 1.396 and Comunicados nº 46.438/46.454 (BMP), nº 46.335 (TMB), the QI Corretora items "via
+conglomerado de QI SCD", the Crédito do Trabalhador events of BMP and QI, and Credifit's capital increases in the
+DOU; the preview counted 12 items in the last 6 months. Difference from A9: Ato nº 1.396 also prints the CNPJs, so
+its reason is "o CNPJ … está no texto" (a CNPJ match wins over a name match).
+
+**Differences from the plan.**
+- `rss_publicacoes` and `ft_documentos` are rebuilt by their stores (their tables are created at runtime), not
+  created in migrations; `ft_documentos` hands out HTML and UTC timestamps, so `bacen_app` stores plain text and
+  Brasília days in `app_docs` and the list pages never read the view.
+- `ft_documentos` gained `pdf_url` for the reader's "PDF original" link.
+- The indexer waits for the raw views at first start (they appear at the raw features' bootstrap).
+- In the search box a full CNPJ with wrong check digits still opens its institution; check digits stay mandatory for
+  mentions in texts.

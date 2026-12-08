@@ -31,6 +31,19 @@ func NormalizeRaiz(s string) (string, bool) {
 	return "", false
 }
 
+// QueryRaiz is NormalizeRaiz for what people type in a search box: a full
+// CNPJ with wrong check digits still names its raiz.
+func QueryRaiz(s string) (string, bool) {
+	if r, ok := NormalizeRaiz(s); ok {
+		return r, true
+	}
+	d := Digits(s)
+	if len(d) == 14 && len(d) == len(strings.Map(keepCNPJRune, s)) {
+		return d[:8], true
+	}
+	return "", false
+}
+
 func keepCNPJRune(r rune) rune {
 	switch {
 	case r >= '0' && r <= '9':

@@ -361,7 +361,7 @@ func (s *Service) Pick(ctx context.Context, q string) ([]input.PickerResult, err
 	if err != nil {
 		return nil, err
 	}
-	if r, ok := domain.NormalizeRaiz(q); ok {
+	if r, ok := domain.QueryRaiz(q); ok {
 		words = []string{r}
 	}
 	var list []output.Institution

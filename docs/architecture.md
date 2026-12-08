@@ -137,7 +137,37 @@ It imports nothing from other slices, writes only `dou_*` tables, reads the `cad
 CNPJs, and sends its requests through the shared `bcbhttp.Client` (`Do`, one request, no retries) with its own gap
 between requests (`gap_seconds`, default 3 s).
 
-`features/common` holds the base layout (`view/layout.templ`) and the shared sidebar (`view/nav.go`, `Nav(section)`) and the embedded static assets served at `/static/` (Tailwind CSS from `docs/base_template`, Font Awesome, HTMX 2). `features/shared/sqlite` opens databases (WAL, single writer + read-only pool) and runs namespaced migrations.
+### `bacen_app`: the end-user frontend at `/app`
+
+Spec: `docs/specs/bacen_app.md`. Plan: `docs/plans/bacen_app.md`. Wireframes and decisions: `docs/ideas/app_frontend.md`.
+
+```
+features/bacen_app/
+  domain/                   text folding and HTML → text, CNPJ finder, registry name matcher (≥ 3 tokens), search
+                            query parser (CNPJ, "<tipo> <número>", FTS5), custom feed rules + validation + reasons,
+                            feed items and day grouping (Brasília), DOU decisions (grouping, labels, R$), display names
+  port/input/               Pages (Home, Feed, CustomFeed, Document, Normas, Institutions, Institution, Search),
+                            FeedAdmin, Indexer; the read models the views render
+  port/output/              IndexRepo, Reader, FeedRepo, Clock
+  service/                  indexer (incremental by content hash, rebuild on IndexVersion), cached registry (5 min),
+                            page read models, custom feed evaluation (shared by /app and the back-office preview)
+  store/                    migration 001_init (app_docs, app_search FTS5, app_mentions, app_index_state,
+                            app_custom_feeds + rules); reads over the raw views
+  sync/                     indexer scheduler (every 5 min; waits for the raw views at first start)
+  adapter/input/controller/ GET /app, /app/busca, /app/feed, /app/feed/{slug}, /app/documentos/{feed}/{id},
+                            /app/normas, /app/instituicoes, /app/instituicoes/{raiz};
+                            /bko/feeds-personalizados (list, novo, {slug}, salvar, previa, instituicoes, chip)
+  adapter/input/view/       pages, components and back-office templ views
+```
+
+It imports nothing from other slices. It reads only the views listed in its spec §3 (`ft_documentos`,
+`rss_publicacoes`, `cad_*` views including `cad_baas_current`, `dou_eventos`) and writes only `app_*` tables;
+`cmd/web/app_frontend_test.go` (A24) greps the slice's SQL to keep it that way. Each raw feature owns its view:
+`bacen_rss` rebuilds `rss_publicacoes` at migrate and registry sync, `bacen_fulltext` rebuilds `ft_documentos` at
+bootstrap, `bacen_cadastro` (migration 004) and `bacen_dou` (migration 002) define theirs in migrations.
+
+`features/common` holds the base layout (`view/layout.templ`), the `/app` shell (`view/applayout.templ`, styles in
+`static/css/app.css`) and the shared sidebar (`view/nav.go`, `Nav(section)`) and the embedded static assets served at `/static/` (Tailwind CSS from `docs/base_template`, Font Awesome, HTMX 2). `features/shared/sqlite` opens databases (WAL, single writer + read-only pool) and runs namespaced migrations.
 
 ## Composition Root
 
@@ -184,8 +214,18 @@ Tables in `raw_bc_rss.db`: `settings` (runtime knobs), `feeds` (registry, seeded
   decision block.
 - `dou_decisoes` and `dou_decisao_tipos`: the parsed decisions of each page version and their subject types (capital
   amounts in cents).
-- Views `dou_decisoes_current` and `dou_eventos` (one row per decision and type, with the portal page link): the
-  contract read by `bacen_app` and `bacen_refined`.
+- Views `dou_decisoes_current` and `dou_eventos` (one row per decision and type, with `page_id`/`ordem` and the
+  portal page link): the contract read by `bacen_app` and `bacen_refined`.
+
+`bacen_app` adds (migration namespace `bacen_app`):
+- `app_docs`: one row per indexed document or RSS item (kind, type, number, plain ementa, date, Brasília day, links).
+- `app_search`: FTS5 over título, ementa and full text (`unicode61 remove_diacritics 2`), rowid shared with `app_docs`.
+- `app_mentions`: document → CNPJ raiz, found by CNPJ or by name.
+- `app_index_state`: index version, last run, counts.
+- `app_custom_feeds` and `app_custom_feed_rules`: custom feeds, append-only versions, one current per slug.
+
+Read-only views the raw features expose for it: `rss_publicacoes` (`bacen_rss`), `ft_documentos` (`bacen_fulltext`,
+with `pdf_url`), `cad_baas_current` (`bacen_cadastro`).
 
 ## Background Jobs
 
@@ -209,6 +249,10 @@ Tables in `raw_bc_rss.db`: `settings` (runtime knobs), `feeds` (registry, seeded
   - Once every month is done: a daily check of the last `check_days` business days every `check_hours` (default 12).
   - A firewall answer from the portal stops the tick; failed searches and pages back off up to `retry_max_hours`.
 
+- **BACEN App indexer** (`features/bacen_app/sync`), every 5 min: indexes new or changed documents (content hash) in
+  batches of 500, drops documents no longer current, rebuilds both indexes when `IndexVersion` rises. The first build
+  of the live DB (65k documents) takes ~30 s.
+
 ## Data Flow
 
 ```
@@ -219,7 +263,8 @@ BACEN RSS feeds
    → bacen_fulltext (full text by type + PDFs, change feed) → raw_bc_rss.db (ft_*)
    → bacen_cadastro (Unicad files, IF.data quarters, Olinda snapshots, MTE Crédito do Trabalhador page) → raw_bc_rss.db (cad_*)
    → bacen_dou (DOU Seção 3 search portal → page PDFs → BCB decisions) → raw_bc_rss.db (dou_*)
-   → (future) bacen_refined (classification, entities), bacen_search
+   → bacen_app (search and mention indexes, custom feeds) → raw_bc_rss.db (app_*) → /app pages
+   → (future) bacen_refined (classification, entities)
    → controller + templ views (HTMX) → user
 ```
 

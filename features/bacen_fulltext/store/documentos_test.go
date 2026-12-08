@@ -39,16 +39,16 @@ func TestDocumentosView_CurrentDocumentsOfEverySource(t *testing.T) { // A24
 
 	type doc struct {
 		Feed, ID, Tipo, Texto string
-		Link                  sql.NullString
+		Link, PDFURL          sql.NullString
 		HasPDF                int
 	}
-	rows, err := e.db.Read.QueryContext(e.ctx, `SELECT feed, id, tipo, COALESCE(texto,''), link, has_pdf FROM ft_documentos ORDER BY feed`)
+	rows, err := e.db.Read.QueryContext(e.ctx, `SELECT feed, id, tipo, COALESCE(texto,''), link, has_pdf, pdf_url FROM ft_documentos ORDER BY feed`)
 	require.NoError(t, err)
 	defer rows.Close()
 	var got []doc
 	for rows.Next() {
 		var d doc
-		require.NoError(t, rows.Scan(&d.Feed, &d.ID, &d.Tipo, &d.Texto, &d.Link, &d.HasPDF))
+		require.NoError(t, rows.Scan(&d.Feed, &d.ID, &d.Tipo, &d.Texto, &d.Link, &d.HasPDF, &d.PDFURL))
 		got = append(got, d)
 	}
 	require.Len(t, got, 2)
@@ -60,6 +60,8 @@ func TestDocumentosView_CurrentDocumentsOfEverySource(t *testing.T) { // A24
 	assert.Equal(t, "normativos", got[1].Feed)
 	assert.False(t, got[1].Link.Valid, "no bacen_rss row: no link")
 	assert.Equal(t, 1, got[1].HasPDF)
+	assert.True(t, got[1].PDFURL.Valid, "the stored file's BCB address")
+	assert.False(t, got[0].PDFURL.Valid)
 
 	// Same sources: the view is left as it is; no source: an empty view.
 	require.NoError(t, e.st.RebuildDocumentosView(e.ctx, sources))

@@ -45,7 +45,7 @@ func ParseQuery(raw string) Query {
 	if q.Raw == "" {
 		return q
 	}
-	if r, ok := NormalizeRaiz(q.Raw); ok {
+	if r, ok := QueryRaiz(q.Raw); ok {
 		q.Raiz = r
 		return q
 	}
