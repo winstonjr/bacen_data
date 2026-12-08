@@ -1,0 +1,115 @@
+package view
+
+import (
+	"bacen/features/bacen_refined/port/input"
+	"bacen/features/bacen_refined/port/output"
+	common "bacen/features/common/view"
+)
+
+// Page is the /bko/refined model.
+type Page struct {
+	Snap    input.Snapshot
+	Evento  string
+	Samples []output.DocLabel
+	Q       string
+	Doc     *output.DocDetail
+	NotFound bool
+}
+
+templ Refined(p Page) {
+	@common.Layout("Eventos (refinado)", common.Nav(common.SectionRefined)) {
+		<h2 class="text-xl mb-2">Eventos classificados (bacen_refined)</h2>
+		<div class="flex flex-wrap -mx-2 mb-4">
+			<div class="w-1/2 md:w-1/4 px-2 mb-2"><div class="bg-white border rounded p-3"><div class="text-2xl">{ itoa(p.Snap.State.RulesVersion) }</div><div class="text-grey-dark text-sm">versão das regras</div></div></div>
+			<div class="w-1/2 md:w-1/4 px-2 mb-2"><div class="bg-white border rounded p-3"><div class="text-2xl">{ thousands(p.Snap.State.Docs) }</div><div class="text-grey-dark text-sm">documentos classificados</div></div></div>
+			<div class="w-1/2 md:w-1/4 px-2 mb-2"><div class="bg-white border rounded p-3"><div class="text-2xl">{ thousands(p.Snap.State.Labels) }</div><div class="text-grey-dark text-sm">rótulos de evento</div></div></div>
+			<div class="w-1/2 md:w-1/4 px-2 mb-2"><div class="bg-white border rounded p-3"><div class="text-2xl" id="queue-size">{ thousands(p.Snap.QueueSize) }</div><div class="text-grey-dark text-sm">fila de revisão</div></div></div>
+		</div>
+		if p.Snap.Found {
+			<p class="text-sm text-grey-darker mb-3">Última execução: { when(p.Snap.State.LastRunAt) }</p>
+		} else {
+			<p class="text-sm text-grey-darker mb-3">Ainda não executado.</p>
+		}
+		<form method="get" action="/bko/refined" class="mb-4 flex flex-wrap items-center">
+			<input class="border rounded p-2 mr-2 mb-2" style="min-width:280px" type="text" name="doc" value={ p.Q } placeholder="Ato do Presidente 1396 ou atosecomunicados:136844"/>
+			<button class="bg-blue text-white py-2 px-4 rounded mb-2" type="submit">Consultar documento</button>
+		</form>
+		if p.NotFound {
+			<div class="bg-red-lightest border border-red-light p-2 mb-3 rounded">Documento não encontrado.</div>
+		}
+		if p.Doc != nil {
+			<div class="bg-white border rounded p-3 mb-4" id="doc">
+				<h3 class="text-lg mb-2">{ p.Doc.Tipo } nº { p.Doc.Numero } · { p.Doc.Data } · tema { p.Doc.Tema }</h3>
+				if p.Doc.Review != "" {
+					<p class="text-orange-dark mb-2">Na fila de revisão: { p.Doc.Review }</p>
+				}
+				<table class="w-full text-sm mb-2">
+					<thead><tr class="text-left bg-grey-lighter"><th class="p-1">Evento</th><th class="p-1">Estágio</th><th class="p-1">Polaridade</th><th class="p-1">Fonte</th><th class="p-1">Confiança</th><th class="p-1">Trecho</th></tr></thead>
+					<tbody>
+						for _, l := range p.Doc.Labels {
+							<tr class="border-t"><td class="p-1">{ l.Evento }</td><td class="p-1">{ l.Estagio }</td><td class="p-1">{ l.Polaridade }</td><td class="p-1">{ l.Source }</td><td class="p-1">{ conf(l.Confianca) }</td><td class="p-1">“{ l.Span }”</td></tr>
+						}
+					</tbody>
+				</table>
+				for _, m := range p.Doc.Mentions {
+					<div class="text-sm">{ raiz(m.Raiz) } { m.Nome } <span class="text-grey-dark">({ m.How }, { m.Source })</span></div>
+				}
+				if len(p.Doc.Processos) > 0 {
+					<div class="text-sm mt-1">Processos: { join(p.Doc.Processos) }</div>
+				}
+			</div>
+		}
+		<div class="flex flex-wrap -mx-2">
+			<div class="w-full lg:w-1/2 px-2">
+				<table class="w-full text-sm bg-white border mb-4">
+					<thead><tr class="text-left bg-grey-lighter"><th class="p-2">Evento</th><th class="p-2">Documentos</th><th class="p-2">Adversos</th></tr></thead>
+					<tbody>
+						for _, l := range p.Snap.Labels {
+							<tr class="border-t">
+								<td class="p-2"><a href={ templ.SafeURL("/bko/refined?evento=" + l.Evento) }>{ l.Label }</a> <span class="text-grey-dark">{ l.Evento }</span></td>
+								<td class="p-2">{ thousands(l.Docs) }</td>
+								<td class="p-2">{ thousands(l.Adverse) }</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+			<div class="w-full lg:w-1/2 px-2">
+				<table class="w-full text-sm bg-white border mb-4">
+					<thead><tr class="text-left bg-grey-lighter"><th class="p-2">Fila de revisão</th><th class="p-2">Documentos</th></tr></thead>
+					<tbody>
+						for _, q := range p.Snap.Queue {
+							<tr class="border-t"><td class="p-2">{ q.Reason }</td><td class="p-2">{ thousands(q.Docs) }</td></tr>
+						}
+					</tbody>
+				</table>
+				<table class="w-full text-sm bg-white border mb-4">
+					<thead><tr class="text-left bg-grey-lighter"><th class="p-2">Tema</th><th class="p-2">Documentos</th></tr></thead>
+					<tbody>
+						for _, t := range temaRows(p.Snap.Temas) {
+							<tr class="border-t"><td class="p-2">{ t.Key }</td><td class="p-2">{ thousands(t.N) }</td></tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		</div>
+		if p.Evento != "" {
+			<h3 class="text-lg mb-2" id="samples">Últimos documentos com { p.Evento }</h3>
+			<table class="w-full text-sm bg-white border">
+				<thead><tr class="text-left bg-grey-lighter"><th class="p-2">Documento</th><th class="p-2">Data</th><th class="p-2">Estágio</th><th class="p-2">Polaridade</th><th class="p-2">Trecho</th><th class="p-2">Instituições</th></tr></thead>
+				<tbody>
+					for _, s := range p.Samples {
+						<tr class="border-t">
+							<td class="p-2"><a href={ templ.SafeURL("/bko/refined?doc=" + s.DocKey) }>{ s.Tipo } nº { s.Numero }</a></td>
+							<td class="p-2">{ s.Data }</td>
+							<td class="p-2">{ s.Estagio }</td>
+							<td class="p-2">{ s.Polaridade }</td>
+							<td class="p-2">“{ s.Span }” <span class="text-grey-dark">({ s.Source })</span></td>
+							<td class="p-2">{ join(s.Institutions) }</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		}
+	}
+}

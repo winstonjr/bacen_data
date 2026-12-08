@@ -7,6 +7,7 @@ const (
 	SectionCadastro = "cadastro"
 	SectionDOU      = "dou"
 	SectionAppFeeds = "app-feeds"
+	SectionRefined  = "refined"
 )
 
 // navSections is the app-wide sidebar, in display order. Features add their
@@ -20,6 +21,7 @@ var navSections = []struct {
 	{SectionCadastro, NavItem{Href: "/bko/cadastro", Icon: "fa-university", Label: "Cadastro"}},
 	{SectionDOU, NavItem{Href: "/bko/dou", Icon: "fa-newspaper", Label: "DOU Seção 3"}},
 	{SectionAppFeeds, NavItem{Href: "/bko/feeds-personalizados", Icon: "fa-filter", Label: "Feeds personalizados"}},
+	{SectionRefined, NavItem{Href: "/bko/refined", Icon: "fa-tags", Label: "Eventos (refinado)"}},
 }
 
 // Nav returns the sidebar entries with the given section marked active.
