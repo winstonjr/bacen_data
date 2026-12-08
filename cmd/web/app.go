@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	appmailer "bacen/features/bacen_app/adapter/output/mailer"
@@ -83,7 +84,8 @@ type app struct {
 	ref      *refservice.Service
 	refSched *refsync.Scheduler
 	client   *bcbhttp.Client // shared by every feature
-	mux      *http.ServeMux
+	mux      *http.ServeMux  // feature routes, unguarded (feature tests use it)
+	handler  http.Handler    // what the server serves: mux behind the /bko guard
 }
 
 type realClock struct{}
@@ -228,10 +230,11 @@ func build(ctx context.Context, cfg config) (*app, error) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok"))
 	})
-	registerRoutes(mux, svc, ft, cad, dou, appSvc, ref)
+	registerRoutes(mux, svc, ft, cad, dou, appSvc, ref, strings.HasPrefix(cfg.BaseURL, "https://"))
 
 	return &app{db: db, store: st, svc: svc, sched: sched, ft: ft, ftSched: ftSched, cad: cad, cadSched: cadSched,
-		dou: dou, douSched: douSched, douPDF: douPDF, appSvc: appSvc, appSched: appSched, ref: ref, refSched: refSched, client: client, mux: mux}, nil
+		dou: dou, douSched: douSched, douPDF: douPDF, appSvc: appSvc, appSched: appSched, ref: ref, refSched: refSched, client: client, mux: mux,
+		handler: bkoGuard(mux, appSvc, appSvc)}, nil
 }
 
 func (a *app) Close() error {

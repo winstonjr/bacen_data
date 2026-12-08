@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"bacen/features/common"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -107,10 +108,12 @@ func (h *handlers) bkoSave(w http.ResponseWriter, r *http.Request) {
 		render(w, r, http.StatusUnprocessableEntity, view.BkoFeedEdit(form))
 		return
 	}
+	common.SetAuditObject(r.Context(), saved.Slug)
 	http.Redirect(w, r, "/bko/feeds-personalizados/"+saved.Slug+"?salvo=1", http.StatusSeeOther)
 }
 
 func (h *handlers) bkoPreview(w http.ResponseWriter, r *http.Request) {
+	common.SkipAudit(r.Context())
 	f, _ := parseFeed(r)
 	errs := domain.FieldErrors{}
 	if in := f.Rules.Include; !in.Mentions && !in.Registry && !in.DOU && len(in.Eventos) == 0 {

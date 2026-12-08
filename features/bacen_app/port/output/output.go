@@ -235,6 +235,11 @@ type AccountRepo interface {
 	TouchSession(ctx context.Context, hash string, now, expires time.Time) error
 	DeleteSession(ctx context.Context, hash string) error
 	DeleteSessions(ctx context.Context, accountID int64) error
+	// Back office (docs/specs/bko_acesso.md).
+	SetOperator(ctx context.Context, id int64, on bool) error
+	HasOperator(ctx context.Context) (bool, error)
+	RecordBkoAction(ctx context.Context, accountID int64, action, object string, now time.Time) error
+	BkoAudit(ctx context.Context, limit int) ([]domain.AuditEntry, error)
 }
 
 // Hit is a notification: an item that matched an alert.

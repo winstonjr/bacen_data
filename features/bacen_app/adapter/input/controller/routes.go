@@ -22,11 +22,13 @@ type Deps struct {
 	Auth     input.Auth
 	Alerts   input.Alerts
 	Accounts input.AccountsAdmin
+	// SecureCookie marks the session cookie Secure (APP_BASE_URL is https).
+	SecureCookie bool
 }
 
 // RegisterRoutes mounts /app/*, /bko/feeds-personalizados* and /bko/contas*.
 func RegisterRoutes(mux *http.ServeMux, d Deps) {
-	h := &handlers{pages: d.Pages, admin: d.Admin, auth: d.Auth, alerts: d.Alerts, accounts: d.Accounts}
+	h := &handlers{pages: d.Pages, admin: d.Admin, auth: d.Auth, alerts: d.Alerts, accounts: d.Accounts, secure: d.SecureCookie}
 	app := func(pattern string, fn http.HandlerFunc) { mux.Handle(pattern, h.withViewer(fn)) }
 	app("GET /app", h.home)
 	app("GET /app/{$}", h.home)
@@ -55,6 +57,7 @@ type handlers struct {
 	auth     input.Auth
 	alerts   input.Alerts
 	accounts input.AccountsAdmin
+	secure   bool
 }
 
 func render(w http.ResponseWriter, r *http.Request, status int, c templ.Component) {

@@ -282,7 +282,7 @@ templ AlertEdit(f input.AlertForm) {
 	}
 }
 
-templ BkoAccounts(list []domain.Account, emails []output.Email, link, flash string, errs domain.FieldErrors, email, name, company string) {
+templ BkoAccounts(list []domain.Account, emails []output.Email, audit []domain.AuditEntry, link, flash string, errs domain.FieldErrors, email, name, company string) {
 	@common.Layout("Contas", common.Nav(common.SectionAccounts)) {
 		<h2 class="text-xl mb-3">Contas do /app</h2>
 		if link != "" {
@@ -294,6 +294,7 @@ templ BkoAccounts(list []domain.Account, emails []output.Email, link, flash stri
 			<div class="bg-green-lightest border border-green-light p-3 mb-3 rounded">{ flash }</div>
 		}
 		<form method="post" action="/bko/contas/criar" class="bg-white border rounded p-3 mb-4">
+			@common.CSRFField()
 			<h3 class="mb-2">Nova conta</h3>
 			<div class="flex flex-wrap -mx-2">
 				<div class="w-full md:w-1/3 px-2 mb-2">
@@ -315,7 +316,7 @@ templ BkoAccounts(list []domain.Account, emails []output.Email, link, flash stri
 			<button class="bg-blue text-white py-2 px-4 rounded" type="submit">Criar e gerar link</button>
 		</form>
 		<table class="w-full text-sm bg-white border mb-6">
-			<thead><tr class="bg-grey-lighter text-left"><th class="p-2">E-mail</th><th class="p-2">Nome</th><th class="p-2">Empresa</th><th class="p-2">Situação</th><th class="p-2">Último acesso</th><th class="p-2">Alertas</th><th class="p-2"></th></tr></thead>
+			<thead><tr class="bg-grey-lighter text-left"><th class="p-2">E-mail</th><th class="p-2">Nome</th><th class="p-2">Empresa</th><th class="p-2">Situação</th><th class="p-2">Back-office</th><th class="p-2">Último acesso</th><th class="p-2">Alertas</th><th class="p-2"></th></tr></thead>
 			<tbody>
 				for _, a := range list {
 					<tr class="border-t">
@@ -330,6 +331,21 @@ templ BkoAccounts(list []domain.Account, emails []output.Email, link, flash stri
 							}
 						</td>
 						<td class="p-2">
+							<form method="post" action={ templ.SafeURL("/bko/contas/" + i64(a.ID) + "/bko") } class="inline">
+								@common.CSRFField()
+								if a.Bko {
+									<input type="hidden" name="bko" value="0"/>
+									<span class="text-green-dark">operador</span>
+									if !isSelf(ctx, a.ID) {
+										<button class="text-red ml-1" type="submit">remover acesso</button>
+									}
+								} else {
+									<input type="hidden" name="bko" value="1"/>
+									<button class="text-blue" type="submit">dar acesso</button>
+								}
+							</form>
+						</td>
+						<td class="p-2">
 							if a.LastLoginAt.IsZero() {
 								<span class="text-grey-dark">nunca</span>
 							} else {
@@ -339,9 +355,11 @@ templ BkoAccounts(list []domain.Account, emails []output.Email, link, flash stri
 						<td class="p-2">{ itoa(a.Alerts) }</td>
 						<td class="p-2 whitespace-no-wrap">
 							<form method="post" action={ templ.SafeURL("/bko/contas/" + i64(a.ID) + "/link") } class="inline">
+								@common.CSRFField()
 								<button class="text-blue" type="submit">link de senha</button>
 							</form>
 							<form method="post" action={ templ.SafeURL("/bko/contas/" + i64(a.ID) + "/ativa") } class="inline ml-2">
+								@common.CSRFField()
 								if a.Active {
 									<input type="hidden" name="active" value="0"/>
 									<button class="text-red" type="submit">desativar</button>
@@ -354,7 +372,7 @@ templ BkoAccounts(list []domain.Account, emails []output.Email, link, flash stri
 					</tr>
 				}
 				if len(list) == 0 {
-					<tr><td class="p-2 text-grey-dark" colspan="7">Nenhuma conta ainda.</td></tr>
+					<tr><td class="p-2 text-grey-dark" colspan="8">Nenhuma conta ainda.</td></tr>
 				}
 			</tbody>
 		</table>
@@ -367,6 +385,18 @@ templ BkoAccounts(list []domain.Account, emails []output.Email, link, flash stri
 				}
 				if len(emails) == 0 {
 					<tr><td class="p-2 text-grey-dark" colspan="6">Nenhum e-mail.</td></tr>
+				}
+			</tbody>
+		</table>
+		<h3 class="mb-2 mt-6">Ações no back-office</h3>
+		<table class="w-full text-sm bg-white border" id="audit">
+			<thead><tr class="bg-grey-lighter text-left"><th class="p-2">Quando</th><th class="p-2">Quem</th><th class="p-2">Ação</th><th class="p-2">Objeto</th></tr></thead>
+			<tbody>
+				for _, e := range audit {
+					<tr class="border-t"><td class="p-2">{ dateTime(e.At) }</td><td class="p-2">{ e.Account }</td><td class="p-2 font-mono">{ e.Action }</td><td class="p-2">{ e.Object }</td></tr>
+				}
+				if len(audit) == 0 {
+					<tr><td class="p-2 text-grey-dark" colspan="4">Nenhuma ação registrada.</td></tr>
 				}
 			</tbody>
 		</table>

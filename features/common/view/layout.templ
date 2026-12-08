@@ -21,7 +21,7 @@ templ Layout(title string, nav []NavItem) {
 			<script src="/static/js/htmx.min.js"></script>
 			<title>{ title } | BACEN RSS</title>
 		</head>
-		<body>
+		<body hx-headers={ csrfHeaders(ctx) }>
 			<div class="mx-auto bg-grey-lightest">
 				<div class="min-h-screen flex flex-col">
 					<header class="bg-nav">
@@ -30,6 +30,16 @@ templ Layout(title string, nav []NavItem) {
 								<i class="fas fa-rss pr-2 text-white"></i>
 								<h1 class="text-white p-2">BACEN RSS</h1>
 							</div>
+							if op := OperatorFrom(ctx); op != nil {
+								<div class="p-1 mx-3 inline-flex items-center text-white text-sm">
+									<i class="fas fa-user pr-2"></i>
+									<span class="pr-3">{ op.Name }</span>
+									<form method="post" action="/app/sair" class="inline">
+										@CSRFField()
+										<button type="submit" class="text-white underline">Sair</button>
+									</form>
+								</div>
+							}
 						</div>
 					</header>
 					<div class="flex flex-1">

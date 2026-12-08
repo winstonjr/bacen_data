@@ -20,12 +20,13 @@ import (
 
 // registerRoutes mounts shared static assets and calls each feature's RegisterRoutes.
 func registerRoutes(mux *http.ServeMux, status input.Status, ftStatus ftinput.Status, cadStatus cadinput.Status, douStatus douinput.Status,
-	app *appservice.Service, refStatus refinput.Status) {
+	app *appservice.Service, refStatus refinput.Status, secureCookie bool) {
 	mux.Handle("GET /static/", common.StaticHandler())
 	controller.RegisterRoutes(mux, status)
 	ftcontroller.RegisterRoutes(mux, ftStatus)
 	cadcontroller.RegisterRoutes(mux, cadStatus)
 	doucontroller.RegisterRoutes(mux, douStatus)
-	appcontroller.RegisterRoutes(mux, appcontroller.Deps{Pages: app, Admin: app, Auth: app, Alerts: app, Accounts: app})
+	appcontroller.RegisterRoutes(mux, appcontroller.Deps{Pages: app, Admin: app, Auth: app, Alerts: app, Accounts: app,
+		SecureCookie: secureCookie})
 	refcontroller.RegisterRoutes(mux, refStatus)
 }

@@ -66,6 +66,7 @@ templ BkoFeedEdit(f FeedForm) {
 			<div class="bg-red-lightest border border-red-light text-red-darker p-2 mb-3 rounded">Corrija os campos marcados; nada foi salvo.</div>
 		}
 		<form method="post" action="/bko/feeds-personalizados/salvar" id="feed-form">
+			@common.CSRFField()
 			<input type="hidden" name="prev_slug" value={ f.PrevSlug }/>
 			<div class="flex flex-wrap -mx-2">
 				<div class="w-full md:w-1/2 px-2 mb-3">
