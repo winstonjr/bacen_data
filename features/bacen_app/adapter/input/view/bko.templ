@@ -1,0 +1,200 @@
+package view
+
+import (
+	"bacen/features/bacen_app/domain"
+	"bacen/features/bacen_app/port/input"
+	common "bacen/features/common/view"
+)
+
+// FeedForm is the editor state.
+type FeedForm struct {
+	Feed     domain.CustomFeed
+	PrevSlug string
+	IsNew    bool
+	Errors   domain.FieldErrors
+	Names    map[string]string // raiz → name for the chips
+	Segments []string
+	Saved    string // flash message
+}
+
+templ BkoFeeds(list []input.FeedSummary) {
+	@common.Layout("Feeds personalizados", common.Nav(common.SectionAppFeeds)) {
+		<div class="flex justify-between items-center mb-4">
+			<h2 class="text-xl">Feeds personalizados</h2>
+			<a href="/bko/feeds-personalizados/novo" class="bg-blue hover:bg-blue-dark text-white py-2 px-4 rounded no-underline">Novo feed</a>
+		</div>
+		<table class="w-full text-sm bg-white border">
+			<thead><tr class="bg-grey-lighter text-left"><th class="p-2">Nome</th><th class="p-2">Endereço</th><th class="p-2">Situação</th><th class="p-2">Instituições</th><th class="p-2">Versões</th><th class="p-2">Posição</th></tr></thead>
+			<tbody>
+				for _, f := range list {
+					<tr class="border-t">
+						<td class="p-2"><a href={ templ.SafeURL("/bko/feeds-personalizados/" + f.Slug) }>{ f.Name }</a></td>
+						<td class="p-2">/app/feed/{ f.Slug }</td>
+						<td class="p-2">{ f.Status }</td>
+						<td class="p-2">{ itoa(len(f.Rules.Institutions)) }</td>
+						<td class="p-2">{ itoa(f.Versions) }</td>
+						<td class="p-2">{ itoa(f.Position) }</td>
+					</tr>
+				}
+				if len(list) == 0 {
+					<tr><td class="p-2 text-grey-dark" colspan="6">Nenhum feed ainda.</td></tr>
+				}
+			</tbody>
+		</table>
+	}
+}
+
+templ fieldErr(errs domain.FieldErrors, key string) {
+	if errs[key] != "" {
+		<div class="text-red text-sm mt-1" data-error={ key }>{ errs[key] }</div>
+	}
+}
+
+templ BkoFeedEdit(f FeedForm) {
+	@common.Layout("Feed personalizado", common.Nav(common.SectionAppFeeds)) {
+		<h2 class="text-xl mb-2">
+			if f.IsNew {
+				Novo feed personalizado
+			} else {
+				{ f.Feed.Name } <span class="text-grey-dark text-base">versão { itoa(f.Feed.Version) } · { f.Feed.Status }</span>
+			}
+		</h2>
+		if f.Saved != "" {
+			<div class="bg-green-lightest border border-green-light text-green-darker p-2 mb-3 rounded">{ f.Saved }</div>
+		}
+		if len(f.Errors) > 0 {
+			<div class="bg-red-lightest border border-red-light text-red-darker p-2 mb-3 rounded">Corrija os campos marcados; nada foi salvo.</div>
+		}
+		<form method="post" action="/bko/feeds-personalizados/salvar" id="feed-form">
+			<input type="hidden" name="prev_slug" value={ f.PrevSlug }/>
+			<div class="flex flex-wrap -mx-2">
+				<div class="w-full md:w-1/2 px-2 mb-3">
+					<label class="block font-bold mb-1">Nome no menu</label>
+					<input class="border rounded w-full p-2" type="text" name="name" value={ f.Feed.Name } maxlength="40"/>
+					@fieldErr(f.Errors, "name")
+				</div>
+				<div class="w-full md:w-1/4 px-2 mb-3">
+					<label class="block font-bold mb-1">Endereço (slug)</label>
+					<input class="border rounded w-full p-2" type="text" name="slug" value={ f.Feed.Slug }/>
+					@fieldErr(f.Errors, "slug")
+				</div>
+				<div class="w-full md:w-1/4 px-2 mb-3">
+					<label class="block font-bold mb-1">Posição</label>
+					<input class="border rounded w-full p-2" type="number" name="position" value={ itoa(f.Feed.Position) }/>
+				</div>
+				<div class="w-full px-2 mb-3">
+					<label class="block font-bold mb-1">Descrição</label>
+					<input class="border rounded w-full p-2" type="text" name="description" value={ f.Feed.Description }/>
+				</div>
+			</div>
+			<fieldset class="border rounded p-3 mb-3">
+				<legend class="font-bold px-1">1. Instituições</legend>
+				<div id="inst-chips">
+					for _, in := range f.Feed.Rules.Institutions {
+						@InstChip(in.Raiz, f.Names[in.Raiz], in.Conglomerado)
+					}
+				</div>
+				@fieldErr(f.Errors, "institutions")
+				<input class="border rounded w-full p-2 mt-2" type="search" name="picker_q" placeholder="Buscar por nome, nome antigo ou CNPJ"
+					hx-get="/bko/feeds-personalizados/instituicoes" hx-trigger="input changed delay:300ms, search" hx-target="#picker-results" hx-include="this"/>
+				<div id="picker-results" class="mt-1"></div>
+			</fieldset>
+			<fieldset class="border rounded p-3 mb-3">
+				<legend class="font-bold px-1">2. Atributos do cadastro <span class="font-normal text-grey-dark">(qualquer um)</span></legend>
+				<label class="mr-4"><input type="checkbox" name="attr_ct" value="1" checked?={ f.Feed.Rules.Attrs.CreditoTrabalhador }/> habilitada no Crédito do Trabalhador</label>
+				<label class="mr-4"><input type="checkbox" name="attr_baas" value="1" checked?={ f.Feed.Rules.Attrs.BaaSProvider }/> provedora de BaaS</label>
+				<div class="mt-2">
+					Porte:
+					for _, s := range domain.Sizes {
+						<label class="mr-2"><input type="checkbox" name="attr_porte" value={ s } checked?={ has(f.Feed.Rules.Attrs.Sizes, s) }/> { s }</label>
+					}
+					@fieldErr(f.Errors, "sizes")
+				</div>
+				<div class="mt-2">
+					<label class="block mb-1">Segmentos</label>
+					<select name="attr_segmento" multiple size="5" class="border rounded w-full p-1">
+						for _, s := range f.Segments {
+							<option value={ s } selected?={ has(f.Feed.Rules.Attrs.Segments, s) }>{ s }</option>
+						}
+					</select>
+				</div>
+			</fieldset>
+			<fieldset class="border rounded p-3 mb-3">
+				<legend class="font-bold px-1">3. O que entra</legend>
+				<label class="mr-4"><input type="checkbox" name="inc_mencoes" value="1" checked?={ f.Feed.Rules.Include.Mentions }/> publicações que citam a instituição</label>
+				<label class="mr-4"><input type="checkbox" name="inc_cadastro" value="1" checked?={ f.Feed.Rules.Include.Registry }/> eventos do cadastro</label>
+				<label class="mr-4"><input type="checkbox" name="inc_dou" value="1" checked?={ f.Feed.Rules.Include.DOU }/> Decisões do BCB no DOU</label>
+				@fieldErr(f.Errors, "include")
+				<div class="mt-2 text-sm">
+					Tipos de decisão (nenhum marcado = todos):
+					for _, t := range domain.DOUTipoOrder {
+						<label class="mr-2 whitespace-no-wrap"><input type="checkbox" name="dou_tipo" value={ t } checked?={ has(f.Feed.Rules.Include.DOUTipos, t) }/> { domain.DOUTipoLabels[t] }</label>
+					}
+					@fieldErr(f.Errors, "dou_tipos")
+				</div>
+			</fieldset>
+			<fieldset class="border rounded p-3 mb-3">
+				<legend class="font-bold px-1">4. Palavras-chave <span class="font-normal text-grey-dark">(qualquer uma, uma por linha)</span></legend>
+				<textarea name="keywords" rows="3" class="border rounded w-full p-2">{ joinLines(f.Feed.Rules.Keywords) }</textarea>
+			</fieldset>
+			<div class="flex flex-wrap items-center">
+				<button class="bg-white border border-blue text-blue py-2 px-4 rounded mr-2 mb-2" type="submit" name="acao" value="rascunho">Salvar rascunho</button>
+				<button class="bg-blue text-white py-2 px-4 rounded mr-2 mb-2" type="submit" name="acao" value="publicar">Salvar e publicar</button>
+				if !f.IsNew {
+					<button class="bg-white border border-grey text-grey-darker py-2 px-4 rounded mr-2 mb-2" type="submit" name="acao" value="ocultar">Ocultar</button>
+				}
+				<button class="bg-white border border-grey text-grey-darker py-2 px-4 rounded mr-2 mb-2" type="button" hx-post="/bko/feeds-personalizados/previa" hx-include="#feed-form" hx-target="#preview">Prévia</button>
+			</div>
+		</form>
+		<div id="preview" class="mt-3"></div>
+	}
+}
+
+templ InstChip(raiz, name string, congl bool) {
+	<div class="chipbox inline-block bg-grey-lighter rounded px-2 py-1 mr-2 mb-2 text-sm">
+		<input type="hidden" name="inst" value={ raiz }/>
+		{ name } <span class="text-grey-dark">{ domain.FormatRaiz(raiz) }</span>
+		<label class="ml-2"><input type="checkbox" name={ "congl_" + raiz } value="1" checked?={ congl }/> com o conglomerado prudencial</label>
+		<button type="button" class="ml-2 text-red" title="Remover" hx-get="/bko/feeds-personalizados/vazio" hx-target="closest .chipbox" hx-swap="outerHTML">×</button>
+	</div>
+}
+
+templ PickerResults(list []input.PickerResult) {
+	<div class="border rounded bg-white" style="max-height:280px;overflow-y:auto">
+		for _, r := range list {
+			<div class="p-2 border-b" data-raiz={ r.Raiz }>
+				<button type="button" class="bg-blue text-white text-xs py-1 px-2 rounded mr-2"
+					hx-get={ "/bko/feeds-personalizados/chip?raiz=" + r.Raiz } hx-target="#inst-chips" hx-swap="beforeend">Adicionar</button>
+				<strong>{ r.Nome }</strong> <span class="text-grey-dark">{ domain.FormatRaiz(r.Raiz) } · { r.Segmento }</span>
+				if len(r.OldNames) > 0 {
+					<div class="text-xs text-grey-dark ml-2">antes: { joinNames(r.OldNames) }</div>
+				}
+			</div>
+		}
+		if len(list) == 0 {
+			<div class="p-2 text-grey-dark">Nenhuma instituição.</div>
+		}
+	</div>
+}
+
+templ PreviewBox(p input.Preview, errs domain.FieldErrors) {
+	<div class="bg-white border rounded p-3">
+		if len(errs) > 0 {
+			<div class="text-red">
+				for _, e := range errs {
+					<div>{ e }</div>
+				}
+			</div>
+		} else {
+			<h3 class="text-lg mb-2"><span id="preview-count">{ itoa(p.Count) }</span> itens nos últimos 6 meses</h3>
+			for _, it := range p.Latest {
+				<div class="border-t py-2 text-sm">
+					<span class="text-grey-dark">{ date(it.Date) }</span> · <strong>{ previewLabel(it) }</strong> { it.Title }
+					if len(it.Reasons) > 0 {
+						<div class="text-green-darker text-xs">por que aparece: { joinReasons(it.Reasons) }</div>
+					}
+				</div>
+			}
+		}
+	</div>
+}

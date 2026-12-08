@@ -182,4 +182,8 @@ func TestRegistryTextsAndShortName(t *testing.T) {
 		RegistryEventText("credito_trabalhador.data_alterada", "BMP", `{"old":"2025-03-21","new":"2025-04-01"}`))
 	assert.Equal(t, "BMP SCD", ShortName("BMP SOCIEDADE DE CRÉDITO DIRETO S.A"))
 	assert.Equal(t, "Money Plus SCMEPP", ShortName("Money Plus Sociedade de Crédito ao Microempreendedor e à Empresa de Pequeno Porte Ltda."))
+	assert.Equal(t, "BMP SCMEPP", ShortName("BMP SOCIEDADE DE CRÉDITO AO MICROEMPREENDEDOR E A EMPRESA DE PEQUENO PORTE LTDA"))
+	assert.Equal(t, "Banco Pine", ShortName("BANCO PINE S.A."))
+	assert.Equal(t, "BMP Sociedade de Crédito Direto S.A", DisplayCase("BMP SOCIEDADE DE CRÉDITO DIRETO S.A"))
+	assert.Equal(t, "Cooperativa de Crédito ao Associado", DisplayCase("COOPERATIVA DE CRÉDITO AO ASSOCIADO"))
 }

@@ -7,6 +7,9 @@ import (
 	"net/http"
 	"time"
 
+	appservice "bacen/features/bacen_app/service"
+	appstore "bacen/features/bacen_app/store"
+	appsync "bacen/features/bacen_app/sync"
 	cadgovbr "bacen/features/bacen_cadastro/adapter/output/govbr"
 	cadolinda "bacen/features/bacen_cadastro/adapter/output/olinda"
 	cadunicad "bacen/features/bacen_cadastro/adapter/output/unicad"
@@ -50,6 +53,7 @@ type config struct {
 	CadTick    time.Duration // bacen_cadastro scheduler tick (0 = cad_settings.tick_seconds)
 	DouTick    time.Duration // bacen_dou scheduler tick (0 = dou_settings.tick_seconds)
 	DouNoWait  bool          // tests: no gap between DOU portal requests
+	AppTick    time.Duration // bacen_app indexer tick (0 = default 5 min)
 	HTTPClient *http.Client  // nil = default; tests inject a redirecting transport
 	Log        *slog.Logger
 }
@@ -67,6 +71,8 @@ type app struct {
 	dou      *douservice.Service
 	douSched *dousync.Scheduler
 	douPDF   *doupdf.Extractor
+	appSvc   *appservice.Service
+	appSched *appsync.Scheduler
 	client   *bcbhttp.Client // shared by every feature
 	mux      *http.ServeMux
 }
@@ -111,6 +117,13 @@ func build(ctx context.Context, cfg config) (*app, error) {
 	if err := dous.Migrate(ctx); err != nil {
 		_ = db.Close()
 		return nil, fmt.Errorf("migrate bacen_dou %s: %w", cfg.DBPath, err)
+	}
+	// bacen_app shares the file, reads only the raw features' views and writes
+	// only app_* tables (its migrations run last).
+	apps := appstore.New(db)
+	if err := apps.Migrate(ctx); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("migrate bacen_app %s: %w", cfg.DBPath, err)
 	}
 
 	// 2. Outbound adapters (one shared, rate-limited client)
@@ -177,11 +190,15 @@ func build(ctx context.Context, cfg config) (*app, error) {
 		return nil, err
 	}
 
+	// bacen_app: the /app frontend over the raw features' views.
+	appSvc := appservice.New(appservice.Deps{Index: apps, Reader: apps, Feeds: apps, Clock: realClock{}, Log: cfg.Log})
+
 	// 4. Background jobs
 	sched := bsync.New(svc, bsync.Config{Tick: cfg.Tick, Configure: client.Configure, Log: cfg.Log})
 	ftSched := ftsync.New(ft, ftsync.Config{Tick: cfg.FTTick, Log: cfg.Log})
 	cadSched := cadsync.New(cad, cadsync.Config{Tick: cfg.CadTick, Log: cfg.Log})
 	douSched := dousync.New(dou, dousync.Config{Tick: cfg.DouTick, Log: cfg.Log})
+	appSched := appsync.New(appSvc, appsync.Config{Tick: cfg.AppTick, Log: cfg.Log})
 
 	// 5. Routes
 	mux := http.NewServeMux()
@@ -189,10 +206,10 @@ func build(ctx context.Context, cfg config) (*app, error) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok"))
 	})
-	registerRoutes(mux, svc, ft, cad, dou)
+	registerRoutes(mux, svc, ft, cad, dou, appSvc, appSvc)
 
 	return &app{db: db, store: st, svc: svc, sched: sched, ft: ft, ftSched: ftSched, cad: cad, cadSched: cadSched,
-		dou: dou, douSched: douSched, douPDF: douPDF, client: client, mux: mux}, nil
+		dou: dou, douSched: douSched, douPDF: douPDF, appSvc: appSvc, appSched: appSched, client: client, mux: mux}, nil
 }
 
 func (a *app) Close() error {

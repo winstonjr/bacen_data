@@ -23,6 +23,10 @@ const IndexBatch = 500
 func (s *Service) Index(ctx context.Context) (input.IndexResult, error) {
 	start := s.d.Clock.Now()
 	var res input.IndexResult
+	if ready, err := s.d.Index.SourcesReady(ctx); err != nil || !ready {
+		res.NotReady = true
+		return res, err
+	}
 	st, found, err := s.d.Index.IndexState(ctx)
 	if err != nil {
 		return res, err

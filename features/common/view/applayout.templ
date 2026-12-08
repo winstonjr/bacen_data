@@ -1,0 +1,66 @@
+package view
+
+// AppMenuFeed is a custom feed listed under Feed in the /app menu.
+type AppMenuFeed struct {
+	Slug string
+	Name string
+}
+
+// App sections accepted by AppLayout.
+const (
+	AppInicio       = "inicio"
+	AppFeed         = "feed"
+	AppInstituicoes = "instituicoes"
+	AppNormas       = "normas"
+)
+
+// AppLayout is the /app shell (bacen_app §4.1): top bar with the global
+// search, side menu with the Feed submenu (Todos + published custom feeds),
+// light base_template look; at phone width the menu stacks above the content.
+templ AppLayout(title, active, activeFeed string, feeds []AppMenuFeed, q string) {
+	<!DOCTYPE html>
+	<html lang="pt-BR">
+		<head>
+			<meta charset="UTF-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+			<link rel="stylesheet" href="/static/css/styles.css"/>
+			<link rel="stylesheet" href="/static/css/all.css"/>
+			<link rel="stylesheet" href="/static/css/app.css"/>
+			<script src="/static/js/htmx.min.js"></script>
+			<title>{ title } | BACEN Monitor</title>
+		</head>
+		<body class="app">
+			<header class="app-top">
+				<a href="/app" class="app-brand"><i class="fas fa-landmark"></i> BACEN Monitor</a>
+				<form action="/app/busca" method="get" class="app-search" role="search">
+					<i class="fas fa-search"></i>
+					<input type="search" name="q" value={ q } placeholder="Buscar instituição, CNPJ, norma ou texto" aria-label="Buscar"/>
+				</form>
+			</header>
+			<div class="app-body">
+				<nav class="app-menu" aria-label="Menu">
+					<ul>
+						<li class={ templ.KV("active", active == AppInicio) }><a href="/app"><i class="fas fa-home"></i> Início</a></li>
+						<li class={ templ.KV("active", active == AppFeed) }>
+							<a href="/app/feed"><i class="fas fa-stream"></i> Feed</a>
+							<ul class="app-submenu">
+								<li class={ templ.KV("active", active == AppFeed && activeFeed == "") }><a href="/app/feed">Todos</a></li>
+								for _, f := range feeds {
+									<li class={ templ.KV("active", active == AppFeed && activeFeed == f.Slug) }>
+										<a href={ templ.SafeURL("/app/feed/" + f.Slug) }>{ f.Name }</a>
+									</li>
+								}
+							</ul>
+						</li>
+						<li class={ templ.KV("active", active == AppInstituicoes) }><a href="/app/instituicoes"><i class="fas fa-university"></i> Instituições</a></li>
+						<li class={ templ.KV("active", active == AppNormas) }><a href="/app/normas"><i class="fas fa-balance-scale"></i> Normas</a></li>
+					</ul>
+				</nav>
+				<main class="app-main">
+					{ children... }
+				</main>
+			</div>
+			<footer class="app-foot">Dados públicos do Banco Central do Brasil e do Diário Oficial da União.</footer>
+		</body>
+	</html>
+}

@@ -13,6 +13,14 @@ import (
 
 const stateName = "documents"
 
+// SourcesReady implements output.IndexRepo.
+func (s *Store) SourcesReady(ctx context.Context) (bool, error) {
+	var n int
+	err := s.r.QueryRowContext(ctx, `SELECT COUNT(*) FROM sqlite_master WHERE type = 'view'
+AND name IN ('ft_documentos', 'rss_publicacoes', 'cad_instituicao', 'dou_eventos')`).Scan(&n)
+	return n == 4, err
+}
+
 // IndexState implements output.IndexRepo.
 func (s *Store) IndexState(ctx context.Context) (output.IndexState, bool, error) {
 	var st output.IndexState
@@ -196,15 +204,22 @@ func (s *Store) SaveDocs(ctx context.Context, docs []output.IndexedDoc, now time
 			return err
 		}
 		day := d.PublishedAt.In(domain.BRT).Format("2006-01-02")
-		if _, err := tx.ExecContext(ctx, `INSERT INTO app_docs (doc_key, kind, feed, doc_id, tipo, numero, titulo, ementa,
+		res, err := tx.ExecContext(ctx, `INSERT INTO app_docs (doc_key, kind, feed, doc_id, tipo, numero, titulo, ementa,
   published_at, day, link, revogado, cancelado, has_pdf, pdf_url, content_hash, indexed_at)
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			d.Key, d.Kind, d.Feed, d.ID, d.Tipo, d.Numero, d.Titulo, d.Ementa, ts(d.PublishedAt), day, d.Link,
-			boolInt(d.Revogado), boolInt(d.Cancelado), boolInt(d.HasPDF), nullIfEmpty(d.PDFURL), d.ContentHash, ts(now)); err != nil {
+			boolInt(d.Revogado), boolInt(d.Cancelado), boolInt(d.HasPDF), nullIfEmpty(d.PDFURL), d.ContentHash, ts(now))
+		if err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO app_search (doc_key, titulo, ementa, texto) VALUES (?, ?, ?, ?)`,
-			d.Key, d.Titulo, d.Ementa, d.Texto); err != nil {
+		rowid, err := res.LastInsertId()
+		if err != nil {
+			return err
+		}
+		// app_search rows share the rowid of their app_docs row, so lookups
+		// and deletes never scan the FTS table.
+		if _, err := tx.ExecContext(ctx, `INSERT INTO app_search (rowid, doc_key, titulo, ementa, texto) VALUES (?, ?, ?, ?, ?)`,
+			rowid, d.Key, d.Titulo, d.Ementa, d.Texto); err != nil {
 			return err
 		}
 		for _, m := range d.Mentions {
@@ -218,7 +233,8 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 }
 
 func deleteDoc(ctx context.Context, tx *sql.Tx, key string) error {
-	for _, q := range []string{`DELETE FROM app_mentions WHERE doc_key = ?`, `DELETE FROM app_search WHERE doc_key = ?`,
+	for _, q := range []string{`DELETE FROM app_mentions WHERE doc_key = ?`,
+		`DELETE FROM app_search WHERE rowid = (SELECT rowid FROM app_docs WHERE doc_key = ?)`,
 		`DELETE FROM app_docs WHERE doc_key = ?`} {
 		if _, err := tx.ExecContext(ctx, q, key); err != nil {
 			return err

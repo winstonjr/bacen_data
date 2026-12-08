@@ -209,6 +209,7 @@ type FeedAdmin interface {
 
 // IndexResult summarises an index run.
 type IndexResult struct {
+	NotReady bool // the raw views do not exist yet
 	Rebuilt  bool
 	Indexed  int
 	Deleted  int

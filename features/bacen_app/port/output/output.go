@@ -55,6 +55,9 @@ type IndexState struct {
 
 // IndexRepo is the indexer's persistence.
 type IndexRepo interface {
+	// SourcesReady reports whether the raw features have created the views
+	// the indexer reads (they are built at their bootstrap).
+	SourcesReady(ctx context.Context) (bool, error)
 	IndexState(ctx context.Context) (IndexState, bool, error)
 	SaveIndexState(ctx context.Context, st IndexState) error
 	ResetIndex(ctx context.Context) error

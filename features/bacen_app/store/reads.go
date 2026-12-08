@@ -20,7 +20,7 @@ func docQuery(f output.DocFilter) (string, []any) {
 	var args []any
 	from := `app_docs d`
 	if f.FTS != "" {
-		from = `app_search s JOIN app_docs d ON d.doc_key = s.doc_key`
+		from = `app_search s JOIN app_docs d ON d.rowid = s.rowid`
 		where = append(where, `app_search MATCH ?`)
 		args = append(args, f.FTS)
 	}
@@ -153,9 +153,10 @@ func (s *Store) Mentions(ctx context.Context, docKeys []string) ([]output.Mentio
 		return nil, nil
 	}
 	ph, args := placeholders(docKeys)
-	rows, err := s.r.QueryContext(ctx, `SELECT m.doc_key, m.cnpj_raiz, m.how, COALESCE(i.nome, '')
-FROM app_mentions m LEFT JOIN cad_instituicao i ON i.cnpj_raiz = m.cnpj_raiz
-WHERE m.doc_key IN (`+ph+`) ORDER BY m.doc_key, m.how, i.nome`, args...)
+	// Names come from the service's cached registry; joining the
+	// cad_instituicao view here would cost ~90 ms per page.
+	rows, err := s.r.QueryContext(ctx, `SELECT m.doc_key, m.cnpj_raiz, m.how, ''
+FROM app_mentions m WHERE m.doc_key IN (`+ph+`) ORDER BY m.doc_key, m.how, m.cnpj_raiz`, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -197,9 +198,11 @@ func (s *Store) RegistryEvents(ctx context.Context, f output.EventFilter) ([]out
 		where = append(where, `e.event_date >= ?`)
 		args = append(args, f.Since.In(domain.BRT).Format("2006-01-02"))
 	}
-	q := `SELECT e.id, e.cnpj_raiz, COALESCE(i.nome, (SELECT c.nome FROM cad_credito_trabalhador_current c
+	// The registry name is resolved by the service (cached); the Crédito do
+	// Trabalhador name is the fallback for institutions outside the registry.
+	q := `SELECT e.id, e.cnpj_raiz, COALESCE((SELECT c.nome FROM cad_credito_trabalhador_current c
     WHERE c.cnpj_raiz = e.cnpj_raiz LIMIT 1), e.cnpj_raiz), e.evento, COALESCE(e.event_date, ''), COALESCE(e.detail_json, ''), e.fonte
-FROM cad_eventos e LEFT JOIN cad_instituicao i ON i.cnpj_raiz = e.cnpj_raiz`
+FROM cad_eventos e`
 	if len(where) > 0 {
 		q += ` WHERE ` + strings.Join(where, " AND ")
 	}

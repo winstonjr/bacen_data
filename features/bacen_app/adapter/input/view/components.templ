@@ -1,0 +1,69 @@
+package view
+
+import "bacen/features/bacen_app/domain"
+
+templ itemRow(it domain.Item, showWhy bool) {
+	<div class="item">
+		<div class="head">
+			for _, l := range itemBadges(it) {
+				<span class={ "badge", it.Kind }>{ l }</span>
+			}
+			if it.Link != "" && it.Kind != domain.KindDOU {
+				if it.External {
+					<a href={ templ.SafeURL(it.Link) } target="_blank" rel="noopener">{ itemHeadline(it) }</a>
+				} else {
+					<a href={ templ.SafeURL(it.Link) }>{ itemHeadline(it) }</a>
+				}
+			} else if it.Kind != domain.KindDOU {
+				<span>{ itemHeadline(it) }</span>
+			}
+			if it.Kind == domain.KindDOU {
+				if len(it.Institutions) > 0 && it.Institutions[0].Raiz != "" {
+					<a href={ templ.SafeURL(instURL(it.Institutions[0].Raiz)) }>{ display(it.Institutions[0].Name) }</a>
+				} else if len(it.Institutions) > 0 {
+					<span>{ display(it.Institutions[0].Name) }</span>
+				}
+				if it.Link != "" {
+					<a href={ templ.SafeURL(it.Link) } target="_blank" rel="noopener" class="muted" title="Página do DOU"><i class="fas fa-external-link-alt"></i> DOU</a>
+				}
+			}
+		</div>
+		if it.Title != "" && it.Title != itemHeadline(it) {
+			<div class="title">{ it.Title }</div>
+		}
+		if it.Detail != "" {
+			<div class="detail">{ it.Detail }</div>
+		}
+		if it.Kind != domain.KindDOU && it.Kind != domain.KindCadastro && len(it.Institutions) > 0 {
+			<div class="insts">
+				for _, r := range it.Institutions {
+					if r.Raiz != "" {
+						<a class="inst" href={ templ.SafeURL(instURL(r.Raiz)) }>{ r.Short }</a>
+					} else {
+						<span class="inst">{ r.Short }</span>
+					}
+				}
+			</div>
+		}
+		if showWhy && len(it.Reasons) > 0 {
+			<div class="why"><i class="fas fa-info-circle"></i> por que aparece: { joinReasons(it.Reasons) }</div>
+		}
+	</div>
+}
+
+templ days(ds []domain.Day, showWhy bool) {
+	for _, d := range ds {
+		<div class="day">{ dayHeading(d.Date) }</div>
+		for _, it := range d.Items {
+			@itemRow(it, showWhy)
+		}
+	}
+}
+
+templ notFound(msg, back, backLabel string) {
+	<div class="card">
+		<h1 class="page">Não encontrado</h1>
+		<p class="sub">{ msg }</p>
+		<a class="btn" href={ templ.SafeURL(back) }>{ backLabel }</a>
+	</div>
+}
