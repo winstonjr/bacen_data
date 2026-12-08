@@ -173,7 +173,9 @@ func find(items []domain.Item, pred func(domain.Item) bool) (domain.Item, bool) 
 	return domain.Item{}, false
 }
 
-func labeled(l string) func(domain.Item) bool { return func(it domain.Item) bool { return it.Label == l } }
+func labeled(l string) func(domain.Item) bool {
+	return func(it domain.Item) bool { return it.Label == l }
+}
 
 func (e *env) publish(f domain.CustomFeed) domain.CustomFeed {
 	e.t.Helper()
@@ -475,7 +477,9 @@ func TestInstitutionPage(t *testing.T) {
 	first, ok := find(all, func(it domain.Item) bool { return it.Kind == "unicad" })
 	require.True(t, ok)
 	assert.Contains(t, first.Title, "10/2019")
-	capital, ok := find(all, func(it domain.Item) bool { return it.Kind == domain.KindDOU && strings.Contains(it.Detail, "R$ 7.000.000,00") })
+	capital, ok := find(all, func(it domain.Item) bool {
+		return it.Kind == domain.KindDOU && strings.Contains(it.Detail, "R$ 7.000.000,00")
+	})
 	require.True(t, ok)
 	assert.Equal(t, "09/03/2022", domain.FormatDate(capital.Date))
 	assert.Contains(t, capital.Detail, "de R$ 1.000.000,00 para R$ 7.000.000,00")
@@ -552,4 +556,24 @@ func TestHomeNormasAndReader(t *testing.T) {
 	_, ok, err = e.svc.Document(e.ctx, "atosecomunicados", "999")
 	require.NoError(t, err)
 	assert.False(t, ok)
+}
+
+// Pages never wait for a registry reload: a stale copy is served while it
+// refreshes, and WarmRegistry (called by the scheduler) swaps it in.
+func TestRegistryServedStaleUntilWarm(t *testing.T) {
+	e := newEnv(t)
+	slow := service.New(service.Deps{Index: e.st, Reader: e.st, Feeds: e.st,
+		Clock: clock{time.Date(2026, 12, 7, 15, 0, 0, 0, time.UTC)}, RegistryTTL: time.Hour})
+	p, err := slow.Institutions(e.ctx, input.InstQuery{})
+	require.NoError(t, err)
+	assert.Equal(t, 9, p.KPIs.Total)
+	_, err = e.db.Write.ExecContext(e.ctx, `INSERT INTO t_cad_instituicao (cnpj_raiz, nome, em_funcionamento) VALUES ('12121212', 'NOVA S.A.', 1)`)
+	require.NoError(t, err)
+	p, err = slow.Institutions(e.ctx, input.InstQuery{})
+	require.NoError(t, err)
+	assert.Equal(t, 9, p.KPIs.Total, "cached copy")
+	require.NoError(t, slow.WarmRegistry(e.ctx))
+	p, err = slow.Institutions(e.ctx, input.InstQuery{})
+	require.NoError(t, err)
+	assert.Equal(t, 10, p.KPIs.Total)
 }
