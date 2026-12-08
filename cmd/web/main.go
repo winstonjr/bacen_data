@@ -3,6 +3,7 @@
 package main
 
 import (
+	appmailer "bacen/features/bacen_app/adapter/output/mailer"
 	"context"
 	"errors"
 	"log/slog"
@@ -28,6 +29,9 @@ func run() error {
 		Addr:   envOr("ADDR", ":8080"),
 		DBPath: envOr("BACEN_RAW_DB", "./raw_bc_rss.db"),
 		Log:    slog.Default(),
+		SMTP: appmailer.Config{Host: os.Getenv("SMTP_HOST"), Port: os.Getenv("SMTP_PORT"), User: os.Getenv("SMTP_USER"),
+			Pass: os.Getenv("SMTP_PASS"), From: os.Getenv("SMTP_FROM")},
+		BaseURL: os.Getenv("APP_BASE_URL"),
 	}
 	a, err := build(ctx, cfg)
 	if err != nil {

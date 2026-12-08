@@ -2,6 +2,7 @@ package controller
 
 import (
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -60,23 +61,7 @@ func parseFeed(r *http.Request) (domain.CustomFeed, string) {
 	if v.Get("slug") != strings.ToLower(strings.TrimSpace(v.Get("slug"))) {
 		f.Slug = strings.TrimSpace(v.Get("slug")) // keep it as typed so validation reports it
 	}
-	seen := map[string]bool{}
-	for _, raiz := range v["inst"] {
-		if seen[raiz] {
-			continue
-		}
-		seen[raiz] = true
-		f.Rules.Institutions = append(f.Rules.Institutions, domain.InstRule{Raiz: raiz, Conglomerado: v.Get("congl_"+raiz) == "1"})
-	}
-	f.Rules.Attrs = domain.Attrs{CreditoTrabalhador: v.Get("attr_ct") == "1", BaaSProvider: v.Get("attr_baas") == "1",
-		Segments: v["attr_segmento"], Sizes: v["attr_porte"]}
-	f.Rules.Include = domain.Include{Mentions: v.Get("inc_mencoes") == "1", Registry: v.Get("inc_cadastro") == "1",
-		DOU: v.Get("inc_dou") == "1", DOUTipos: v["dou_tipo"]}
-	for _, k := range strings.Split(v.Get("keywords"), "\n") {
-		if k = strings.TrimSpace(k); k != "" {
-			f.Rules.Keywords = append(f.Rules.Keywords, k)
-		}
-	}
+	f.Rules = parseRules(v)
 	switch v.Get("acao") {
 	case "publicar":
 		f.Status = domain.StatusPublicado
@@ -84,6 +69,29 @@ func parseFeed(r *http.Request) (domain.CustomFeed, string) {
 		f.Status = domain.StatusOculto
 	}
 	return f, v.Get("prev_slug")
+}
+
+// parseRules reads the four rule groups shared by the feed and alert editors.
+func parseRules(v url.Values) domain.Rules {
+	var r domain.Rules
+	seen := map[string]bool{}
+	for _, raiz := range v["inst"] {
+		if seen[raiz] {
+			continue
+		}
+		seen[raiz] = true
+		r.Institutions = append(r.Institutions, domain.InstRule{Raiz: raiz, Conglomerado: v.Get("congl_"+raiz) == "1"})
+	}
+	r.Attrs = domain.Attrs{CreditoTrabalhador: v.Get("attr_ct") == "1", BaaSProvider: v.Get("attr_baas") == "1",
+		Segments: v["attr_segmento"], Sizes: v["attr_porte"]}
+	r.Include = domain.Include{Mentions: v.Get("inc_mencoes") == "1", Registry: v.Get("inc_cadastro") == "1",
+		DOU: v.Get("inc_dou") == "1", DOUTipos: v["dou_tipo"]}
+	for _, k := range strings.Split(v.Get("keywords"), "\n") {
+		if k = strings.TrimSpace(k); k != "" {
+			r.Keywords = append(r.Keywords, k)
+		}
+	}
+	return r
 }
 
 func (h *handlers) bkoSave(w http.ResponseWriter, r *http.Request) {

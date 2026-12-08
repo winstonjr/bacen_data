@@ -15,18 +15,29 @@ import (
 	"bacen/features/bacen_app/port/input"
 )
 
-// RegisterRoutes mounts /app/* and /bko/feeds-personalizados*.
-func RegisterRoutes(mux *http.ServeMux, pages input.Pages, admin input.FeedAdmin) {
-	h := &handlers{pages: pages, admin: admin}
-	mux.HandleFunc("GET /app", h.home)
-	mux.HandleFunc("GET /app/{$}", h.home)
-	mux.HandleFunc("GET /app/busca", h.search)
-	mux.HandleFunc("GET /app/feed", h.feed)
-	mux.HandleFunc("GET /app/feed/{slug}", h.customFeed)
-	mux.HandleFunc("GET /app/documentos/{feed}/{id}", h.document)
-	mux.HandleFunc("GET /app/normas", h.normas)
-	mux.HandleFunc("GET /app/instituicoes", h.institutions)
-	mux.HandleFunc("GET /app/instituicoes/{raiz}", h.institution)
+// Deps are the use cases the routes serve.
+type Deps struct {
+	Pages    input.Pages
+	Admin    input.FeedAdmin
+	Auth     input.Auth
+	Alerts   input.Alerts
+	Accounts input.AccountsAdmin
+}
+
+// RegisterRoutes mounts /app/*, /bko/feeds-personalizados* and /bko/contas*.
+func RegisterRoutes(mux *http.ServeMux, d Deps) {
+	h := &handlers{pages: d.Pages, admin: d.Admin, auth: d.Auth, alerts: d.Alerts, accounts: d.Accounts}
+	app := func(pattern string, fn http.HandlerFunc) { mux.Handle(pattern, h.withViewer(fn)) }
+	app("GET /app", h.home)
+	app("GET /app/{$}", h.home)
+	app("GET /app/busca", h.search)
+	app("GET /app/feed", h.feed)
+	app("GET /app/feed/{slug}", h.customFeed)
+	app("GET /app/documentos/{feed}/{id}", h.document)
+	app("GET /app/normas", h.normas)
+	app("GET /app/instituicoes", h.institutions)
+	app("GET /app/instituicoes/{raiz}", h.institution)
+	h.registerAlertas(mux, app)
 
 	mux.HandleFunc("GET /bko/feeds-personalizados", h.bkoList)
 	mux.HandleFunc("GET /bko/feeds-personalizados/novo", h.bkoNew)
@@ -39,8 +50,11 @@ func RegisterRoutes(mux *http.ServeMux, pages input.Pages, admin input.FeedAdmin
 }
 
 type handlers struct {
-	pages input.Pages
-	admin input.FeedAdmin
+	pages    input.Pages
+	admin    input.FeedAdmin
+	auth     input.Auth
+	alerts   input.Alerts
+	accounts input.AccountsAdmin
 }
 
 func render(w http.ResponseWriter, r *http.Request, status int, c templ.Component) {

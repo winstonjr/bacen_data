@@ -4,7 +4,7 @@ import (
 	"net/http"
 
 	appcontroller "bacen/features/bacen_app/adapter/input/controller"
-	appinput "bacen/features/bacen_app/port/input"
+	appservice "bacen/features/bacen_app/service"
 	cadcontroller "bacen/features/bacen_cadastro/adapter/input/controller"
 	cadinput "bacen/features/bacen_cadastro/port/input"
 	doucontroller "bacen/features/bacen_dou/adapter/input/controller"
@@ -18,11 +18,11 @@ import (
 
 // registerRoutes mounts shared static assets and calls each feature's RegisterRoutes.
 func registerRoutes(mux *http.ServeMux, status input.Status, ftStatus ftinput.Status, cadStatus cadinput.Status, douStatus douinput.Status,
-	appPages appinput.Pages, appAdmin appinput.FeedAdmin) {
+	app *appservice.Service) {
 	mux.Handle("GET /static/", common.StaticHandler())
 	controller.RegisterRoutes(mux, status)
 	ftcontroller.RegisterRoutes(mux, ftStatus)
 	cadcontroller.RegisterRoutes(mux, cadStatus)
 	doucontroller.RegisterRoutes(mux, douStatus)
-	appcontroller.RegisterRoutes(mux, appPages, appAdmin)
+	appcontroller.RegisterRoutes(mux, appcontroller.Deps{Pages: app, Admin: app, Auth: app, Alerts: app, Accounts: app})
 }

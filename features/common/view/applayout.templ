@@ -6,8 +6,16 @@ type AppMenuFeed struct {
 	Name string
 }
 
+// AppUser is the signed-in user shown in the top bar (nil for visitors).
+type AppUser struct {
+	Name   string
+	Unread int
+}
+
 // App sections accepted by AppLayout.
 const (
+	AppAlertas      = "alertas"
+
 	AppInicio       = "inicio"
 	AppFeed         = "feed"
 	AppInstituicoes = "instituicoes"
@@ -17,7 +25,7 @@ const (
 // AppLayout is the /app shell (bacen_app §4.1): top bar with the global
 // search, side menu with the Feed submenu (Todos + published custom feeds),
 // light base_template look; at phone width the menu stacks above the content.
-templ AppLayout(title, active, activeFeed string, feeds []AppMenuFeed, q string) {
+templ AppLayout(title, active, activeFeed string, feeds []AppMenuFeed, q string, user *AppUser) {
 	<!DOCTYPE html>
 	<html lang="pt-BR">
 		<head>
@@ -36,6 +44,18 @@ templ AppLayout(title, active, activeFeed string, feeds []AppMenuFeed, q string)
 					<i class="fas fa-search"></i>
 					<input type="search" name="q" value={ q } placeholder="Buscar instituição, CNPJ, norma ou texto" aria-label="Buscar"/>
 				</form>
+				<div class="app-user">
+					if user == nil {
+						<a href="/app/entrar"><i class="fas fa-sign-in-alt"></i> Entrar</a>
+					} else {
+						<a href="/app/alertas" title="Notificações não lidas"><i class="fas fa-bell"></i>
+							if user.Unread > 0 {
+								<span class="app-count" id="unread-count">{ itoaV(user.Unread) }</span>
+							}
+						</a>
+						<span class="app-name">{ user.Name }</span>
+					}
+				</div>
 			</header>
 			<div class="app-body">
 				<nav class="app-menu" aria-label="Menu">
@@ -54,6 +74,7 @@ templ AppLayout(title, active, activeFeed string, feeds []AppMenuFeed, q string)
 						</li>
 						<li class={ templ.KV("active", active == AppInstituicoes) }><a href="/app/instituicoes"><i class="fas fa-university"></i> Instituições</a></li>
 						<li class={ templ.KV("active", active == AppNormas) }><a href="/app/normas"><i class="fas fa-balance-scale"></i> Normas</a></li>
+						<li class={ templ.KV("active", active == AppAlertas) }><a href="/app/alertas"><i class="fas fa-bell"></i> Alertas</a></li>
 					</ul>
 				</nav>
 				<main class="app-main">

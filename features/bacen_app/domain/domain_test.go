@@ -190,3 +190,42 @@ func TestRegistryTextsAndShortName(t *testing.T) {
 	assert.Equal(t, "BMP Sociedade de Crédito Direto S.A", DisplayCase("BMP SOCIEDADE DE CRÉDITO DIRETO S.A"))
 	assert.Equal(t, "Cooperativa de Crédito ao Associado", DisplayCase("COOPERATIVA DE CRÉDITO AO ASSOCIADO"))
 }
+
+func TestAccountRules(t *testing.T) {
+	assert.Equal(t, "ana@example.com", NormalizeEmail("  Ana@Example.COM "))
+	assert.True(t, ValidEmail("ana@example.com"))
+	assert.False(t, ValidEmail("ana@example"))
+	assert.False(t, ValidEmail("Ana <ana@example.com>"))
+	assert.NotEmpty(t, PasswordProblem("curta"))
+	assert.Empty(t, PasswordProblem("uma senha longa"))
+	assert.Len(t, HashToken("x"), 64)
+	assert.Equal(t, "a***@example.com", MaskEmail("ana@example.com"))
+
+	ok := Alert{Name: "Minha empresa", Frequency: FreqImediato, Rules: Rules{Include: Include{Mentions: true}}}
+	assert.Empty(t, ValidateAlert(ok))
+	bad := Alert{Frequency: "x"}
+	errs := ValidateAlert(bad)
+	assert.Contains(t, errs, "name")
+	assert.Contains(t, errs, "frequency")
+	assert.Contains(t, errs, "include")
+	assert.NotContains(t, errs, "slug")
+}
+
+// L15: digest windows.
+func TestDigestSince(t *testing.T) {
+	at := func(s string) time.Time { v, _ := time.ParseInLocation("2006-01-02 15:04", s, BRT); return v }
+	since, due := DigestSince(FreqDiario, at("2026-12-08 08:05"), time.Time{})
+	assert.True(t, due)
+	assert.Equal(t, at("2026-12-07 08:00"), since)
+	_, due = DigestSince(FreqDiario, at("2026-12-08 09:00"), at("2026-12-08 08:05"))
+	assert.False(t, due, "already sent today")
+	_, due = DigestSince(FreqDiario, at("2026-12-08 07:59"), at("2026-12-07 08:01"))
+	assert.False(t, due, "before 08:00, yesterday's was sent")
+	since, due = DigestSince(FreqSemanal, at("2026-12-09 10:00"), at("2026-12-01 08:00")) // Wednesday; last Monday 07/12 not sent
+	assert.True(t, due)
+	assert.Equal(t, at("2026-11-30 08:00"), since)
+	_, due = DigestSince(FreqSemanal, at("2026-12-09 10:00"), at("2026-12-07 08:01"))
+	assert.False(t, due)
+	_, due = DigestSince(FreqImediato, at("2026-12-09 10:00"), time.Time{})
+	assert.False(t, due)
+}

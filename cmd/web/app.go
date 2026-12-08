@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"time"
 
+	appmailer "bacen/features/bacen_app/adapter/output/mailer"
 	appservice "bacen/features/bacen_app/service"
 	appstore "bacen/features/bacen_app/store"
 	appsync "bacen/features/bacen_app/sync"
@@ -48,13 +49,15 @@ import (
 type config struct {
 	Addr       string
 	DBPath     string
-	Tick       time.Duration // bacen_rss scheduler tick (0 = default)
-	FTTick     time.Duration // bacen_fulltext scheduler tick (0 = ft_settings.tick_sec)
-	CadTick    time.Duration // bacen_cadastro scheduler tick (0 = cad_settings.tick_seconds)
-	DouTick    time.Duration // bacen_dou scheduler tick (0 = dou_settings.tick_seconds)
-	DouNoWait  bool          // tests: no gap between DOU portal requests
-	AppTick    time.Duration // bacen_app indexer tick (0 = default 5 min)
-	HTTPClient *http.Client  // nil = default; tests inject a redirecting transport
+	Tick       time.Duration    // bacen_rss scheduler tick (0 = default)
+	FTTick     time.Duration    // bacen_fulltext scheduler tick (0 = ft_settings.tick_sec)
+	CadTick    time.Duration    // bacen_cadastro scheduler tick (0 = cad_settings.tick_seconds)
+	DouTick    time.Duration    // bacen_dou scheduler tick (0 = dou_settings.tick_seconds)
+	DouNoWait  bool             // tests: no gap between DOU portal requests
+	AppTick    time.Duration    // bacen_app indexer tick (0 = default 5 min)
+	SMTP       appmailer.Config // bacen_app e-mail relay; empty Host = e-mail off
+	BaseURL    string           // absolute base for links in e-mails (APP_BASE_URL)
+	HTTPClient *http.Client     // nil = default; tests inject a redirecting transport
 	Log        *slog.Logger
 }
 
@@ -191,14 +194,16 @@ func build(ctx context.Context, cfg config) (*app, error) {
 	}
 
 	// bacen_app: the /app frontend over the raw features' views.
-	appSvc := appservice.New(appservice.Deps{Index: apps, Reader: apps, Feeds: apps, Clock: realClock{}, Log: cfg.Log})
+	// Accounts and alerts (phase 4): e-mail only through a configured relay.
+	appSvc := appservice.New(appservice.Deps{Index: apps, Reader: apps, Feeds: apps, Clock: realClock{}, Log: cfg.Log,
+		Accounts: apps, Alerts: apps, Outbox: apps, Mailer: appmailer.New(cfg.SMTP), BaseURL: cfg.BaseURL})
 
 	// 4. Background jobs
 	sched := bsync.New(svc, bsync.Config{Tick: cfg.Tick, Configure: client.Configure, Log: cfg.Log})
 	ftSched := ftsync.New(ft, ftsync.Config{Tick: cfg.FTTick, Log: cfg.Log})
 	cadSched := cadsync.New(cad, cadsync.Config{Tick: cfg.CadTick, Log: cfg.Log})
 	douSched := dousync.New(dou, dousync.Config{Tick: cfg.DouTick, Log: cfg.Log})
-	appSched := appsync.New(appSvc, appsync.Config{Tick: cfg.AppTick, Log: cfg.Log})
+	appSched := appsync.New(appSvc, appsync.Config{Tick: cfg.AppTick, Alerts: appSvc, Log: cfg.Log})
 
 	// 5. Routes
 	mux := http.NewServeMux()
@@ -206,7 +211,7 @@ func build(ctx context.Context, cfg config) (*app, error) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok"))
 	})
-	registerRoutes(mux, svc, ft, cad, dou, appSvc, appSvc)
+	registerRoutes(mux, svc, ft, cad, dou, appSvc)
 
 	return &app{db: db, store: st, svc: svc, sched: sched, ft: ft, ftSched: ftSched, cad: cad, cadSched: cadSched,
 		dou: dou, douSched: douSched, douPDF: douPDF, appSvc: appSvc, appSched: appSched, client: client, mux: mux}, nil

@@ -1,0 +1,365 @@
+package view
+
+import (
+	"bacen/features/bacen_app/domain"
+	"bacen/features/bacen_app/port/input"
+	"bacen/features/bacen_app/port/output"
+	common "bacen/features/common/view"
+)
+
+templ csrf(sh input.Shell) {
+	if sh.Viewer != nil {
+		<input type="hidden" name="csrf" value={ sh.Viewer.CSRF }/>
+	}
+}
+
+templ SignIn(sh input.Shell, email, errMsg, next string) {
+	@common.AppLayout("Entrar", common.AppAlertas, "", menu(sh), "", user(sh)) {
+		<div class="card" style="max-width:420px">
+			<h1 class="page">Entrar</h1>
+			<p class="sub">Use o e-mail e a senha da sua conta para ver seus alertas.</p>
+			if errMsg != "" {
+				<div class="flash err">{ errMsg }</div>
+			}
+			<form method="post" action="/app/entrar" class="form">
+				<input type="hidden" name="next" value={ next }/>
+				<label for="email">E-mail</label>
+				<input type="text" id="email" name="email" value={ email } autocomplete="username" style="width:100%"/>
+				<label for="password">Senha</label>
+				<input type="password" id="password" name="password" autocomplete="current-password" style="width:100%;border:1px solid #dae1e7;border-radius:4px;padding:6px 8px"/>
+				<div style="margin-top:16px"><button class="btn" type="submit">Entrar</button></div>
+			</form>
+			<p class="muted" style="margin-top:16px;font-size:13px">Não tem conta? As contas são criadas pela equipe responsável pelo BACEN Monitor.</p>
+		</div>
+	}
+}
+
+templ SetPasswordPage(sh input.Shell, token string, valid bool, problem string) {
+	@common.AppLayout("Definir senha", common.AppAlertas, "", menu(sh), "", user(sh)) {
+		<div class="card" style="max-width:420px">
+			<h1 class="page">Definir senha</h1>
+			if !valid {
+				<div class="flash err">Este link não é mais válido. Peça um novo à equipe do BACEN Monitor.</div>
+			} else {
+				if problem != "" {
+					<div class="flash err">{ problem }</div>
+				}
+				<form method="post" action="/app/definir-senha" class="form">
+					<input type="hidden" name="token" value={ token }/>
+					<label for="password">Nova senha (ao menos 10 caracteres)</label>
+					<input type="password" id="password" name="password" autocomplete="new-password" style="width:100%;border:1px solid #dae1e7;border-radius:4px;padding:6px 8px"/>
+					<label for="confirm">Repita a senha</label>
+					<input type="password" id="confirm" name="confirm" autocomplete="new-password" style="width:100%;border:1px solid #dae1e7;border-radius:4px;padding:6px 8px"/>
+					<div style="margin-top:16px"><button class="btn" type="submit">Salvar e entrar</button></div>
+				</form>
+			}
+		</div>
+	}
+}
+
+templ AlertsPage(p input.AlertsPage, flash string) {
+	@common.AppLayout("Alertas", common.AppAlertas, "", menu(p.Shell), "", user(p.Shell)) {
+		<div class="filters" style="justify-content:space-between">
+			<h1 class="page">Alertas</h1>
+			<form method="post" action="/app/sair">
+				@csrf(p.Shell)
+				<button class="btn alt" type="submit"><i class="fas fa-sign-out-alt"></i> Sair</button>
+			</form>
+		</div>
+		if flash != "" {
+			<div class="flash">{ flash }</div>
+		}
+		if p.Company != nil {
+			<div class="card">
+				<h2>Sua empresa</h2>
+				<a href={ templ.SafeURL(instURL(p.Company.Raiz)) }><strong>{ display(p.Company.Nome) }</strong></a>
+				<div class="muted">CNPJ raiz { raiz(p.Company.Raiz) } · { p.Company.Segmento }
+					if p.Company.Porte != "" {
+						· { p.Company.Porte }
+					}
+				</div>
+			</div>
+		}
+		<div class="card">
+			<h2>Sugestões</h2>
+			<div class="filters">
+				for _, sg := range p.Suggestions {
+					<form method="post" action="/app/alertas/sugestao" title={ sg.Description }>
+						@csrf(p.Shell)
+						<input type="hidden" name="key" value={ sg.Key }/>
+						<button class="chip" type="submit"><i class="fas fa-plus"></i> { sg.Name }</button>
+					</form>
+				}
+				<a class="chip on" href="/app/alertas/nova"><i class="fas fa-sliders-h"></i> Alerta personalizado</a>
+			</div>
+		</div>
+		<div class="card">
+			<h2>Seus alertas</h2>
+			if len(p.Alerts) == 0 {
+				<p class="muted">Você ainda não tem alertas. Comece por uma sugestão acima.</p>
+			} else {
+				<div class="tablewrap">
+					<table class="list">
+						<thead><tr><th>Alerta</th><th>Frequência</th><th>E-mail</th><th>Situação</th><th>Não lidas</th><th></th></tr></thead>
+						<tbody>
+							for _, a := range p.Alerts {
+								<tr>
+									<td><a href={ templ.SafeURL("/app/alertas/" + i64(a.ID)) }>{ a.Name }</a></td>
+									<td>{ freqLabel(a.Frequency) }</td>
+									<td>
+										if a.Email {
+											sim
+										} else {
+											<span class="muted">não</span>
+										}
+									</td>
+									<td>
+										if a.Active {
+											ativo
+										} else {
+											<span class="muted">pausado</span>
+										}
+									</td>
+									<td>{ itoa(a.Unread) }</td>
+									<td>
+										<form method="post" action={ templ.SafeURL("/app/alertas/" + i64(a.ID) + "/excluir") }>
+											@csrf(p.Shell)
+											<button class="btn alt" type="submit" title="Excluir alerta"><i class="fas fa-trash"></i></button>
+										</form>
+									</td>
+								</tr>
+							}
+						</tbody>
+					</table>
+				</div>
+			}
+			if !p.EmailOn {
+				<p class="muted" style="font-size:13px;margin-top:8px">O envio de e-mail não está configurado neste servidor; as notificações aparecem aqui.</p>
+			}
+		</div>
+		<div class="filters" style="justify-content:space-between">
+			<h2 style="font-size:16px;margin:0">Notificações</h2>
+			<form method="post" action="/app/alertas/notificacoes/lidas">
+				@csrf(p.Shell)
+				<button class="btn alt" type="submit">Marcar todas como lidas</button>
+			</form>
+		</div>
+		if len(p.Hits) == 0 {
+			<p class="muted">Nenhuma notificação. Itens publicados depois da criação de um alerta aparecem aqui.</p>
+		}
+		for _, h := range p.Hits {
+			@hitRow(p.Shell, h)
+		}
+		if p.HasMore {
+			<div class="more"><a class="btn alt" href={ templ.SafeURL("/app/alertas?pagina=" + itoa(p.Page+1)) }>Mais notificações</a></div>
+		}
+	}
+}
+
+templ hitRow(sh input.Shell, h output.Hit) {
+	<div class="item" style={ hitStyle(h.Read) }>
+		<div class="head">
+			<span class="badge">{ h.AlertName }</span>
+			<span class="muted">{ date(h.ItemDate) }</span>
+			if h.Link != "" {
+				<a href={ templ.SafeURL(h.Link) }>{ h.Label }</a>
+			} else {
+				<span>{ h.Label }</span>
+			}
+			if !h.Read {
+				<form method="post" action={ templ.SafeURL("/app/alertas/notificacoes/" + i64(h.ID) + "/lida") } style="margin-left:auto">
+					@csrf(sh)
+					<button class="chip" type="submit">marcar como lida</button>
+				</form>
+			}
+		</div>
+		if h.Title != "" {
+			<div class="title">{ h.Title }</div>
+		}
+		if h.Reasons != "" {
+			<div class="why"><i class="fas fa-info-circle"></i> por que aparece: { h.Reasons }</div>
+		}
+	</div>
+}
+
+templ AlertEdit(f input.AlertForm) {
+	@common.AppLayout("Alerta", common.AppAlertas, "", menu(f.Shell), "", user(f.Shell)) {
+		<h1 class="page">
+			if f.Alert.ID == 0 {
+				Novo alerta
+			} else {
+				{ f.Alert.Name }
+			}
+		</h1>
+		<p class="sub"><a href="/app/alertas">← Alertas</a></p>
+		if len(f.Errors) > 0 {
+			<div class="flash err">Corrija os campos marcados; nada foi salvo.</div>
+		}
+		<form method="post" action="/app/alertas/salvar" id="alert-form" class="form card">
+			@csrf(f.Shell)
+			<input type="hidden" name="id" value={ i64(f.Alert.ID) }/>
+			<label>Nome</label>
+			<input type="text" name="name" value={ f.Alert.Name } maxlength="60" style="width:100%"/>
+			@fieldErr(f.Errors, "name")
+			<div class="grid2">
+				<div>
+					<label>Frequência</label>
+					<select name="frequency">
+						<option value="imediato" selected?={ f.Alert.Frequency == "imediato" }>Imediato</option>
+						<option value="diario" selected?={ f.Alert.Frequency == "diario" }>Resumo diário (8h)</option>
+						<option value="semanal" selected?={ f.Alert.Frequency == "semanal" }>Resumo semanal (segunda, 8h)</option>
+					</select>
+					@fieldErr(f.Errors, "frequency")
+				</div>
+				<div>
+					<label>Entrega</label>
+					<label style="font-weight:normal"><input type="checkbox" name="email" value="1" checked?={ f.Alert.Email }/> também por e-mail</label>
+					<label style="font-weight:normal"><input type="checkbox" name="active" value="1" checked?={ f.Alert.Active || f.Alert.ID == 0 }/> ativo</label>
+					if !f.EmailOn {
+						<div class="muted" style="font-size:12px">E-mail não configurado neste servidor.</div>
+					}
+				</div>
+			</div>
+			<fieldset>
+				<legend>1. Instituições</legend>
+				<div id="inst-chips">
+					for _, in := range f.Alert.Rules.Institutions {
+						@InstChip(in.Raiz, f.Names[in.Raiz], in.Conglomerado)
+					}
+				</div>
+				@fieldErr(f.Errors, "institutions")
+				<input type="search" name="picker_q" placeholder="Buscar por nome, nome antigo ou CNPJ" style="width:100%;border:1px solid #dae1e7;border-radius:4px;padding:6px 8px;margin-top:8px"
+					hx-get="/app/alertas/instituicoes" hx-trigger="input changed delay:300ms, search" hx-target="#picker-results" hx-include="this"/>
+				<div id="picker-results"></div>
+			</fieldset>
+			<fieldset>
+				<legend>2. Atributos do cadastro (qualquer um)</legend>
+				<label style="font-weight:normal"><input type="checkbox" name="attr_ct" value="1" checked?={ f.Alert.Rules.Attrs.CreditoTrabalhador }/> habilitada no Crédito do Trabalhador</label>
+				<label style="font-weight:normal"><input type="checkbox" name="attr_baas" value="1" checked?={ f.Alert.Rules.Attrs.BaaSProvider }/> provedora de BaaS</label>
+				<div style="margin-top:6px">Porte:
+					for _, s := range domain.Sizes {
+						<label style="display:inline;font-weight:normal;margin-right:8px"><input type="checkbox" name="attr_porte" value={ s } checked?={ has(f.Alert.Rules.Attrs.Sizes, s) }/> { s }</label>
+					}
+				</div>
+				<label>Segmentos</label>
+				<select name="attr_segmento" multiple size="4" style="width:100%">
+					for _, s := range f.Segments {
+						<option value={ s } selected?={ has(f.Alert.Rules.Attrs.Segments, s) }>{ s }</option>
+					}
+				</select>
+			</fieldset>
+			<fieldset>
+				<legend>3. O que entra</legend>
+				<label style="font-weight:normal"><input type="checkbox" name="inc_mencoes" value="1" checked?={ f.Alert.Rules.Include.Mentions }/> publicações que citam a instituição</label>
+				<label style="font-weight:normal"><input type="checkbox" name="inc_cadastro" value="1" checked?={ f.Alert.Rules.Include.Registry }/> eventos do cadastro</label>
+				<label style="font-weight:normal"><input type="checkbox" name="inc_dou" value="1" checked?={ f.Alert.Rules.Include.DOU }/> decisões do BCB no DOU</label>
+				@fieldErr(f.Errors, "include")
+				<div style="font-size:13px;margin-top:6px">Tipos de decisão (nenhum marcado = todos):
+					for _, t := range domain.DOUTipoOrder {
+						<label style="display:inline;font-weight:normal;margin-right:8px;white-space:nowrap"><input type="checkbox" name="dou_tipo" value={ t } checked?={ has(f.Alert.Rules.Include.DOUTipos, t) }/> { domain.DOUTipoLabels[t] }</label>
+					}
+				</div>
+			</fieldset>
+			<fieldset>
+				<legend>4. Palavras-chave (qualquer uma, uma por linha)</legend>
+				<textarea name="keywords" rows="3" style="width:100%">{ joinLines(f.Alert.Rules.Keywords) }</textarea>
+			</fieldset>
+			<div class="filters">
+				<button class="btn" type="submit">Salvar alerta</button>
+				<button class="btn alt" type="button" hx-post="/app/alertas/previa" hx-include="#alert-form" hx-target="#preview">Prévia (últimos 6 meses)</button>
+			</div>
+		</form>
+		<div id="preview"></div>
+	}
+}
+
+templ BkoAccounts(list []domain.Account, emails []output.Email, link, flash string, errs domain.FieldErrors, email, name, company string) {
+	@common.Layout("Contas", common.Nav(common.SectionAccounts)) {
+		<h2 class="text-xl mb-3">Contas do /app</h2>
+		if link != "" {
+			<div class="bg-green-lightest border border-green-light p-3 mb-3 rounded">
+				{ flash } Envie este link à pessoa (vale 7 dias, uma vez):
+				<div class="font-mono text-sm mt-1 break-all" id="one-time-link">{ link }</div>
+			</div>
+		} else if flash != "" {
+			<div class="bg-green-lightest border border-green-light p-3 mb-3 rounded">{ flash }</div>
+		}
+		<form method="post" action="/bko/contas/criar" class="bg-white border rounded p-3 mb-4">
+			<h3 class="mb-2">Nova conta</h3>
+			<div class="flex flex-wrap -mx-2">
+				<div class="w-full md:w-1/3 px-2 mb-2">
+					<label class="block text-sm font-bold">E-mail</label>
+					<input class="border rounded w-full p-2" type="text" name="email" value={ email }/>
+					@fieldErr(errs, "email")
+				</div>
+				<div class="w-full md:w-1/3 px-2 mb-2">
+					<label class="block text-sm font-bold">Nome</label>
+					<input class="border rounded w-full p-2" type="text" name="name" value={ name }/>
+					@fieldErr(errs, "name")
+				</div>
+				<div class="w-full md:w-1/3 px-2 mb-2">
+					<label class="block text-sm font-bold">CNPJ raiz da empresa</label>
+					<input class="border rounded w-full p-2" type="text" name="company" value={ company }/>
+					@fieldErr(errs, "company")
+				</div>
+			</div>
+			<button class="bg-blue text-white py-2 px-4 rounded" type="submit">Criar e gerar link</button>
+		</form>
+		<table class="w-full text-sm bg-white border mb-6">
+			<thead><tr class="bg-grey-lighter text-left"><th class="p-2">E-mail</th><th class="p-2">Nome</th><th class="p-2">Empresa</th><th class="p-2">Situação</th><th class="p-2">Último acesso</th><th class="p-2">Alertas</th><th class="p-2"></th></tr></thead>
+			<tbody>
+				for _, a := range list {
+					<tr class="border-t">
+						<td class="p-2">{ a.Email }</td>
+						<td class="p-2">{ a.Name }</td>
+						<td class="p-2">{ domain.FormatRaiz(a.CompanyRaiz) }</td>
+						<td class="p-2">
+							if a.Active {
+								ativa
+							} else {
+								desativada
+							}
+						</td>
+						<td class="p-2">
+							if a.LastLoginAt.IsZero() {
+								<span class="text-grey-dark">nunca</span>
+							} else {
+								{ date(a.LastLoginAt) }
+							}
+						</td>
+						<td class="p-2">{ itoa(a.Alerts) }</td>
+						<td class="p-2 whitespace-no-wrap">
+							<form method="post" action={ templ.SafeURL("/bko/contas/" + i64(a.ID) + "/link") } class="inline">
+								<button class="text-blue" type="submit">link de senha</button>
+							</form>
+							<form method="post" action={ templ.SafeURL("/bko/contas/" + i64(a.ID) + "/ativa") } class="inline ml-2">
+								if a.Active {
+									<input type="hidden" name="active" value="0"/>
+									<button class="text-red" type="submit">desativar</button>
+								} else {
+									<input type="hidden" name="active" value="1"/>
+									<button class="text-green-dark" type="submit">reativar</button>
+								}
+							</form>
+						</td>
+					</tr>
+				}
+				if len(list) == 0 {
+					<tr><td class="p-2 text-grey-dark" colspan="7">Nenhuma conta ainda.</td></tr>
+				}
+			</tbody>
+		</table>
+		<h3 class="mb-2">Últimos e-mails</h3>
+		<table class="w-full text-sm bg-white border">
+			<thead><tr class="bg-grey-lighter text-left"><th class="p-2">Quando</th><th class="p-2">Para</th><th class="p-2">Assunto</th><th class="p-2">Tipo</th><th class="p-2">Situação</th><th class="p-2">Tentativas</th></tr></thead>
+			<tbody>
+				for _, e := range emails {
+					<tr class="border-t"><td class="p-2">{ date(e.CreatedAt) }</td><td class="p-2">{ domain.MaskEmail(e.To) }</td><td class="p-2">{ e.Subject }</td><td class="p-2">{ e.Kind }</td><td class="p-2">{ e.Status }</td><td class="p-2">{ itoa(e.Attempts) }</td></tr>
+				}
+				if len(emails) == 0 {
+					<tr><td class="p-2 text-grey-dark" colspan="6">Nenhum e-mail.</td></tr>
+				}
+			</tbody>
+		</table>
+	}
+}
