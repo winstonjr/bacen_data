@@ -1,6 +1,7 @@
 # Spec: `bacen_app` phase 4, accounts, company profile and alerts
 
-Status: written 2026-12-07 under the user's instruction to proceed overnight without review; **review pending**.
+Status: written 2026-12-07 under the user's instruction to proceed overnight without review and implemented before
+review; **approved 2026-12-08** (L-D1–L-D3 as written; L-D4 leads to a separate spec for `/bko` access, §6).
 Idea: `docs/ideas/app_frontend.md` §5 item 4 and §4 ("an alert is a feed with an owner and a delivery channel").
 Base spec: `docs/specs/bacen_app.md` (phase 1). IDs here use the prefix **L**.
 
@@ -92,13 +93,13 @@ Public pages stay public: `/app` without signing in works exactly as in phase 1 
 - E-mail addresses are personal data: stored only in `app_accounts` and the outbox, never logged in full (logs mask
   the local part), never sent anywhere except the configured SMTP relay.
 
-## 6. Decisions (proposed, for review)
-| # | Decision |
-|---|---|
-| L-D1 | Accounts are created in the back office with a one-time link; no self sign-up and no onboarding e-mail. |
-| L-D2 | Alerts reuse the custom feed rule model and evaluation (no second rule engine). |
-| L-D3 | E-mail is off unless `SMTP_HOST` is configured; the outbox records every message either way. |
-| L-D4 | `/bko` stays unauthenticated (internal); protecting it is a separate decision. |
+## 6. Decisions (approved 2026-12-08)
+| # | Decision | Review |
+|---|---|---|
+| L-D1 | Accounts are created in the back office with a one-time link; no self sign-up and no onboarding e-mail. | Ok |
+| L-D2 | Alerts reuse the custom feed rule model and evaluation (no second rule engine). | Ok |
+| L-D3 | E-mail is off unless `SMTP_HOST` is configured; the outbox records every message either way. | Ok |
+| L-D4 | `/bko` stays unauthenticated (internal) in this phase; protecting it is a separate decision. | Ok for now; protecting `/bko` gets its own spec and plan (`docs/specs/bko_acesso.md`). |
 
 ## 7. Acceptance Tests
 

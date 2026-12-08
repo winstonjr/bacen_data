@@ -1,6 +1,6 @@
 # Plan: `bacen_app` phase 4, accounts and alerts
 
-> Spec: `docs/specs/bacen_app_alertas.md` (L1–L17, review pending) · Checklist: `docs/tasks/bacen_app_alertas.md`
+> Spec: `docs/specs/bacen_app_alertas.md` (L1–L17, approved 2026-12-08) · Checklist: `docs/tasks/bacen_app_alertas.md`
 > Branch: `feat/app-alertas` from `uat` · Slice: `features/bacen_app/` (extended)
 
 ## Layout
