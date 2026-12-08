@@ -144,11 +144,122 @@ func (s *Service) evaluate(ctx context.Context, f domain.CustomFeed, since time.
 			items = append(items, it)
 		}
 	}
+	if len(r.Include.Eventos) > 0 {
+		evItems, err := s.eventItems(ctx, reg, r, adm, roots, filtering, since, limit)
+		if err != nil {
+			return nil, err
+		}
+		items = mergeItems(items, evItems)
+	}
 	domain.SortItems(items)
 	if limit > 0 && len(items) > limit {
 		items = items[:limit]
 	}
 	return items, nil
+}
+
+// eventItems selects the atos/comunicados and DOU decisions with one of the
+// feed's classified events, about an admitted institution when groups 1–2
+// filter (A35).
+func (s *Service) eventItems(ctx context.Context, reg *registry, r domain.Rules, adm map[string]string, roots []string,
+	filtering bool, since time.Time, limit int) ([]domain.Item, error) {
+	q := output.EventQuery{Eventos: r.Include.Eventos, Roots: roots, AllRoots: !filtering, Since: since}
+	if limit > 0 {
+		q.Limit = limit * 5
+	}
+	evs, err := s.d.Reader.Events(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	codes := map[string][]string{}
+	evRoots := map[string][]string{}
+	var docKeys []string
+	douKeys := map[string]bool{}
+	for _, e := range evs {
+		if _, ok := codes[e.DocKey]; !ok {
+			if e.Fonte == "dou" {
+				douKeys[e.DocKey] = true
+			} else {
+				docKeys = append(docKeys, e.DocKey)
+			}
+		}
+		if !contains(codes[e.DocKey], e.Evento) {
+			codes[e.DocKey] = append(codes[e.DocKey], e.Evento)
+		}
+		if e.Raiz != "" && !contains(evRoots[e.DocKey], e.Raiz) {
+			evRoots[e.DocKey] = append(evRoots[e.DocKey], e.Raiz)
+		}
+	}
+	reasons := func(key string) []string {
+		var out []string
+		for _, rz := range evRoots[key] {
+			for _, v := range viaReason(reg, adm, rz) {
+				if !contains(out, v) {
+					out = append(out, v)
+				}
+			}
+		}
+		for _, c := range codes[key] {
+			out = append(out, domain.ReasonEvento(c))
+		}
+		return out
+	}
+	var items []domain.Item
+	if len(docKeys) > 0 {
+		docs, err := s.d.Reader.Docs(ctx, output.DocFilter{Keys: docKeys, Limit: len(docKeys)})
+		if err != nil {
+			return nil, err
+		}
+		its, _, err := s.docItems(ctx, reg, docs)
+		if err != nil {
+			return nil, err
+		}
+		for i := range its {
+			its[i].Reasons = reasons(its[i].Key)
+			if filtering && len(evRoots[its[i].Key]) > 0 {
+				its[i].Institutions = nil
+				for _, rz := range evRoots[its[i].Key] {
+					its[i].Institutions = append(its[i].Institutions, reg.ref(rz, rz))
+				}
+			}
+		}
+		items = append(items, its...)
+	}
+	if len(douKeys) > 0 {
+		rows, err := s.d.Reader.DOUEvents(ctx, output.EventFilter{Roots: roots, AllRoots: !filtering, Since: since})
+		if err != nil {
+			return nil, err
+		}
+		for _, it := range decisionItems(reg, rows) {
+			if douKeys[it.Key] {
+				it.Reasons = reasons(it.Key)
+				items = append(items, it)
+			}
+		}
+	}
+	return items, nil
+}
+
+// mergeItems adds items not already present and joins the reasons of the ones
+// that are.
+func mergeItems(items, more []domain.Item) []domain.Item {
+	idx := map[string]int{}
+	for i, it := range items {
+		idx[it.Key] = i
+	}
+	for _, it := range more {
+		if i, ok := idx[it.Key]; ok {
+			for _, r := range it.Reasons {
+				if !contains(items[i].Reasons, r) {
+					items[i].Reasons = append(items[i].Reasons, r)
+				}
+			}
+			continue
+		}
+		idx[it.Key] = len(items)
+		items = append(items, it)
+	}
+	return items
 }
 
 func viaReason(reg *registry, adm map[string]string, raiz string) []string {
@@ -279,6 +390,13 @@ func ruleTexts(reg *registry, r domain.Rules) []string {
 			d += " (" + strings.Join(ls, ", ") + ")"
 		}
 		inc = append(inc, d)
+	}
+	if len(r.Include.Eventos) > 0 {
+		var ls []string
+		for _, e := range r.Include.Eventos {
+			ls = append(ls, strings.ToLower(domain.EventoLabel(e)))
+		}
+		inc = append(inc, "eventos classificados ("+strings.Join(ls, ", ")+")")
 	}
 	out = append(out, "O que entra: "+strings.Join(inc, ", "))
 	if len(r.Keywords) > 0 {

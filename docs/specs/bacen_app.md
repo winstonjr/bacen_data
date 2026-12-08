@@ -479,3 +479,23 @@ its reason is "o CNPJ … está no texto" (a CNPJ match wins over a name match).
 - The indexer waits for the raw views at first start (they appear at the raw features' bootstrap).
 - In the search box a full CNPJ with wrong check digits still opens its institution; check digits stay mandatory for
   mentions in texts.
+
+### 11.1 Classified events (second amendment, copy of the live DB, 2026-12-07)
+
+With `bacen_refined` rules v1 on the copy:
+
+| Page | Time |
+|---|---|
+| `/app` (with Destaques) | 143 ms |
+| `/app/feed?evento=liquidacao_extrajudicial` | 90 ms |
+| `/app/feed?evento=ma` | 89 ms |
+| `/app/feed?evento=nomeacao_administrador` (16k documents) | 139 ms |
+| `/app/instituicoes/34337707` (banner + labelled timeline) | 10 ms |
+
+- BMP SCD's banner reads "Liquidação extrajudicial (decretado) em 04/12/2026 · Ato do Presidente nº 1.396". On the
+  same date the most severe event wins, and the ato over the comunicado that announces it; the first version showed
+  the asset freeze of Comunicado nº 46.438.
+- TMB SCD shows no banner (no adverse event in 24 months).
+- Destaques opens with the 04/12/2026 liquidations (Conta Pronta, BMP SCD, BMP SCMEPP).
+- Market and rates codes (`divulgacao_taxa`, auctions, Copom) are not shown as row labels: they would label half the
+  corpus without saying anything about an institution.

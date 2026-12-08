@@ -81,7 +81,115 @@ func (s *Service) Home(ctx context.Context) (input.HomePage, error) {
 			}
 		}
 	}
+	if p.Highlights, err = s.highlights(ctx, reg, 8); err != nil {
+		return p, err
+	}
 	return p, nil
+}
+
+// highlights are the latest atos/comunicados with a notable classified event,
+// with the institutions the event concerns (A34).
+func (s *Service) highlights(ctx context.Context, reg *registry, n int) ([]domain.Item, error) {
+	evs, err := s.d.Reader.Events(ctx, output.EventQuery{Eventos: domain.NotableEventos, Fonte: "ato_comunicado",
+		AllRoots: true, Limit: n * 10})
+	if err != nil {
+		return nil, err
+	}
+	var keys []string
+	roots := map[string][]string{}
+	for _, e := range evs {
+		if _, ok := roots[e.DocKey]; !ok {
+			if len(keys) == n {
+				continue
+			}
+			keys = append(keys, e.DocKey)
+			roots[e.DocKey] = nil
+		}
+		if e.Raiz != "" && !contains(roots[e.DocKey], e.Raiz) {
+			roots[e.DocKey] = append(roots[e.DocKey], e.Raiz)
+		}
+	}
+	if len(keys) == 0 {
+		return nil, nil
+	}
+	docs, err := s.d.Reader.Docs(ctx, output.DocFilter{Keys: keys, Limit: len(keys)})
+	if err != nil {
+		return nil, err
+	}
+	items, _, err := s.docItems(ctx, reg, docs)
+	if err != nil {
+		return nil, err
+	}
+	for i := range items {
+		if rs := roots[items[i].Key]; len(rs) > 0 {
+			items[i].Institutions = nil
+			for _, r := range rs {
+				items[i].Institutions = append(items[i].Institutions, reg.ref(r, r))
+			}
+		}
+	}
+	domain.SortItems(items)
+	return items, nil
+}
+
+// BannerMonths is how far back an adverse event raises the banner (A33).
+const BannerMonths = 24
+
+// banner is the latest adverse classified event of an institution, if recent.
+func (s *Service) banner(ctx context.Context, raiz string) (*input.Banner, error) {
+	evs, err := s.d.Reader.Events(ctx, output.EventQuery{Roots: []string{raiz}, Polaridade: "adverso",
+		Since: monthsAgo(s.d.Clock.Now(), BannerMonths), Limit: 50})
+	if err != nil || len(evs) == 0 {
+		return nil, err
+	}
+	// The latest date wins; on that date the most severe event, and the act
+	// itself (Ato) over the comunicado that announces it.
+	e := evs[0]
+	for _, c := range evs[1:] {
+		if c.Data != evs[0].Data {
+			break
+		}
+		if severity(c) > severity(e) {
+			e = c
+		}
+	}
+	b := &input.Banner{Label: domain.EventoLabel(e.Evento), Stage: stageLabel(e.Estagio)}
+	b.Date, _ = domain.ParseDate(e.Data)
+	if e.Fonte == "ato_comunicado" {
+		b.Doc = domain.DocLabel(e.Tipo, e.Numero)
+		if feed, id, ok := strings.Cut(e.DocKey, ":"); ok {
+			b.Link = "/app/documentos/" + feed + "/" + id
+		}
+	}
+	return b, nil
+}
+
+var severityRank = map[string]int{"liquidacao_extrajudicial": 9, "intervencao": 8, "raet": 7,
+	"cancelamento_autorizacao": 6, "indisponibilidade_bens": 5, "inabilitacao": 4, "penalidade": 4,
+	"processo_sancionador": 3, "inquerito": 2}
+
+func severity(e output.EventRow) int {
+	n := severityRank[e.Evento] * 10
+	if strings.HasPrefix(e.Tipo, "Ato") {
+		n++
+	}
+	return n
+}
+
+var stageLabels = map[string]string{
+	"intencao_pedido": "intenção ou pedido", "consulta_publica": "consulta pública", "aprovado_decretado": "decretado",
+	"prorrogado": "prorrogado", "encerrado_cessado": "encerrado", "arquivado": "arquivado", "indeferido": "indeferido",
+	"retificacao": "retificado",
+}
+
+func stageLabel(s string) string { return stageLabels[s] }
+
+func eventoOptions() []input.LabelCount {
+	out := make([]input.LabelCount, 0, len(domain.EventoFilterOrder))
+	for _, e := range domain.EventoFilterOrder {
+		out = append(out, input.LabelCount{Key: e, Label: domain.EventoLabel(e)})
+	}
+	return out
 }
 
 func douTipoOptions() []input.LabelCount {
@@ -97,11 +205,15 @@ func (s *Service) Feed(ctx context.Context, q input.FeedQuery) (input.FeedPage, 
 	if q.Page < 1 {
 		q.Page = 1
 	}
-	p := input.FeedPage{Query: q, Filter: domain.FilterByKey(q.Tipo), DOUTipos: douTipoOptions()}
+	p := input.FeedPage{Query: q, Filter: domain.FilterByKey(q.Tipo), DOUTipos: douTipoOptions(), Eventos: eventoOptions()}
 	p.Query.Tipo = p.Filter.Key
 	if p.Filter.Key != "dou" {
 		p.Query.Decisao = ""
 	}
+	if !domain.ValidEvento(q.Evento) {
+		p.Query.Evento = ""
+	}
+	evento := p.Query.Evento
 	var err error
 	if p.Shell, err = s.Shell(ctx); err != nil {
 		return p, err
@@ -118,12 +230,14 @@ func (s *Service) Feed(ctx context.Context, q input.FeedQuery) (input.FeedPage, 
 
 	var docKinds []string
 	for _, k := range []string{domain.KindNorma, domain.KindComunicado, domain.KindAtoPresident, domain.KindAtoDiretor, domain.KindRSS} {
-		if has(k) {
+		// Only atos and comunicados are classified (A31).
+		if has(k) && (evento == "" || k == domain.KindComunicado || k == domain.KindAtoPresident || k == domain.KindAtoDiretor) {
 			docKinds = append(docKinds, k)
 		}
 	}
 	if len(docKinds) > 0 {
-		docs, err := s.d.Reader.Docs(ctx, output.DocFilter{Kinds: docKinds, FTS: domain.Query{Words: words}.FTSMatch(), Limit: want})
+		docs, err := s.d.Reader.Docs(ctx, output.DocFilter{Kinds: docKinds, FTS: domain.Query{Words: words}.FTSMatch(),
+			Evento: evento, Limit: want})
 		if err != nil {
 			return p, err
 		}
@@ -133,7 +247,7 @@ func (s *Service) Feed(ctx context.Context, q input.FeedQuery) (input.FeedPage, 
 		}
 		items = append(items, its...)
 	}
-	if has(domain.KindCadastro) {
+	if has(domain.KindCadastro) && evento == "" {
 		evs, err := s.d.Reader.RegistryEvents(ctx, output.EventFilter{AllRoots: true, Limit: wantFiltered(want, words)})
 		if err != nil {
 			return p, err
@@ -154,11 +268,28 @@ func (s *Service) Feed(ctx context.Context, q input.FeedQuery) (input.FeedPage, 
 				p.Query.Decisao = ""
 			}
 		}
-		rows, err := s.d.Reader.DOUEvents(ctx, output.EventFilter{AllRoots: true, Tipos: tipos, Limit: wantFiltered(want, words)})
+		limit := wantFiltered(want, words)
+		var keep map[string]bool
+		if evento != "" {
+			// DOU decisions with that event, through ref_eventos.
+			evs, err := s.d.Reader.Events(ctx, output.EventQuery{Eventos: []string{evento}, Fonte: "dou", AllRoots: true})
+			if err != nil {
+				return p, err
+			}
+			keep = map[string]bool{}
+			for _, e := range evs {
+				keep[e.DocKey] = true
+			}
+			limit = 0
+		}
+		rows, err := s.d.Reader.DOUEvents(ctx, output.EventFilter{AllRoots: true, Tipos: tipos, Limit: limit})
 		if err != nil {
 			return p, err
 		}
 		for _, it := range decisionItems(reg, rows) {
+			if keep != nil && !keep[it.Key] {
+				continue
+			}
 			if len(words) == 0 || keywordMatch([]string{q.Q}, it.Title, it.Label, instNames(it)) {
 				items = append(items, it)
 			}
@@ -361,6 +492,9 @@ func (s *Service) Institution(ctx context.Context, raiz, tab string) (input.Inst
 		return p, false, nil
 	}
 	p.Inst = *in
+	if p.Banner, err = s.banner(ctx, raiz); err != nil {
+		return p, false, err
+	}
 	switch tab {
 	case "documentos", "baas", "nomes":
 		p.Tab = tab

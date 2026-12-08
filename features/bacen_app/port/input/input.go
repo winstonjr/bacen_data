@@ -33,6 +33,7 @@ type HomePage struct {
 	DOUDate     time.Time
 	DOUCounts   []LabelCount
 	DOUTotal    int
+	Highlights  []domain.Item // A34
 }
 
 // LabelCount is a label and how many items have it.
@@ -45,6 +46,7 @@ type LabelCount struct {
 type FeedQuery struct {
 	Tipo    string
 	Decisao string
+	Evento  string // classified event filter (A31)
 	Q       string
 	Page    int
 }
@@ -59,6 +61,7 @@ type FeedPage struct {
 	HasMore  bool
 	NextPage int
 	DOUTipos []LabelCount // decision tipo filter options
+	Eventos  []LabelCount // classified event filter options
 }
 
 // CustomFeedInfo describes a custom feed on its page.
@@ -141,6 +144,7 @@ type TimelineYear struct {
 type InstitutionPage struct {
 	Shell
 	Inst        output.Institution
+	Banner      *Banner // A33
 	Tab         string
 	DocCount    int
 	DOUCount    int
@@ -149,6 +153,12 @@ type InstitutionPage struct {
 	Docs        []domain.Item
 	BaaS        []output.BaaSClient
 	Names       []output.NameRow
+}
+
+// Banner warns about the latest adverse classified event (A33).
+type Banner struct {
+	Label, Stage, Doc, Link string
+	Date                    time.Time
 }
 
 // SearchPage is /app/busca (§4.2).

@@ -180,7 +180,7 @@ features/bacen_app/
 ```
 
 It imports nothing from other slices. It reads only the views listed in its spec §3 (`ft_documentos`,
-`rss_publicacoes`, `cad_*` views including `cad_baas_current`, `dou_eventos`) and writes only `app_*` tables;
+`rss_publicacoes`, `cad_*` views including `cad_baas_current`, `dou_eventos`, `ref_eventos`) and writes only `app_*` tables;
 `cmd/web/app_frontend_test.go` (A24) greps the slice's SQL to keep it that way. Each raw feature owns its view:
 `bacen_rss` rebuilds `rss_publicacoes` at migrate and registry sync, `bacen_fulltext` rebuilds `ft_documentos` at
 bootstrap, `bacen_cadastro` (migration 004) and `bacen_dou` (migration 002) define theirs in migrations.

@@ -71,7 +71,7 @@ func parseFeed(r *http.Request) (domain.CustomFeed, string) {
 	f.Rules.Attrs = domain.Attrs{CreditoTrabalhador: v.Get("attr_ct") == "1", BaaSProvider: v.Get("attr_baas") == "1",
 		Segments: v["attr_segmento"], Sizes: v["attr_porte"]}
 	f.Rules.Include = domain.Include{Mentions: v.Get("inc_mencoes") == "1", Registry: v.Get("inc_cadastro") == "1",
-		DOU: v.Get("inc_dou") == "1", DOUTipos: v["dou_tipo"]}
+		DOU: v.Get("inc_dou") == "1", DOUTipos: v["dou_tipo"], Eventos: v["evento"]}
 	for _, k := range strings.Split(v.Get("keywords"), "\n") {
 		if k = strings.TrimSpace(k); k != "" {
 			f.Rules.Keywords = append(f.Rules.Keywords, k)
@@ -105,7 +105,7 @@ func (h *handlers) bkoSave(w http.ResponseWriter, r *http.Request) {
 func (h *handlers) bkoPreview(w http.ResponseWriter, r *http.Request) {
 	f, _ := parseFeed(r)
 	errs := domain.FieldErrors{}
-	if in := f.Rules.Include; !in.Mentions && !in.Registry && !in.DOU {
+	if in := f.Rules.Include; !in.Mentions && !in.Registry && !in.DOU && len(in.Eventos) == 0 {
 		errs["include"] = "Escolha ao menos uma opção em \"O que entra\"."
 	}
 	if len(errs) > 0 {

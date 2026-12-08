@@ -88,7 +88,8 @@ func (h *handlers) search(w http.ResponseWriter, r *http.Request) {
 
 func feedQuery(r *http.Request) input.FeedQuery {
 	q := r.URL.Query()
-	return input.FeedQuery{Tipo: q.Get("tipo"), Decisao: q.Get("decisao"), Q: strings.TrimSpace(q.Get("q")), Page: pageParam(r)}
+	return input.FeedQuery{Tipo: q.Get("tipo"), Decisao: q.Get("decisao"), Evento: q.Get("evento"),
+		Q: strings.TrimSpace(q.Get("q")), Page: pageParam(r)}
 }
 
 func (h *handlers) feed(w http.ResponseWriter, r *http.Request) {
