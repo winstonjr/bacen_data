@@ -128,7 +128,7 @@ var rules = []rule{
 	{code: "intervencao", rx: rx(verbsRegime + `(?:a |o |de )?intervencao\b`)},
 	{code: "raet", rx: rx(verbsRegime + `(?:regime de administracao especial temporaria|raet)\b`)},
 	{code: "liquidante_interventor", rx: rx(`\b(nome\w*|dispens\w*|design\w*|substitu\w*|destitu\w*)\b(?: \S+){0,10}? (liquidante|interventor|conselho diretor)\b`)},
-	{code: "indisponibilidade_bens", rx: rx(`\bindisponibilidade (?:d[aeo]s? )?(?:bens|patrimonio)`)},
+	{code: "indisponibilidade_bens", rx: rx(`\bindisponibilidade (?:d[aeo]s? |sobre (?:os |o )?)?(?:bens|patrimonio)`)},
 	{code: "inquerito", rx: rx(`\binquerito\b`)},
 	{code: "processo_sancionador", rx: rx(`\bprocesso (?:administrativo )?sancionador`)},
 	{code: "inabilitacao", rx: rx(`\binabilit\w*`)},

@@ -265,3 +265,9 @@ func TestSignatureDoesNotExclude(t *testing.T) {
 		Texto: "<p>DECLARAM a intenção de exercer cargos de administração na cooperativa resultante da incorporação da Cooperativa Y. Departamento de Organização do Sistema Financeiro.</p>"})
 	assert.Contains(t, codes(r), "ma.reorganizacao_societaria")
 }
+
+func TestAssetFreezeWording(t *testing.T) {
+	r := classifier().Classify(Doc{Ementa: "Comunica às instituições financeiras a incidência da indisponibilidade sobre os bens de conselheiros de administração da BMP Sociedade de Crédito Direto S.A. – Em liquidação extrajudicial."})
+	assert.Equal(t, []string{"indisponibilidade_bens"}, codes(r))
+	assert.Equal(t, "34337707", r.Mentions[0].Raiz)
+}
