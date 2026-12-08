@@ -47,4 +47,4 @@
 - [x] G1 End-to-end test in `cmd/web`
 - [x] G2 Docs: architecture, CLAUDE.md, spec §11
 - [x] G3 Live run on a copy of the live DB: index build, mention check, timings, "Parceiros" feed (spec §11)
-- [ ] G4 PR to `uat`
+- [x] G4 PR to `uat` (#9)
