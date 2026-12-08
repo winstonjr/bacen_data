@@ -1,6 +1,8 @@
 # Spec: `bacen_app`, the end-user frontend at `/app` (phase 1)
 
-Status: approved 2026-12-06; **amendment approved 2026-12-07: BCB decisions from the DOU Seção 3** (§2–§4, §6–§8,
+Status: approved 2026-12-06; **amendment approved 2026-12-07: BCB decisions from the DOU Seção 3**. **Second amendment, review pending
+(written 2026-12-07 overnight under the user's instruction to proceed without review): classified events from
+`bacen_refined`** (§3, §4.3–§4.5, §4.7, §4.9, A31–A36, marked *Eventos*). (§2–§4, §6–§8,
 A25–A30, marked *DOU*). Idea and decisions: `docs/ideas/app_frontend.md` (F1–F5). Wireframes:
 https://claude.ai/artifact/FmBgrJwvbgCEGZKz3hkN53. IDs here use the prefix **A**.
 
@@ -37,6 +39,7 @@ empty placeholders shown to users), except the Alertas menu entry, which is not 
 | `cad_instituicao`, `cad_nome_historico`, `cad_credito_trabalhador_current`, `cad_eventos` (`bacen_cadastro`) | Registry, names, Crédito do Trabalhador, events | Instituições, Instituição, custom feeds |
 | `cad_snapshot_rows` (olinda_baas, via a **new** view `cad_baas_current`) | BaaS provider → clients | Instituição, filters |
 | `cad_unicad_conglomerados_current` (`bacen_cadastro`) | Prudential conglomerado members | "include the conglomerado" rule |
+| `ref_eventos` (`bacen_refined`, *Eventos*) | One row per document × evento × institution (atos/comunicados classified by rules, plus DOU decisions mapped to the same codes): doc key, date, evento and its parent (`ma`), stage, polarity, CNPJ raiz, span | Feed event filter and labels, Início highlights, institution banner and timeline labels, custom feeds |
 | `dou_eventos` (`bacen_dou`, *DOU*) | One row per (decision, tipo) on current DOU pages: CNPJ raiz, tipo, decision and publication dates, capital before/after, processo, institution as printed, deciding body, subject, DOU link, flags. Gains `page_id` and `ordem` so the rows of one decision can be grouped | Feed, Início, Instituição, custom feeds |
 
 `bacen_app` writes only its own `app_*` tables (§6).
@@ -59,6 +62,9 @@ empty placeholders shown to users), except the Alertas menu entry, which is not 
 ### 4.3 Início (`/app`)
 - Search box; the **last business day with publications**: counts of comunicados/atos and of normas in that week;
   "Mudanças no cadastro": latest Crédito do Trabalhador page date and count, latest Unicad month.
+- *Eventos*: "Destaques": the latest 8 atos/comunicados with a notable classified event (liquidation, intervention,
+  RAET, asset freeze, inquiry, cancellation, change of control, constitution), with the evento label and the
+  institution, linking to the reader.
 - *DOU*: "Decisões do BCB": the latest DOU edition with decisions, its count by tipo, and a link to
   `/app/feed?tipo=dou`.
 - A list of that day's comunicados and atos (type, number, ementa), linking to the reader. (The wireframe's
@@ -76,6 +82,10 @@ empty placeholders shown to users), except the Alertas menu entry, which is not 
   when the CNPJ raiz is in the registry, as printed otherwise); for capital, "de R$ X para R$ Y"; the deciding body;
   and a link to the DOU page. A decision whose subject could not be read (`parse_error`) still appears, labelled
   "Outros assuntos".
+- *Eventos*: every document row shows its classified events as labels (adverse ones highlighted). An event filter
+  `?evento=<code>` (or `?evento=ma` for every M&A code) keeps only the atos/comunicados and DOU decisions with that
+  event; it combines with `tipo` and `q`. Registry events and RSS items have no classified events, so they leave the
+  list while the filter is on.
 - *DOU*: a kind filter "Decisões do BCB" (`?tipo=dou`) with a second filter by decision tipo (`&decisao=capital`,
   `controle`, `autorizacao`, `cancelamento`, …). Capital decreases are labelled "Redução de capital" and are included
   in `decisao=capital`.
@@ -83,7 +93,8 @@ empty placeholders shown to users), except the Alertas menu entry, which is not 
 ### 4.5 Custom feeds
 - `/app/feed/<slug>` shows a published custom feed: name, description, the institutions it follows, and the matching
   items in the same layout as the Feed, plus a **"por que aparece"** column (e.g. "o CNPJ 34.337.707 está no
-  texto", "o nome está no texto", "via conglomerado de QI SCD", "evento do cadastro", "decisão do BCB no DOU").
+  texto", "o nome está no texto", "via conglomerado de QI SCD", "evento do cadastro", "decisão do BCB no DOU",
+  *Eventos* "evento: Liquidação extrajudicial").
 - An unknown or hidden slug answers 404.
 
 Rules (edited in the back office, §4.9). A feed has rule groups; **OR inside a group, AND between groups; an empty
@@ -92,7 +103,8 @@ group does not filter**:
    conglomerado that root belongs to in the latest Unicad month, resolved at match time).
 2. **Atributos do cadastro**: enabled for Crédito do Trabalhador; BaaS provider; segment; size (S1–S5).
 3. **O que entra**: publications citing the institution; registry events; *DOU* BCB decisions about the institution,
-   optionally only some decision tipos (e.g. only capital). At least one must be on.
+   optionally only some decision tipos (e.g. only capital); *Eventos*: **classified events** with a list of evento
+   codes (`ma` = every M&A code), matched through `ref_eventos`. At least one must be on.
 4. **Palavras-chave**: full-text terms (any of them).
 
 An item matches when it passes every non-empty group. With groups 1 or 2 set, an item must cite (or, for registry
@@ -115,6 +127,9 @@ over the mention index, so editing a feed changes it at once, history included.
   link to the reader); Crédito do Trabalhador events; name changes (from `cad_nome_historico`, dated by the first
   month of the new name); the first appearance in Unicad; *DOU* BCB decisions (labels as in the Feed, capital
   amounts, DOU link), dated by publication.
+- *Eventos*: an **alert banner** above the header when the institution has an adverse classified event in the last 24
+  months (the latest one): evento label, stage, date and the document, linking to the reader. Timeline documents show
+  their event labels.
 - Unknown raiz → 404 page with a link to Instituições; a raiz that is not 8 digits → normalised or 400.
 
 ### 4.8 Mention index
@@ -131,6 +146,7 @@ over the mention index, so editing a feed changes it at once, history included.
 - Edit form: name in the menu, slug (`[a-z0-9-]`, unique, not "todos"), description, position, visible in `/app`;
   the four rule groups. The institution picker searches current name, old name and CNPJ and shows old names, and has a
   "com o conglomerado prudencial" checkbox per institution.
+- *Eventos*: "O que entra" has "Eventos classificados" with checkboxes for the evento codes (and "M&A (todos)").
 - *DOU*: "O que entra" has "Decisões do BCB no DOU" with checkboxes for the decision tipos (none checked = all).
 - **Prévia**: the count of matching items in the last 6 months and the latest 5, computed with the same code as
   `/app/feed/<slug>`.
@@ -160,6 +176,8 @@ over the mention index, so editing a feed changes it at once, history included.
 
 ## 7. Decisions (from the idea doc)
 F1 phase 1 first · F2 no login · F3 light theme · F4 slice `bacen_app` · F5 DOU spike in parallel, since 2020.
+F7 (*Eventos*, 2026-12-07, pending review): `bacen_app` reads classified events only through `ref_eventos`; labels
+are shown as found by the rules (confidence and span stay in `/bko/refined`).
 F6 (*DOU*, 2026-12-07): `bacen_dou` shipped first (PR #8), so its decisions are part of phase 1 through the
 `dou_eventos` view; DOU decisions are not full-text indexed (their institution and tipo are structured already).
 
@@ -366,6 +384,42 @@ Feature: bacen_app, the end-user frontend at /app
   Scenario: Back-office decision tipos
     When I edit a custom feed and tick "Decisões do BCB no DOU" with only "capital"
     Then the preview counts only capital decisions, with the same result as /app/feed/<slug>
+
+  @A31 @Eventos
+  Scenario: Event filter in the feed
+    When I open /app/feed?evento=liquidacao_extrajudicial
+    Then I see Ato do Presidente nº 1.396 and Comunicado nº 46.438 and no document without that event
+    And /app/feed?evento=ma shows change-of-control comunicados (e.g. nº 46.335) and DOU control decisions
+    And the filter stays selected when the page reloads
+
+  @A32 @Eventos
+  Scenario: Event labels on rows and timeline
+    When I open /app/feed
+    Then Ato do Presidente nº 1.396 shows the label "Liquidação extrajudicial" marked adverse
+    And on /app/instituicoes/34337707 its timeline entry shows the same label
+
+  @A33 @Eventos
+  Scenario: Alert banner for an adverse event
+    When I open /app/instituicoes/34337707
+    Then a banner says "Liquidação extrajudicial" decreed on 04/12/2026 by Ato do Presidente nº 1.396, linking to the reader
+    And an institution whose last adverse event is older than 24 months, or that has none, shows no banner
+
+  @A34 @Eventos
+  Scenario: Highlights on the home page
+    When I open /app
+    Then "Destaques" lists the latest atos/comunicados with notable events, each with its label and institution
+
+  @A35 @Eventos
+  Scenario: Custom feed by classified events
+    Given a published custom feed "regimes" with "Eventos classificados" = liquidacao_extrajudicial and intervencao
+    When I open /app/feed/regimes
+    Then every item has one of those events and the reason "evento: Liquidação extrajudicial" or "evento: Intervenção"
+    And with an institution rule BMP SCD, only the events about 34337707 remain
+
+  @A36 @Eventos
+  Scenario: Back-office classified events
+    When I edit a custom feed and tick "Eventos classificados" with only "M&A (todos)"
+    Then it is saved, and the preview counts only items with an ma.* event
 ```
 
 ## 10. Plan outline (detailed in `docs/plans/` once this spec is approved)
@@ -374,7 +428,8 @@ Feature: bacen_app, the end-user frontend at /app
 3. Read models and pages: shell, Início, Feed, reader, Normas, Instituições, Instituição, search.
 4. Custom feeds: rule engine, back-office editor, `/app/feed/<slug>`.
 5. *DOU*: `dou_eventos` gains `page_id`/`ordem`; decisions in the Feed, Início, timeline and custom feeds (A25–A30).
-6. End-to-end test, docs, live run (index build time, mention counts), PR to `uat`.
+6. *Eventos*: read `ref_eventos`; feed filter and labels, highlights, banner, custom feed rule (A31–A36).
+7. End-to-end test, docs, live run (index build time, mention counts), PR to `uat`.
 
 ## 11. Live results (copy of the live DB, 2026-12-07)
 
