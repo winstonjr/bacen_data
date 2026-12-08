@@ -1,0 +1,225 @@
+// Package input declares the bacen_app use cases and the read models the
+// views render.
+package input
+
+import (
+	"context"
+	"time"
+
+	"bacen/features/bacen_app/domain"
+	"bacen/features/bacen_app/port/output"
+)
+
+// MenuFeed is a published custom feed in the Feed submenu.
+type MenuFeed struct {
+	Slug, Name string
+}
+
+// Shell is what every /app page needs for its navigation.
+type Shell struct {
+	Feeds []MenuFeed
+}
+
+// HomePage is /app (§4.3).
+type HomePage struct {
+	Shell
+	Day         time.Time // last business day with comunicados/atos
+	DayCounts   map[string]int
+	WeekNormas  int
+	DayItems    []domain.Item
+	CTDate      time.Time
+	CTCount     int
+	UnicadMonth string // "10/2026"
+	DOUDate     time.Time
+	DOUCounts   []LabelCount
+	DOUTotal    int
+}
+
+// LabelCount is a label and how many items have it.
+type LabelCount struct {
+	Key, Label string
+	Count      int
+}
+
+// FeedQuery is the Feed's URL state (§4.4).
+type FeedQuery struct {
+	Tipo    string
+	Decisao string
+	Q       string
+	Page    int
+}
+
+// FeedPage is /app/feed and /app/feed/<slug>.
+type FeedPage struct {
+	Shell
+	Query    FeedQuery
+	Filter   domain.FeedFilter
+	Custom   *CustomFeedInfo
+	Days     []domain.Day
+	HasMore  bool
+	NextPage int
+	DOUTipos []LabelCount // decision tipo filter options
+}
+
+// CustomFeedInfo describes a custom feed on its page.
+type CustomFeedInfo struct {
+	Slug, Name, Description string
+	Institutions            []domain.InstRef
+	Rules                   []string // human-readable rules
+}
+
+// DocPage is the reader (§4.10).
+type DocPage struct {
+	Shell
+	Doc          output.DocRow
+	Label        string
+	Status       string // vigente | revogada | cancelada
+	Texto        string // plain text paragraphs joined by \n
+	PDFLink      string
+	Institutions []domain.InstRef
+}
+
+// NormasQuery is the Normas URL state.
+type NormasQuery struct {
+	Tipo    string
+	Vigente bool
+	Q       string
+	Page    int
+}
+
+// NormasPage is /app/normas.
+type NormasPage struct {
+	Shell
+	Query    NormasQuery
+	Tipos    []string
+	Items    []domain.Item
+	Total    int
+	HasMore  bool
+	NextPage int
+}
+
+// InstQuery is the Instituições URL state.
+type InstQuery struct {
+	Status   string
+	Porte    string
+	CT       bool
+	BaaS     bool
+	Segmento string
+	Q        string
+	Page     int
+}
+
+// InstRow is a row of the institutions table.
+type InstRow struct {
+	output.Institution
+}
+
+// InstitutionsPage is /app/instituicoes (§4.6).
+type InstitutionsPage struct {
+	Shell
+	Query    InstQuery
+	KPIs     KPIs
+	Segments []LabelCount
+	Rows     []output.Institution
+	Total    int
+	HasMore  bool
+	NextPage int
+}
+
+// KPIs of the institutions page.
+type KPIs struct {
+	Total, Operando, CT, BaaSProviders int
+}
+
+// TimelineYear groups timeline entries by year.
+type TimelineYear struct {
+	Year  int
+	Items []domain.Item
+}
+
+// InstitutionPage is /app/instituicoes/<raiz> (§4.7).
+type InstitutionPage struct {
+	Shell
+	Inst        output.Institution
+	Tab         string
+	DocCount    int
+	DOUCount    int
+	LastCapital string // "R$ Y em dd/mm/aaaa"
+	Timeline    []TimelineYear
+	Docs        []domain.Item
+	BaaS        []output.BaaSClient
+	Names       []output.NameRow
+}
+
+// SearchPage is /app/busca (§4.2).
+type SearchPage struct {
+	Shell
+	Q            string
+	Redirect     string // set when the query is a known CNPJ
+	Institutions []output.Institution
+	InstTotal    int
+	Docs         []domain.Item
+	DocTotal     int
+	Page         int
+	HasMore      bool
+}
+
+// Pages serves the /app pages.
+type Pages interface {
+	Shell(ctx context.Context) (Shell, error)
+	Home(ctx context.Context) (HomePage, error)
+	Feed(ctx context.Context, q FeedQuery) (FeedPage, error)
+	CustomFeed(ctx context.Context, slug string, q FeedQuery) (FeedPage, bool, error)
+	Document(ctx context.Context, feed, id string) (DocPage, bool, error)
+	Normas(ctx context.Context, q NormasQuery) (NormasPage, error)
+	Institutions(ctx context.Context, q InstQuery) (InstitutionsPage, error)
+	Institution(ctx context.Context, raiz, tab string) (InstitutionPage, bool, error)
+	Search(ctx context.Context, q string, page int) (SearchPage, error)
+}
+
+// FeedSummary is a row of the back-office list.
+type FeedSummary struct {
+	domain.CustomFeed
+	Versions int
+}
+
+// Preview is the back-office preview (A15).
+type Preview struct {
+	Count  int
+	Latest []domain.Item
+}
+
+// PickerResult is an institution offered by the back-office picker.
+type PickerResult struct {
+	Raiz, Nome string
+	OldNames   []string
+	Segmento   string
+}
+
+// FeedAdmin is the back office of custom feeds (§4.9).
+type FeedAdmin interface {
+	List(ctx context.Context) ([]FeedSummary, error)
+	Get(ctx context.Context, slug string) (domain.CustomFeed, bool, error)
+	Save(ctx context.Context, f domain.CustomFeed, prevSlug string) (domain.CustomFeed, domain.FieldErrors, error)
+	Preview(ctx context.Context, f domain.CustomFeed) (Preview, error)
+	Pick(ctx context.Context, q string) ([]PickerResult, error)
+	InstitutionNames(ctx context.Context, roots []string) map[string]string
+	Segments(ctx context.Context) []string
+}
+
+// IndexResult summarises an index run.
+type IndexResult struct {
+	NotReady bool // the raw views do not exist yet
+	Rebuilt  bool
+	Indexed  int
+	Deleted  int
+	Docs     int
+	Mentions int
+	Names    int
+	Took     time.Duration
+}
+
+// Indexer keeps the search and mention indexes current (§4.8).
+type Indexer interface {
+	Index(ctx context.Context) (IndexResult, error)
+}

@@ -43,6 +43,8 @@ func run() error {
 	go func() { cadDone <- a.cadSched.Run(ctx) }()
 	douDone := make(chan error, 1)
 	go func() { douDone <- a.douSched.Run(ctx) }()
+	appDone := make(chan error, 1)
+	go func() { appDone <- a.appSched.Run(ctx) }()
 
 	srv := &http.Server{Addr: cfg.Addr, Handler: a.mux, ReadHeaderTimeout: 10 * time.Second}
 	httpErr := make(chan error, 1)
@@ -83,6 +85,9 @@ func run() error {
 		runErr = err
 	}
 	if err := <-douDone; err != nil && runErr == nil {
+		runErr = err
+	}
+	if err := <-appDone; err != nil && runErr == nil {
 		runErr = err
 	}
 	return runErr

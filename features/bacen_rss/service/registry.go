@@ -64,6 +64,9 @@ func (s *Service) SyncRegistry(ctx context.Context) (input.Snapshot, error) {
 		snap.Feeds = append(snap.Feeds, f)
 		snap.States[f.Slug] = st
 	}
+	if err := s.d.Tables.RebuildPublicacoesView(ctx); err != nil {
+		return snap, errf("rebuild publicacoes view: %w", err)
+	}
 	return snap, nil
 }
 

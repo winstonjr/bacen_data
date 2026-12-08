@@ -1,0 +1,239 @@
+// Package view renders the /app pages and the custom feed back office.
+package view
+
+import (
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+
+	"bacen/features/bacen_app/domain"
+	"bacen/features/bacen_app/port/input"
+	common "bacen/features/common/view"
+)
+
+func menu(sh input.Shell) []common.AppMenuFeed {
+	out := make([]common.AppMenuFeed, len(sh.Feeds))
+	for i, f := range sh.Feeds {
+		out[i] = common.AppMenuFeed{Slug: f.Slug, Name: f.Name}
+	}
+	return out
+}
+
+func date(t time.Time) string { return domain.FormatDate(t) }
+
+func dayHeading(t time.Time) string {
+	wd := [...]string{"domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"}
+	return domain.FormatDate(t) + " · " + wd[t.In(domain.BRT).Weekday()]
+}
+
+func itoa(n int) string { return strconv.Itoa(n) }
+
+func thousands(n int) string { return domain.Thousands(strconv.Itoa(n)) }
+
+func raiz(r string) string { return domain.FormatRaiz(r) }
+
+func instURL(r string) string { return "/app/instituicoes/" + r }
+
+// feedURL builds a Feed URL keeping the current filters, with changes.
+func feedURL(base string, q input.FeedQuery, tipo, decisao string, page int) string {
+	v := url.Values{}
+	if tipo != "" {
+		v.Set("tipo", tipo)
+	}
+	if decisao != "" {
+		v.Set("decisao", decisao)
+	}
+	if q.Q != "" {
+		v.Set("q", q.Q)
+	}
+	if page > 1 {
+		v.Set("pagina", strconv.Itoa(page))
+	}
+	if len(v) == 0 {
+		return base
+	}
+	return base + "?" + v.Encode()
+}
+
+func feedBase(p input.FeedPage) string {
+	if p.Custom != nil {
+		return "/app/feed/" + p.Custom.Slug
+	}
+	return "/app/feed"
+}
+
+func normasURL(q input.NormasQuery, page int) string {
+	v := url.Values{}
+	if q.Tipo != "" {
+		v.Set("tipo", q.Tipo)
+	}
+	if q.Vigente {
+		v.Set("vigentes", "1")
+	}
+	if q.Q != "" {
+		v.Set("q", q.Q)
+	}
+	if page > 1 {
+		v.Set("pagina", strconv.Itoa(page))
+	}
+	return "/app/normas?" + v.Encode()
+}
+
+func instListURL(q input.InstQuery, page int) string {
+	v := url.Values{}
+	if q.Status != "" {
+		v.Set("status", q.Status)
+	}
+	if q.Porte != "" {
+		v.Set("porte", q.Porte)
+	}
+	if q.CT {
+		v.Set("ct", "1")
+	}
+	if q.BaaS {
+		v.Set("baas", "1")
+	}
+	if q.Segmento != "" {
+		v.Set("segmento", q.Segmento)
+	}
+	if q.Q != "" {
+		v.Set("q", q.Q)
+	}
+	if page > 1 {
+		v.Set("pagina", strconv.Itoa(page))
+	}
+	return "/app/instituicoes?" + v.Encode()
+}
+
+func segURL(q input.InstQuery, seg string) string {
+	q.Segmento = seg
+	q.Status = "operando"
+	return instListURL(q, 1)
+}
+
+func monthText(yyyymm string) string {
+	if len(yyyymm) != 6 {
+		return yyyymm
+	}
+	return yyyymm[4:] + "/" + yyyymm[:4]
+}
+
+func isoDate(s string) string {
+	if t, ok := domain.ParseDate(s); ok {
+		return domain.FormatDate(t)
+	}
+	return s
+}
+
+func status(in input.InstitutionPage) string {
+	if in.Inst.EmFuncionamento {
+		return "Em funcionamento (Unicad " + monthText(in.Inst.UnicadUltimo) + ")"
+	}
+	if in.Inst.UnicadUltimo != "" {
+		return "Fora do Unicad desde " + monthText(in.Inst.UnicadUltimo)
+	}
+	return "Somente IF.data"
+}
+
+func cityUF(m, uf string) string {
+	if m == "" {
+		return ""
+	}
+	if uf == "" {
+		return titleCase(m)
+	}
+	return titleCase(m) + "/" + uf
+}
+
+// titleCase turns "SAO PAULO" into "Sao Paulo" (keeps accents as stored).
+func titleCase(s string) string {
+	if strings.ToUpper(s) != s {
+		return s
+	}
+	words := strings.Fields(strings.ToLower(s))
+	for i, w := range words {
+		if i > 0 && (w == "de" || w == "da" || w == "do" || w == "das" || w == "dos" || w == "e") {
+			continue
+		}
+		r := []rune(w)
+		r[0] = []rune(strings.ToUpper(string(r[0])))[0]
+		words[i] = string(r)
+	}
+	return strings.Join(words, " ")
+}
+
+func kindCount(m map[string]int, kinds ...string) int {
+	n := 0
+	for _, k := range kinds {
+		n += m[k]
+	}
+	return n
+}
+
+func has(list []string, v string) bool {
+	for _, x := range list {
+		if x == v {
+			return true
+		}
+	}
+	return false
+}
+
+func paragraphs(t string) []string { return strings.Split(t, "\n") }
+
+func itemBadges(it domain.Item) []string {
+	switch it.Kind {
+	case domain.KindDOU:
+		return it.Labels
+	case domain.KindNorma:
+		return []string{"Norma"}
+	case domain.KindComunicado:
+		return []string{"Comunicado"}
+	case domain.KindAtoPresident:
+		return []string{"Ato do Presidente"}
+	case domain.KindAtoDiretor:
+		return []string{"Ato de Diretor"}
+	case domain.KindRSS:
+		return []string{"Nota/relatório"}
+	}
+	return []string{it.Label}
+}
+
+func itemHeadline(it domain.Item) string {
+	if it.Kind == domain.KindCadastro || it.Kind == "nome" || it.Kind == "unicad" {
+		return it.Title
+	}
+	return it.Label
+}
+
+func joinReasons(r []string) string { return strings.Join(r, "; ") }
+
+func feedTitle(p input.FeedPage) string {
+	if p.Custom != nil {
+		return p.Custom.Name
+	}
+	return "Feed"
+}
+
+func feedSlug(p input.FeedPage) string {
+	if p.Custom != nil {
+		return p.Custom.Slug
+	}
+	return ""
+}
+
+func urlQuery(s string) string { return url.QueryEscape(s) }
+
+func joinLines(s []string) string { return strings.Join(s, "\n") }
+
+func joinNames(s []string) string { return strings.Join(s, "; ") }
+
+func previewLabel(it domain.Item) string {
+	if it.Kind == domain.KindDOU && len(it.Institutions) > 0 {
+		return it.Label + " · " + it.Institutions[0].Short
+	}
+	return itemHeadline(it)
+}
+
+func display(n string) string { return domain.DisplayCase(n) }

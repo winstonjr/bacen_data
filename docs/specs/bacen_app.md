@@ -1,6 +1,7 @@
 # Spec: `bacen_app`, the end-user frontend at `/app` (phase 1)
 
-Status: draft for review (2026-12-06). Idea and decisions: `docs/ideas/app_frontend.md` (F1–F5). Wireframes:
+Status: approved 2026-12-06; **amendment approved 2026-12-07: BCB decisions from the DOU Seção 3** (§2–§4, §6–§8,
+A25–A30, marked *DOU*). Idea and decisions: `docs/ideas/app_frontend.md` (F1–F5). Wireframes:
 https://claude.ai/artifact/FmBgrJwvbgCEGZKz3hkN53. IDs here use the prefix **A**.
 
 ## 1. Goal
@@ -17,10 +18,11 @@ In:
 - `/bko/feeds-personalizados`: create, edit, preview, publish and hide custom feeds.
 - A search index over the full text and a document → institution mention index, owned by `bacen_app`.
 - Read-only SQL views added to `bacen_rss` and `bacen_fulltext` so `bacen_app` never reads their tables directly.
+- *DOU*: the BCB corporate decisions collected by `bacen_dou` (capital changes, control, authorisations,
+  cancellations, name and head-office changes…) in the Feed, Início, the institution timeline and custom feeds.
 
 Out (later phases, `docs/ideas/app_frontend.md` §5):
 - Event labels (liquidation, control, capital, appointment…), people and norm relations: `bacen_refined`.
-- Capital increases: the DOU Seção 3 source (`docs/ideas/dou_secao3.md`).
 - Capital social ranking (new source), accounts, user alerts, CADOCs, any AI feature.
 
 The wireframe blocks marked "Requer bacen_refined", "Nova fonte" or "Futuro" are **not rendered** in phase 1 (no
@@ -35,6 +37,7 @@ empty placeholders shown to users), except the Alertas menu entry, which is not 
 | `cad_instituicao`, `cad_nome_historico`, `cad_credito_trabalhador_current`, `cad_eventos` (`bacen_cadastro`) | Registry, names, Crédito do Trabalhador, events | Instituições, Instituição, custom feeds |
 | `cad_snapshot_rows` (olinda_baas, via a **new** view `cad_baas_current`) | BaaS provider → clients | Instituição, filters |
 | `cad_unicad_conglomerados_current` (`bacen_cadastro`) | Prudential conglomerado members | "include the conglomerado" rule |
+| `dou_eventos` (`bacen_dou`, *DOU*) | One row per (decision, tipo) on current DOU pages: CNPJ raiz, tipo, decision and publication dates, capital before/after, processo, institution as printed, deciding body, subject, DOU link, flags. Gains `page_id` and `ordem` so the rows of one decision can be grouped | Feed, Início, Instituição, custom feeds |
 
 `bacen_app` writes only its own `app_*` tables (§6).
 
@@ -56,6 +59,8 @@ empty placeholders shown to users), except the Alertas menu entry, which is not 
 ### 4.3 Início (`/app`)
 - Search box; the **last business day with publications**: counts of comunicados/atos and of normas in that week;
   "Mudanças no cadastro": latest Crédito do Trabalhador page date and count, latest Unicad month.
+- *DOU*: "Decisões do BCB": the latest DOU edition with decisions, its count by tipo, and a link to
+  `/app/feed?tipo=dou`.
 - A list of that day's comunicados and atos (type, number, ementa), linking to the reader. (The wireframe's
   "Destaques" with event labels waits for `bacen_refined`.)
 
@@ -65,11 +70,20 @@ empty placeholders shown to users), except the Alertas menu entry, which is not 
 - Filter by publication kind: Todas, Normas, Comunicados, Atos do Presidente, Atos de Diretor, Cadastro, Notas e
   relatórios; and a text search inside the feed. Filters live in the URL (`?tipo=…&q=…`) so a view can be shared.
 - Each row: kind and number, ementa (or title), and the institutions it cites when the mention index has any (§4.8).
+- *DOU*: each BCB decision is **one row** dated by its DOU publication (all its tipos as labels): label(s) such as
+  "Aumento de capital", "Redução de capital", "Transferência de controle", "Autorização", "Cancelamento",
+  "Mudança de denominação", "Mudança de sede", "Incorporação", "Outros assuntos"; the institution (linked to its page
+  when the CNPJ raiz is in the registry, as printed otherwise); for capital, "de R$ X para R$ Y"; the deciding body;
+  and a link to the DOU page. A decision whose subject could not be read (`parse_error`) still appears, labelled
+  "Outros assuntos".
+- *DOU*: a kind filter "Decisões do BCB" (`?tipo=dou`) with a second filter by decision tipo (`&decisao=capital`,
+  `controle`, `autorizacao`, `cancelamento`, …). Capital decreases are labelled "Redução de capital" and are included
+  in `decisao=capital`.
 
 ### 4.5 Custom feeds
 - `/app/feed/<slug>` shows a published custom feed: name, description, the institutions it follows, and the matching
   items in the same layout as the Feed, plus a **"por que aparece"** column (e.g. "o CNPJ 34.337.707 está no
-  texto", "o nome está no texto", "via conglomerado de QI SCD", "evento do cadastro").
+  texto", "o nome está no texto", "via conglomerado de QI SCD", "evento do cadastro", "decisão do BCB no DOU").
 - An unknown or hidden slug answers 404.
 
 Rules (edited in the back office, §4.9). A feed has rule groups; **OR inside a group, AND between groups; an empty
@@ -77,11 +91,12 @@ group does not filter**:
 1. **Instituições**: a set of CNPJ raízes, each optionally "with its prudential conglomerado" (members of the
    conglomerado that root belongs to in the latest Unicad month, resolved at match time).
 2. **Atributos do cadastro**: enabled for Crédito do Trabalhador; BaaS provider; segment; size (S1–S5).
-3. **O que entra**: publications citing the institution; registry events. At least one must be on.
+3. **O que entra**: publications citing the institution; registry events; *DOU* BCB decisions about the institution,
+   optionally only some decision tipos (e.g. only capital). At least one must be on.
 4. **Palavras-chave**: full-text terms (any of them).
 
 An item matches when it passes every non-empty group. With groups 1 or 2 set, an item must cite (or, for registry
-events, concern) an institution that passes them. Items are not stored per feed: the feed is evaluated on request
+events and DOU decisions, concern) an institution that passes them. Items are not stored per feed: the feed is evaluated on request
 over the mention index, so editing a feed changes it at once, history included.
 
 ### 4.6 Instituições (`/app/instituicoes`)
@@ -93,11 +108,13 @@ over the mention index, so editing a feed changes it at once, history included.
 
 ### 4.7 Instituição (`/app/instituicoes/<cnpj_raiz>`)
 - Header: name, CNPJ raiz, segment, size, city/UF, badges (status in the registry and its month, Crédito do
-  Trabalhador, BaaS provider). KPIs: first Unicad month, Crédito do Trabalhador date, BaaS clients, documents citing it.
+  Trabalhador, BaaS provider). KPIs: first Unicad month, Crédito do Trabalhador date, BaaS clients, documents citing it,
+  *DOU* BCB decisions about it and its latest capital in the DOU ("R$ Y em dd/mm/aaaa").
 - Tabs: **Linha do tempo** (default), **Documentos**, **Clientes BaaS** (when a provider), **Nomes**.
 - The timeline, newest first, grouped by year, merges: documents citing the institution (type, number, ementa,
   link to the reader); Crédito do Trabalhador events; name changes (from `cad_nome_historico`, dated by the first
-  month of the new name); the first appearance in Unicad.
+  month of the new name); the first appearance in Unicad; *DOU* BCB decisions (labels as in the Feed, capital
+  amounts, DOU link), dated by publication.
 - Unknown raiz → 404 page with a link to Instituições; a raiz that is not 8 digits → normalised or 400.
 
 ### 4.8 Mention index
@@ -114,6 +131,7 @@ over the mention index, so editing a feed changes it at once, history included.
 - Edit form: name in the menu, slug (`[a-z0-9-]`, unique, not "todos"), description, position, visible in `/app`;
   the four rule groups. The institution picker searches current name, old name and CNPJ and shows old names, and has a
   "com o conglomerado prudencial" checkbox per institution.
+- *DOU*: "O que entra" has "Decisões do BCB no DOU" with checkboxes for the decision tipos (none checked = all).
 - **Prévia**: the count of matching items in the last 6 months and the latest 5, computed with the same code as
   `/app/feed/<slug>`.
 - "Salvar rascunho", "Salvar e publicar", "Ocultar"; every save keeps the previous version (append-only).
@@ -142,6 +160,8 @@ over the mention index, so editing a feed changes it at once, history included.
 
 ## 7. Decisions (from the idea doc)
 F1 phase 1 first · F2 no login · F3 light theme · F4 slice `bacen_app` · F5 DOU spike in parallel, since 2020.
+F6 (*DOU*, 2026-12-07): `bacen_dou` shipped first (PR #8), so its decisions are part of phase 1 through the
+`dou_eventos` view; DOU decisions are not full-text indexed (their institution and tipo are structured already).
 
 ## 8. Open questions
 None blocking. To confirm in the plan: FTS5 on modernc; how many name mentions the 3-word rule misses or adds
@@ -303,7 +323,49 @@ Feature: bacen_app, the end-user frontend at /app
 
   @A24
   Scenario: Raw features keep their boundaries
-    Then bacen_app reads only the views of section 3 and writes only app_* tables
+    Then bacen_app reads only the views of section 3 (dou_eventos included) and writes only app_* tables
+
+  @A25 @DOU
+  Scenario: BCB decisions in the feed
+    When I open /app/feed?tipo=dou&decisao=capital
+    Then I see only BCB decisions with "Aumento de capital" or "Redução de capital", grouped by publication day
+    And QI Sociedade de Crédito Direto S.A. on 21/10/2024 shows "de R$ 50.000.000,00 para R$ 100.000.000,00",
+      links to /app/instituicoes/32402502 and has a link to the DOU page
+    And reloading the URL keeps both filters selected
+
+  @A26 @DOU
+  Scenario: One row per decision, unknown CNPJ and unreadable subject
+    Given a decision with the subjects "aumento de capital" and "reforma estatutária"
+    Then the feed shows it once with both labels
+    And a decision whose CNPJ raiz is not in the registry shows the institution as printed, without a link
+    And a decision flagged parse_error appears labelled "Outros assuntos"
+
+  @A27 @DOU
+  Scenario: DOU decisions in the institution timeline
+    When I open /app/instituicoes/34337707
+    Then the timeline lists the capital increase published on 09/03/2022 "de R$ 1.000.000,00 para R$ 7.000.000,00"
+      and the change of name published on 08/09/2022, each with a link to the DOU page
+    And the KPIs show the count of BCB decisions and the latest capital in the DOU
+
+  @A28 @DOU
+  Scenario: Custom feed crossing Crédito do Trabalhador and capital increases
+    Given a published custom feed "ct-capital" with the attribute "habilitada no Crédito do Trabalhador"
+      and "O que entra" = BCB decisions of tipo capital only
+    When I open /app/feed/ct-capital
+    Then I see the decision about Zipdin Soluções Digitais SCD published on 02/12/2026 with "decisão do BCB no DOU"
+    And every item is a capital decision about an institution enabled for Crédito do Trabalhador
+    And no publication or registry event is listed
+
+  @A29 @DOU
+  Scenario: Home shows the latest BCB decisions
+    When I open /app
+    Then "Decisões do BCB" shows the latest DOU publication date with decisions and its count by tipo
+    And it links to /app/feed?tipo=dou
+
+  @A30 @DOU
+  Scenario: Back-office decision tipos
+    When I edit a custom feed and tick "Decisões do BCB no DOU" with only "capital"
+    Then the preview counts only capital decisions, with the same result as /app/feed/<slug>
 ```
 
 ## 10. Plan outline (detailed in `docs/plans/` once this spec is approved)
@@ -311,4 +373,54 @@ Feature: bacen_app, the end-user frontend at /app
 2. Slice skeleton (`/new-feature bacen_app`), FTS5 check, migrations, indexers (search, mentions) with a scheduler.
 3. Read models and pages: shell, Início, Feed, reader, Normas, Instituições, Instituição, search.
 4. Custom feeds: rule engine, back-office editor, `/app/feed/<slug>`.
-5. End-to-end test, docs, live run (index build time, mention counts), PR to `uat`.
+5. *DOU*: `dou_eventos` gains `page_id`/`ordem`; decisions in the Feed, Início, timeline and custom feeds (A25–A30).
+6. End-to-end test, docs, live run (index build time, mention counts), PR to `uat`.
+
+## 11. Live results (copy of the live DB, 2026-12-07)
+
+Measured on a snapshot of `raw_bc_rss.db` (the live file stays with the running app until this ships), with the
+collectors paused.
+
+**Index build.** The first run indexed 65,115 documents in 30.5 s: 44,129 comunicados, 14,961 normas, 1,394 Atos do
+Presidente, 706 Atos de Diretor and 3,925 RSS items. The app tables add ~370 MB to the file. A first version that
+deleted FTS rows by `doc_key` took ~20 min; FTS rows now share the rowid of their `app_docs` row.
+
+**Mentions.** 69,407 links on 20,393 documents: 30,650 by CNPJ (3,158 institutions) and 38,757 by name (3,235
+institutions), from 15,176 matchable names (current and old, ≥ 3 tokens after legal suffixes, ambiguous names kept only
+when exactly one institution holds them as its current name). The most-mentioned names are the public banks (Banco do
+Brasil 898, BNDES 530, Caixa 504); they are real mentions. Old names count too: Kirton Bank gets its HSBC-era
+mentions. No rule change was needed (§8).
+
+**Page timings** (warm, three requests each, the slowest shown):
+
+| Page | Time |
+|---|---|
+| `/app` | 130 ms |
+| `/app/feed` | 39 ms |
+| `/app/feed?tipo=dou&decisao=capital` | 9 ms |
+| `/app/feed?q=liquidação` | 203 ms |
+| `/app/instituicoes` | 88 ms |
+| `/app/instituicoes/34337707` | 6 ms |
+| `/app/busca?q=money+plus` | 3 ms |
+| `/app/busca?q=liquidacao+extrajudicial` | 12 ms |
+| reader, `/app/normas` | < 10 ms |
+
+All within §5 (300 ms for lists and the institution page, 500 ms for search). The registry (5.6k institutions and
+25k names) is cached in memory for 5 minutes; joining the `cad_instituicao` view per page cost ~90 ms and was dropped.
+
+**"Parceiros".** Built in the back office with Credifit SCD (39.676.772), QI SCD (32.402.502) with its conglomerado,
+BMP SCD (34.337.707), BMP SCMEPP (11.581.339) and TMB SCD (65.815.966), including publications, registry events and
+DOU decisions. The picker finds BMP SCD and BMP SCMEPP for "money plus" with their old names (A13). The feed shows
+Ato do Presidente nº 1.396 and Comunicados nº 46.438/46.454 (BMP), nº 46.335 (TMB), the QI Corretora items "via
+conglomerado de QI SCD", the Crédito do Trabalhador events of BMP and QI, and Credifit's capital increases in the
+DOU; the preview counted 12 items in the last 6 months. Difference from A9: Ato nº 1.396 also prints the CNPJs, so
+its reason is "o CNPJ … está no texto" (a CNPJ match wins over a name match).
+
+**Differences from the plan.**
+- `rss_publicacoes` and `ft_documentos` are rebuilt by their stores (their tables are created at runtime), not
+  created in migrations; `ft_documentos` hands out HTML and UTC timestamps, so `bacen_app` stores plain text and
+  Brasília days in `app_docs` and the list pages never read the view.
+- `ft_documentos` gained `pdf_url` for the reader's "PDF original" link.
+- The indexer waits for the raw views at first start (they appear at the raw features' bootstrap).
+- In the search box a full CNPJ with wrong check digits still opens its institution; check digits stay mandatory for
+  mentions in texts.

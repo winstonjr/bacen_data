@@ -19,6 +19,9 @@
 | A10 | Custom feed by registry attribute | A22 | Reader for a comunicado with cited institutions |
 | A11 | OR inside a group, AND between groups | A23 | Phone width |
 | A12 | Hidden or unknown custom feed | A24 | Raw features keep their boundaries |
+| A25 | BCB decisions in the feed (DOU) | A28 | Custom feed CT × capital (DOU) |
+| A26 | One row per decision (DOU) | A29 | Home shows the latest BCB decisions (DOU) |
+| A27 | DOU decisions in the timeline | A30 | Back-office decision tipos (DOU) |
 
 Existing scenarios of `bacen_rss` (S*), `bacen_fulltext` (S*) and `bacen_cadastro` (K*, T*) must keep passing.
 
@@ -68,7 +71,7 @@ cmd/web/app.go            # wire bacen_app store/service/scheduler; routes; bko 
 
 Boundary rules: `bacen_app` imports no other slice; it reads only the views `rss_publicacoes`, `ft_documentos`,
 `cad_instituicao`, `cad_nome_historico`, `cad_credito_trabalhador_current`, `cad_eventos`, `cad_baas_current`,
-`cad_unicad_conglomerados_current`, and writes only `app_*` (A24 is a test that greps the slice's SQL).
+`cad_unicad_conglomerados_current`, `dou_eventos`, and writes only `app_*` (A24 is a test that greps the slice's SQL).
 
 ## 3. Key design choices
 
@@ -93,7 +96,10 @@ Boundary rules: `bacen_app` imports no other slice; it reads only the views `rss
    same service function (A15).
 6. **Shell**: a new `common/view.AppLayout` (the bko `Layout` stays); classes come from the bundled base_template CSS;
    anything missing goes into a small `static/css/app.css` (no build step).
-7. **Pages are server-rendered** with HTMX for filters and "carregar mais" (A7); filters are query parameters (A6).
+7. **DOU decisions** (amendment 2026-12-07): read from `dou_eventos` (gains `page_id`, `ordem`), grouped per
+   decision in Go; feed kind `dou` with a `decisao` sub-filter; custom feed option `dou` with optional tipos; not in
+   the FTS index (F6).
+8. **Pages are server-rendered** with HTMX for filters and "carregar mais" (A7); filters are query parameters (A6).
 
 ## 4. Phases and tasks
 

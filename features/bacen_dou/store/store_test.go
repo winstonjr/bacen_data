@@ -145,6 +145,9 @@ func TestPageDecisionsAndEvents_D3_D6_D15(t *testing.T) {
 	assert.Equal(t, "capital|2026-12-02|2026-12-04|1040000000.0|2254266048.0|228|https://pesquisa.in.gov.br/imprensa/jsp/visualiza/index.jsp?jornal=530&pagina=150&data=04/12/2026",
 		e.str(`SELECT tipo||'|'||data_decisao||'|'||data_publicacao||'|'||capital_de||'|'||capital_para||'|'||edicao||'|'||link FROM dou_eventos WHERE cnpj_raiz = '92874270'`))
 	assert.Equal(t, 2, e.count(`SELECT COUNT(*) FROM dou_eventos WHERE cnpj_raiz = '40429946'`), "controle and denominacao")
+	assert.Equal(t, 1, e.count(`SELECT COUNT(DISTINCT page_id || '|' || ordem) FROM dou_eventos WHERE cnpj_raiz = '40429946'`),
+		"both rows carry the same decision key (A26)")
+	assert.Equal(t, 3, e.count(`SELECT COUNT(DISTINCT page_id || '|' || ordem) FROM dou_eventos`))
 
 	// D6: irrelevant page, kept with no decisions.
 	k2 := domain.PageKey{Data: "2026-12-04", Jornal: "530", Pagina: 151}

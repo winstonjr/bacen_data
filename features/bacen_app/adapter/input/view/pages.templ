@@ -1,0 +1,417 @@
+package view
+
+import (
+	"bacen/features/bacen_app/domain"
+	"bacen/features/bacen_app/port/input"
+	common "bacen/features/common/view"
+)
+
+templ Home(p input.HomePage) {
+	@common.AppLayout("Início", common.AppInicio, "", menu(p.Shell), "") {
+		<h1 class="page">Início</h1>
+		if !p.Day.IsZero() {
+			<p class="sub">Último dia útil com publicações: { dayHeading(p.Day) }</p>
+		}
+		<form action="/app/busca" method="get" class="filters">
+			<input type="search" name="q" placeholder="Buscar instituição, CNPJ, norma ou texto" style="flex:1;min-width:0"/>
+			<button class="btn" type="submit">Buscar</button>
+		</form>
+		<div class="kpis">
+			<div class="kpi"><div class="v">{ itoa(kindCount(p.DayCounts, "comunicado")) }</div><div class="l">comunicados no dia</div></div>
+			<div class="kpi"><div class="v">{ itoa(kindCount(p.DayCounts, "ato-presidente", "ato-diretor")) }</div><div class="l">atos no dia</div></div>
+			<div class="kpi"><div class="v">{ itoa(p.WeekNormas) }</div><div class="l">normas na semana</div></div>
+		</div>
+		<div class="grid2">
+			<div class="card">
+				<h2>Mudanças no cadastro</h2>
+				<p>Crédito do Trabalhador: <strong>{ itoa(p.CTCount) }</strong> instituições habilitadas
+					if !p.CTDate.IsZero() {
+						<span class="muted">(lista vista em { date(p.CTDate) })</span>
+					}
+				</p>
+				if p.UnicadMonth != "" {
+					<p>Unicad: último mês publicado <strong>{ p.UnicadMonth }</strong></p>
+				}
+				<a href="/app/feed?tipo=cadastro">Ver eventos do cadastro</a>
+			</div>
+			<div class="card">
+				<h2>Decisões do BCB</h2>
+				if p.DOUTotal > 0 {
+					<p>DOU de <strong>{ date(p.DOUDate) }</strong>: { itoa(p.DOUTotal) } decisões</p>
+					<div class="filters">
+						for _, c := range p.DOUCounts {
+							<a class="chip" href={ templ.SafeURL("/app/feed?tipo=dou&decisao=" + c.Key) }>{ c.Label } · { itoa(c.Count) }</a>
+						}
+					</div>
+				} else {
+					<p class="muted">Nenhuma decisão coletada ainda.</p>
+				}
+				<a href="/app/feed?tipo=dou">Ver decisões do BCB</a>
+			</div>
+		</div>
+		if len(p.DayItems) > 0 {
+			<div class="day">Comunicados e atos de { date(p.Day) }</div>
+			for _, it := range p.DayItems {
+				@itemRow(it, false)
+			}
+		}
+	}
+}
+
+templ Feed(p input.FeedPage) {
+	@common.AppLayout(feedTitle(p), common.AppFeed, feedSlug(p), menu(p.Shell), "") {
+		if p.Custom != nil {
+			<h1 class="page">{ p.Custom.Name }</h1>
+			if p.Custom.Description != "" {
+				<p class="sub">{ p.Custom.Description }</p>
+			}
+			<div class="card">
+				for _, r := range p.Custom.Rules {
+					<div class="muted">{ r }</div>
+				}
+			</div>
+		} else {
+			<h1 class="page">Feed</h1>
+			<p class="sub">Tudo o que o Banco Central publicou, do mais recente para o mais antigo.</p>
+			<div class="filters">
+				for _, f := range domain.FeedFilters {
+					<a class={ "chip", templ.KV("on", p.Filter.Key == f.Key) } href={ templ.SafeURL(feedURL("/app/feed", p.Query, f.Key, "", 1)) }>{ f.Label }</a>
+				}
+			</div>
+			if p.Filter.Key == "dou" {
+				<div class="filters">
+					<a class={ "chip", templ.KV("on", p.Query.Decisao == "") } href={ templ.SafeURL(feedURL("/app/feed", p.Query, "dou", "", 1)) }>Todas as decisões</a>
+					for _, t := range p.DOUTipos {
+						<a class={ "chip", templ.KV("on", p.Query.Decisao == t.Key) } href={ templ.SafeURL(feedURL("/app/feed", p.Query, "dou", t.Key, 1)) }>{ t.Label }</a>
+					}
+				</div>
+			}
+			<form method="get" action="/app/feed" class="filters">
+				if p.Filter.Key != "" {
+					<input type="hidden" name="tipo" value={ p.Filter.Key }/>
+				}
+				if p.Query.Decisao != "" {
+					<input type="hidden" name="decisao" value={ p.Query.Decisao }/>
+				}
+				<input type="search" name="q" value={ p.Query.Q } placeholder="Buscar no feed" style="flex:1;min-width:0"/>
+				<button class="btn" type="submit">Filtrar</button>
+			</form>
+		}
+		<div id="feed-items">
+			@FeedItems(p)
+		</div>
+	}
+}
+
+// FeedItems is the list fragment ("carregar mais" appends the next page).
+templ FeedItems(p input.FeedPage) {
+	@days(p.Days, p.Custom != nil)
+	if len(p.Days) == 0 && p.Query.Page <= 1 {
+		<p class="muted">Nenhum item encontrado.</p>
+	}
+	if p.HasMore {
+		<div class="more" id="more">
+			<button class="btn alt" hx-get={ feedURL(feedBase(p), p.Query, p.Query.Tipo, p.Query.Decisao, p.NextPage) } hx-target="#more" hx-swap="outerHTML" hx-select="#feed-items > *" hx-headers='{"X-Fragment": "1"}'>Carregar mais</button>
+		</div>
+	}
+}
+
+templ Document(p input.DocPage) {
+	@common.AppLayout(p.Label, common.AppNormas, "", menu(p.Shell), "") {
+		<h1 class="page">{ p.Label }</h1>
+		<p class="sub">{ date(p.Doc.PublishedAt) } · <span class="badge">{ p.Status }</span></p>
+		if p.Doc.Ementa != "" {
+			<div class="card"><strong>Ementa.</strong> { p.Doc.Ementa }</div>
+		}
+		<div class="filters">
+			if p.Doc.Link != "" {
+				<a class="btn alt" href={ templ.SafeURL(p.Doc.Link) } target="_blank" rel="noopener"><i class="fas fa-external-link-alt"></i> Página no BCB</a>
+			}
+			if p.PDFLink != "" {
+				<a class="btn alt" href={ templ.SafeURL(p.PDFLink) } target="_blank" rel="noopener"><i class="fas fa-file-pdf"></i> PDF original</a>
+			}
+		</div>
+		if len(p.Institutions) > 0 {
+			<div class="card">
+				<h2>Instituições citadas</h2>
+				<div class="insts">
+					for _, r := range p.Institutions {
+						<a class="inst" href={ templ.SafeURL(instURL(r.Raiz)) }>{ r.Short }</a>
+					}
+				</div>
+			</div>
+		}
+		<div class="card doc-text">
+			if p.Texto == "" {
+				<span class="muted">Texto integral indisponível; veja a página no BCB.</span>
+			} else {
+				for _, para := range paragraphs(p.Texto) {
+					<p>{ para }</p>
+				}
+			}
+		</div>
+	}
+}
+
+templ DocNotFound(sh input.Shell) {
+	@common.AppLayout("Documento não encontrado", common.AppNormas, "", menu(sh), "") {
+		@notFound("Este documento não existe ou ainda não foi coletado.", "/app/normas", "Ir para Normas")
+	}
+}
+
+templ Normas(p input.NormasPage) {
+	@common.AppLayout("Normas", common.AppNormas, "", menu(p.Shell), "") {
+		<h1 class="page">Normas</h1>
+		<p class="sub">{ thousands(p.Total) } normas</p>
+		<form method="get" action="/app/normas" class="filters">
+			<select name="tipo" aria-label="Tipo">
+				<option value="">Todos os tipos</option>
+				for _, t := range p.Tipos {
+					<option value={ t } selected?={ p.Query.Tipo == t }>{ t }</option>
+				}
+			</select>
+			<label><input type="checkbox" name="vigentes" value="1" checked?={ p.Query.Vigente }/> só vigentes</label>
+			<input type="search" name="q" value={ p.Query.Q } placeholder="Buscar no texto" style="flex:1;min-width:0"/>
+			<button class="btn" type="submit">Filtrar</button>
+		</form>
+		<div id="normas-items">
+			for _, it := range p.Items {
+				@itemRow(it, false)
+			}
+			if p.HasMore {
+				<div class="more" id="more">
+					<button class="btn alt" hx-get={ normasURL(p.Query, p.NextPage) } hx-target="#more" hx-swap="outerHTML" hx-select="#normas-items > *">Carregar mais</button>
+				</div>
+			}
+		</div>
+	}
+}
+
+templ Institutions(p input.InstitutionsPage) {
+	@common.AppLayout("Instituições", common.AppInstituicoes, "", menu(p.Shell), "") {
+		<h1 class="page">Instituições</h1>
+		<div class="kpis">
+			<div class="kpi"><div class="v">{ thousands(p.KPIs.Total) }</div><div class="l">no cadastro</div></div>
+			<div class="kpi"><div class="v">{ thousands(p.KPIs.Operando) }</div><div class="l">em funcionamento</div></div>
+			<div class="kpi"><div class="v">{ thousands(p.KPIs.CT) }</div><div class="l">no Crédito do Trabalhador</div></div>
+			<div class="kpi"><div class="v">{ thousands(p.KPIs.BaaSProviders) }</div><div class="l">provedoras de BaaS</div></div>
+		</div>
+		<div class="filters">
+			for _, s := range p.Segments {
+				<a class={ "chip", templ.KV("on", p.Query.Segmento == s.Key) } href={ templ.SafeURL(segURL(p.Query, s.Key)) }>{ s.Label } · { itoa(s.Count) }</a>
+			}
+		</div>
+		<form method="get" action="/app/instituicoes" class="filters">
+			if p.Query.Segmento != "" {
+				<input type="hidden" name="segmento" value={ p.Query.Segmento }/>
+			}
+			<select name="status" aria-label="Situação">
+				<option value="">Todas as situações</option>
+				<option value="operando" selected?={ p.Query.Status == "operando" }>Em funcionamento</option>
+				<option value="nao-operando" selected?={ p.Query.Status == "nao-operando" }>Fora do Unicad</option>
+				<option value="LE" selected?={ p.Query.Status == "LE" }>IF.data: liquidação extrajudicial</option>
+				<option value="LO" selected?={ p.Query.Status == "LO" }>IF.data: liquidação ordinária</option>
+				<option value="F" selected?={ p.Query.Status == "F" }>IF.data: falência</option>
+			</select>
+			<select name="porte" aria-label="Porte">
+				<option value="">Todos os portes</option>
+				for _, s := range domain.Sizes {
+					<option value={ s } selected?={ p.Query.Porte == s }>{ s }</option>
+				}
+			</select>
+			<label><input type="checkbox" name="ct" value="1" checked?={ p.Query.CT }/> Crédito do Trabalhador</label>
+			<label><input type="checkbox" name="baas" value="1" checked?={ p.Query.BaaS }/> Provedora de BaaS</label>
+			<input type="search" name="q" value={ p.Query.Q } placeholder="Nome, nome antigo ou CNPJ" style="flex:1;min-width:0"/>
+			<button class="btn" type="submit">Filtrar</button>
+		</form>
+		<p class="muted">{ thousands(p.Total) } instituições</p>
+		<div class="tablewrap" id="inst-table">
+			<table class="list">
+				<thead>
+					<tr><th>Instituição</th><th>Segmento</th><th>Porte</th><th>Situação</th><th>Crédito do Trabalhador</th><th>Clientes BaaS</th><th>No Unicad desde</th></tr>
+				</thead>
+				<tbody id="inst-rows">
+					@InstitutionRows(p)
+				</tbody>
+			</table>
+		</div>
+	}
+}
+
+templ InstitutionRows(p input.InstitutionsPage) {
+	for _, in := range p.Rows {
+		<tr>
+			<td><a href={ templ.SafeURL(instURL(in.Raiz)) }>{ display(in.Nome) }</a><div class="muted">{ raiz(in.Raiz) }</div></td>
+			<td>{ in.Segmento }</td>
+			<td>{ in.Porte }</td>
+			<td>
+				if in.EmFuncionamento {
+					Em funcionamento
+				} else if in.SituacaoIFData == "LE" || in.SituacaoIFData == "LO" || in.SituacaoIFData == "F" {
+					IF.data: { in.SituacaoIFData }
+				} else {
+					<span class="muted">Fora do Unicad</span>
+				}
+			</td>
+			<td>
+				if in.CreditoTrabalhador {
+					desde { isoDate(in.CTDesde) }
+				}
+			</td>
+			<td>
+				if in.BaaSClients > 0 {
+					{ itoa(in.BaaSClients) }
+				}
+			</td>
+			<td>{ monthText(in.UnicadPrimeiro) }</td>
+		</tr>
+	}
+	if p.HasMore {
+		<tr id="more-row">
+			<td colspan="7" class="more">
+				<button class="btn alt" hx-get={ instListURL(p.Query, p.NextPage) } hx-target="#more-row" hx-swap="outerHTML" hx-select="#inst-rows > *">Carregar mais</button>
+			</td>
+		</tr>
+	}
+}
+
+templ Institution(p input.InstitutionPage) {
+	@common.AppLayout(display(p.Inst.Nome), common.AppInstituicoes, "", menu(p.Shell), "") {
+		<h1 class="page">{ display(p.Inst.Nome) }</h1>
+		<p class="sub">
+			CNPJ raiz { raiz(p.Inst.Raiz) } · { p.Inst.Segmento }
+			if p.Inst.Porte != "" {
+				· { p.Inst.Porte }
+			}
+			if cityUF(p.Inst.Municipio, p.Inst.UF) != "" {
+				· { cityUF(p.Inst.Municipio, p.Inst.UF) }
+			}
+		</p>
+		<div class="filters">
+			<span class="badge">{ status(p) }</span>
+			if p.Inst.CreditoTrabalhador {
+				<span class="badge dou">Crédito do Trabalhador</span>
+			}
+			if p.Inst.BaaSClients > 0 {
+				<span class="badge cadastro">Provedora de BaaS</span>
+			}
+		</div>
+		<div class="kpis">
+			<div class="kpi"><div class="v">{ monthText(p.Inst.UnicadPrimeiro) }</div><div class="l">no Unicad desde</div></div>
+			if p.Inst.CreditoTrabalhador {
+				<div class="kpi"><div class="v">{ isoDate(p.Inst.CTDesde) }</div><div class="l">Crédito do Trabalhador</div></div>
+			}
+			if p.Inst.BaaSClients > 0 {
+				<div class="kpi"><div class="v">{ itoa(p.Inst.BaaSClients) }</div><div class="l">clientes BaaS</div></div>
+			}
+			<div class="kpi"><div class="v">{ thousands(p.DocCount) }</div><div class="l">documentos que a citam</div></div>
+			<div class="kpi"><div class="v">{ itoa(p.DOUCount) }</div><div class="l">decisões do BCB no DOU</div></div>
+			if p.LastCapital != "" {
+				<div class="kpi"><div class="v" style="font-size:16px">{ p.LastCapital }</div><div class="l">último capital no DOU</div></div>
+			}
+		</div>
+		<div class="tabs">
+			<a class={ templ.KV("on", p.Tab == "linha-do-tempo") } href={ templ.SafeURL(instURL(p.Inst.Raiz)) }>Linha do tempo</a>
+			<a class={ templ.KV("on", p.Tab == "documentos") } href={ templ.SafeURL(instURL(p.Inst.Raiz) + "?aba=documentos") }>Documentos</a>
+			if p.Inst.BaaSClients > 0 {
+				<a class={ templ.KV("on", p.Tab == "baas") } href={ templ.SafeURL(instURL(p.Inst.Raiz) + "?aba=baas") }>Clientes BaaS</a>
+			}
+			<a class={ templ.KV("on", p.Tab == "nomes") } href={ templ.SafeURL(instURL(p.Inst.Raiz) + "?aba=nomes") }>Nomes</a>
+		</div>
+		switch p.Tab {
+			case "documentos":
+				for _, it := range p.Docs {
+					@itemRow(it, false)
+				}
+				if len(p.Docs) == 0 {
+					<p class="muted">Nenhum documento cita esta instituição.</p>
+				}
+			case "baas":
+				<div class="tablewrap">
+					<table class="list">
+						<thead><tr><th>Cliente</th><th>CNPJ raiz</th><th>Início</th><th>Fim</th></tr></thead>
+						<tbody>
+							for _, c := range p.BaaS {
+								<tr>
+									<td>{ c.Nome }</td>
+									<td>{ raiz(c.Raiz) }</td>
+									<td>{ isoDate(c.Inicio) }</td>
+									<td>
+										if c.Fim == "" {
+											<span class="muted">vigente</span>
+										} else {
+											{ isoDate(c.Fim) }
+										}
+									</td>
+								</tr>
+							}
+						</tbody>
+					</table>
+				</div>
+			case "nomes":
+				<div class="tablewrap">
+					<table class="list">
+						<thead><tr><th>Nome</th><th>Fonte</th><th>De</th><th>Até</th></tr></thead>
+						<tbody>
+							for _, n := range p.Names {
+								<tr><td>{ n.Nome }</td><td>{ n.Fonte }</td><td>{ monthText(n.Primeiro) }</td><td>{ monthText(n.Ultimo) }</td></tr>
+							}
+						</tbody>
+					</table>
+				</div>
+			default:
+				for _, y := range p.Timeline {
+					<div class="year">{ itoa(y.Year) }</div>
+					for _, it := range y.Items {
+						<div class="muted" style="font-size:13px">{ date(it.Date) }</div>
+						@itemRow(it, false)
+					}
+				}
+				if len(p.Timeline) == 0 {
+					<p class="muted">Nada registrado ainda.</p>
+				}
+		}
+	}
+}
+
+templ InstitutionNotFound(sh input.Shell) {
+	@common.AppLayout("Instituição não encontrada", common.AppInstituicoes, "", menu(sh), "") {
+		@notFound("Não há instituição com este CNPJ raiz no cadastro.", "/app/instituicoes", "Ir para Instituições")
+	}
+}
+
+templ Search(p input.SearchPage) {
+	@common.AppLayout("Busca", "", "", menu(p.Shell), p.Q) {
+		<h1 class="page">Busca</h1>
+		if p.Q == "" {
+			<p class="sub">Digite um nome, CNPJ, número de norma ou palavras do texto.</p>
+		} else {
+			<p class="sub">Resultados para “{ p.Q }”</p>
+			if p.Page == 1 {
+				<div class="card">
+					<h2>Instituições · { thousands(p.InstTotal) }</h2>
+					for _, in := range p.Institutions {
+						<div style="padding:4px 0"><a href={ templ.SafeURL(instURL(in.Raiz)) }>{ display(in.Nome) }</a> <span class="muted">{ raiz(in.Raiz) } · { in.Segmento }</span></div>
+					}
+					if p.InstTotal > len(p.Institutions) {
+						<a href={ templ.SafeURL("/app/instituicoes?q=" + urlQuery(p.Q)) }>Ver todas</a>
+					}
+					if p.InstTotal == 0 {
+						<span class="muted">Nenhuma instituição.</span>
+					}
+				</div>
+			}
+			<h2 style="font-size:16px">Documentos · { thousands(p.DocTotal) }</h2>
+			<div id="search-docs">
+				for _, it := range p.Docs {
+					@itemRow(it, false)
+				}
+				if p.HasMore {
+					<div class="more" id="more">
+						<button class="btn alt" hx-get={ "/app/busca?q=" + urlQuery(p.Q) + "&pagina=" + itoa(p.Page+1) } hx-target="#more" hx-swap="outerHTML" hx-select="#search-docs > *">Carregar mais</button>
+					</div>
+				}
+			</div>
+		}
+	}
+}

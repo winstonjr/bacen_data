@@ -34,6 +34,9 @@ type SettingsRepo interface {
 type FeedTables interface {
 	// EnsureFeedTable validates the table name and creates table + indexes if missing.
 	EnsureFeedTable(ctx context.Context, f domain.Feed) error
+	// RebuildPublicacoesView recreates the rss_publicacoes view (the contract
+	// read by bacen_app) when the set of publication tables changed.
+	RebuildPublicacoesView(ctx context.Context) error
 }
 
 // Applied is the outcome of applying one candidate.

@@ -75,6 +75,9 @@ func (s *Service) Bootstrap(ctx context.Context) error {
 			return fmt.Errorf("bacen_rss contract for %s: %w", src.FeedSlug, err)
 		}
 	}
+	if err := s.d.Sources.RebuildDocumentosView(ctx, sources); err != nil {
+		return fmt.Errorf("documentos view: %w", err)
+	}
 	return nil
 }
 

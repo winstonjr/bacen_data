@@ -1,0 +1,196 @@
+// Package output declares what bacen_app needs from the outside: the raw
+// features' views (read-only), its own index tables and custom feeds.
+package output
+
+import (
+	"context"
+	"time"
+
+	"bacen/features/bacen_app/domain"
+)
+
+// SourceDoc is a document or RSS item as the raw views hand it out.
+type SourceDoc struct {
+	Key         string // "<feed>:<id>"
+	Feed        string
+	ID          string
+	Tipo        string
+	Numero      string
+	Titulo      string
+	Data        string // as stored (RFC 3339 UTC)
+	Assunto     string // HTML
+	Texto       string // HTML
+	Link        string
+	Revogado    bool
+	Cancelado   bool
+	HasPDF      bool
+	PDFURL      string
+	ContentHash string
+	RSS         bool
+}
+
+// IndexedDoc is a document ready to be written into the indexes.
+type IndexedDoc struct {
+	Key, Kind, Feed, ID, Tipo, Numero, Titulo, Ementa, Texto, Link, ContentHash, PDFURL string
+	PublishedAt                                                                         time.Time
+	Revogado, Cancelado, HasPDF                                                         bool
+	Mentions                                                                            []Mention
+}
+
+// Mention links a document to an institution.
+type Mention struct {
+	Raiz string
+	How  string // cnpj | nome
+}
+
+// IndexState is the persisted state of the document indexes.
+type IndexState struct {
+	Version   int
+	LastRunAt time.Time
+	Docs      int
+	Mentions  int
+	Names     int
+	LastError string
+}
+
+// IndexRepo is the indexer's persistence.
+type IndexRepo interface {
+	// SourcesReady reports whether the raw features have created the views
+	// the indexer reads (they are built at their bootstrap).
+	SourcesReady(ctx context.Context) (bool, error)
+	IndexState(ctx context.Context) (IndexState, bool, error)
+	SaveIndexState(ctx context.Context, st IndexState) error
+	ResetIndex(ctx context.Context) error
+	// SourceHashes returns key → content hash of every current source document.
+	SourceHashes(ctx context.Context) (map[string]string, error)
+	// IndexedHashes returns key → content hash of every indexed document.
+	IndexedHashes(ctx context.Context) (map[string]string, error)
+	SourceDocs(ctx context.Context, keys []string) ([]SourceDoc, error)
+	RegistryNames(ctx context.Context) ([]domain.NameEntry, error)
+	KnownRoots(ctx context.Context) (map[string]bool, error)
+	SaveDocs(ctx context.Context, docs []IndexedDoc, now time.Time) error
+	DeleteDocs(ctx context.Context, keys []string) error
+	CountIndex(ctx context.Context) (docs, mentions int, err error)
+}
+
+// DocFilter selects documents for lists.
+type DocFilter struct {
+	Kinds      []string
+	Tipos      []string // exact document types (Normas filter)
+	FTS        string   // FTS5 MATCH expression
+	OnlyActive bool     // not revoked nor cancelled
+	Roots      []string // cite one of these institutions
+	Since      time.Time
+	Until      time.Time // exclusive
+	Day        string    // YYYY-MM-DD, Brasília
+	Rank       bool      // order by FTS rank (with FTS) instead of date
+	Offset     int
+	Limit      int
+}
+
+// DocRow is a document in a list.
+type DocRow struct {
+	Key, Kind, Feed, ID, Tipo, Numero, Titulo, Ementa, Link, PDFURL string
+	PublishedAt                                                     time.Time
+	Revogado, Cancelado, HasPDF                                     bool
+	Snippet                                                         string
+}
+
+// DocFull is a document for the reader.
+type DocFull struct {
+	DocRow
+	Texto string // HTML as published
+}
+
+// MentionRow is a document's link to an institution, with names for display.
+type MentionRow struct {
+	DocKey string
+	Raiz   string
+	How    string
+	Name   string
+}
+
+// RegistryEvent is a row of cad_eventos.
+type RegistryEvent struct {
+	ID     int64
+	Raiz   string
+	Name   string
+	Evento string
+	Date   string // YYYY-MM-DD
+	Detail string // detail_json
+	Fonte  string
+}
+
+// EventFilter selects registry events or DOU decisions.
+type EventFilter struct {
+	Roots    []string // empty = all
+	AllRoots bool     // ignore Roots (no institution filter)
+	Tipos    []string // DOU tipos
+	Since    time.Time
+	Limit    int
+}
+
+// Institution is a registry row with the attributes the app shows.
+type Institution struct {
+	Raiz               string
+	Nome               string
+	Segmento           string
+	Porte              string
+	EmFuncionamento    bool
+	SituacaoIFData     string
+	Municipio, UF      string
+	UnicadPrimeiro     string // YYYYMM
+	UnicadUltimo       string
+	CreditoTrabalhador bool
+	CTDesde            string // YYYY-MM-DD
+	BaaSClients        int
+}
+
+// NameRow is one name of an institution.
+type NameRow struct {
+	Nome, Fonte, Primeiro, Ultimo string
+}
+
+// BaaSClient is a client of a BaaS provider.
+type BaaSClient struct {
+	Raiz, Nome, Inicio, Fim string
+}
+
+// Conglomerado members of a root in the latest Unicad month.
+type ConglomeradoRepo interface {
+	ConglomeradoMembers(ctx context.Context, raiz string) ([]string, error)
+}
+
+// Reader serves the pages.
+type Reader interface {
+	ConglomeradoRepo
+	Docs(ctx context.Context, f DocFilter) ([]DocRow, error)
+	CountDocs(ctx context.Context, f DocFilter) (int, error)
+	Doc(ctx context.Context, feed, id string) (DocFull, bool, error)
+	DocByNumber(ctx context.Context, tipo, numero string) ([]DocRow, error)
+	Mentions(ctx context.Context, docKeys []string) ([]MentionRow, error)
+	CountMentions(ctx context.Context, raiz string) (int, error)
+	RegistryEvents(ctx context.Context, f EventFilter) ([]RegistryEvent, error)
+	DOUEvents(ctx context.Context, f EventFilter) ([]domain.DOURow, error)
+	LastDocDay(ctx context.Context, kinds []string) (string, error)
+	LatestCT(ctx context.Context) (date string, count int, err error)
+	LatestUnicad(ctx context.Context) (string, error)
+	// AllInstitutions returns every registry institution with its attributes
+	// (the service caches it; ~5.6k rows).
+	AllInstitutions(ctx context.Context) ([]Institution, error)
+	RegistryNames(ctx context.Context) ([]domain.NameEntry, error)
+	Names(ctx context.Context, raiz string) ([]NameRow, error)
+	BaaSClients(ctx context.Context, raiz string) ([]BaaSClient, error)
+	NormaTipos(ctx context.Context) ([]string, error)
+}
+
+// FeedRepo stores custom feeds (append-only versions).
+type FeedRepo interface {
+	CurrentFeeds(ctx context.Context) ([]domain.CustomFeed, error)
+	CurrentFeed(ctx context.Context, slug string) (domain.CustomFeed, bool, error)
+	SaveFeed(ctx context.Context, f domain.CustomFeed, prevSlug string, now time.Time) (domain.CustomFeed, error)
+	FeedVersions(ctx context.Context, slug string) (int, error)
+}
+
+// Clock tells the time.
+type Clock interface{ Now() time.Time }
