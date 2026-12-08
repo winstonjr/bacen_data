@@ -63,6 +63,7 @@ type Include struct {
 	Registry bool     // registry (cadastro) events
 	DOU      bool     // BCB decisions in the DOU
 	DOUTipos []string // empty = all decision tipos
+	Eventos  []string // classified events (ref_eventos codes, "ma" = every ma.*); empty = off
 }
 
 // FiltersInstitutions reports whether groups 1 or 2 restrict the institutions.
@@ -143,12 +144,17 @@ func Validate(f CustomFeed, slugTaken func(string) bool) FieldErrors {
 		errs["slug"] = "Já existe um feed com este endereço."
 	}
 	in := f.Rules.Include
-	if !in.Mentions && !in.Registry && !in.DOU {
+	if !in.Mentions && !in.Registry && !in.DOU && len(in.Eventos) == 0 {
 		errs["include"] = "Escolha ao menos uma opção em \"O que entra\"."
 	}
 	for _, t := range in.DOUTipos {
 		if _, ok := DOUTipoLabels[t]; !ok {
 			errs["dou_tipos"] = fmt.Sprintf("Tipo de decisão desconhecido: %s.", t)
+		}
+	}
+	for _, e := range in.Eventos {
+		if !ValidEvento(e) {
+			errs["eventos"] = fmt.Sprintf("Evento desconhecido: %s.", e)
 		}
 	}
 	for _, ir := range f.Rules.Institutions {

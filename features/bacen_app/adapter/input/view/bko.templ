@@ -134,6 +134,15 @@ templ BkoFeedEdit(f FeedForm) {
 				</div>
 			</fieldset>
 			<fieldset class="border rounded p-3 mb-3">
+				<legend class="font-bold px-1">3b. Eventos classificados <span class="font-normal text-grey-dark">(nenhum marcado = desligado)</span></legend>
+				<div class="text-sm">
+					for _, e := range domain.EventoFilterOrder {
+						<label class="mr-2 whitespace-no-wrap"><input type="checkbox" name="evento" value={ e } checked?={ has(f.Feed.Rules.Include.Eventos, e) }/> { domain.EventoLabel(e) }</label>
+					}
+				</div>
+				@fieldErr(f.Errors, "eventos")
+			</fieldset>
+			<fieldset class="border rounded p-3 mb-3">
 				<legend class="font-bold px-1">4. Palavras-chave <span class="font-normal text-grey-dark">(qualquer uma, uma por linha)</span></legend>
 				<textarea name="keywords" rows="3" class="border rounded w-full p-2">{ joinLines(f.Feed.Rules.Keywords) }</textarea>
 			</fieldset>

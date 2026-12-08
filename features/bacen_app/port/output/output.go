@@ -84,7 +84,25 @@ type DocFilter struct {
 	Until      time.Time // exclusive
 	Day        string    // YYYY-MM-DD, Brasília
 	Rank       bool      // order by FTS rank (with FTS) instead of date
+	Evento     string    // has this classified event (code or "ma"), via ref_eventos
+	Keys       []string  // only these doc keys
 	Offset     int
+	Limit      int
+}
+
+// EventRow is a row of bacen_refined's ref_eventos view.
+type EventRow struct {
+	Fonte, DocKey, Tipo, Numero, Data, Evento, Estagio, Polaridade, Raiz string
+}
+
+// EventQuery selects ref_eventos rows.
+type EventQuery struct {
+	Eventos    []string // codes; "ma" = every ma.*; empty = all
+	Fonte      string   // ato_comunicado | dou | "" (both)
+	Polaridade string
+	Roots      []string
+	AllRoots   bool
+	Since      time.Time
 	Limit      int
 }
 
@@ -172,6 +190,10 @@ type Reader interface {
 	CountMentions(ctx context.Context, raiz string) (int, error)
 	RegistryEvents(ctx context.Context, f EventFilter) ([]RegistryEvent, error)
 	DOUEvents(ctx context.Context, f EventFilter) ([]domain.DOURow, error)
+	// DocEvents returns the classified events of these documents.
+	DocEvents(ctx context.Context, docKeys []string) ([]EventRow, error)
+	// Events returns ref_eventos rows, newest first.
+	Events(ctx context.Context, q EventQuery) ([]EventRow, error)
 	LastDocDay(ctx context.Context, kinds []string) (string, error)
 	LatestCT(ctx context.Context) (date string, count int, err error)
 	LatestUnicad(ctx context.Context) (string, error)
@@ -194,3 +216,88 @@ type FeedRepo interface {
 
 // Clock tells the time.
 type Clock interface{ Now() time.Time }
+
+// AccountRepo stores accounts, one-time tokens and sessions.
+type AccountRepo interface {
+	CreateAccount(ctx context.Context, a domain.Account, now time.Time) (int64, error)
+	Account(ctx context.Context, id int64) (domain.Account, bool, error)
+	AccountByEmail(ctx context.Context, email string) (domain.Account, string, bool, error) // with password hash
+	Accounts(ctx context.Context) ([]domain.Account, error)
+	SetAccountActive(ctx context.Context, id int64, active bool) error
+	SetPassword(ctx context.Context, id int64, hash string) error
+	RecordLogin(ctx context.Context, id int64, ok bool, now time.Time, lockAfter int, lockFor time.Duration) error
+	CreateToken(ctx context.Context, hash string, accountID int64, kind string, now, expires time.Time) error
+	// UseToken marks an unused, unexpired token used and returns its account.
+	UseToken(ctx context.Context, hash string, now time.Time) (int64, bool, error)
+	PeekToken(ctx context.Context, hash string, now time.Time) (int64, bool, error)
+	CreateSession(ctx context.Context, hash string, accountID int64, csrf string, now, expires time.Time) error
+	Session(ctx context.Context, hash string, now time.Time) (accountID int64, csrf string, ok bool, err error)
+	TouchSession(ctx context.Context, hash string, now, expires time.Time) error
+	DeleteSession(ctx context.Context, hash string) error
+	DeleteSessions(ctx context.Context, accountID int64) error
+}
+
+// Hit is a notification: an item that matched an alert.
+type Hit struct {
+	ID        int64
+	AlertID   int64
+	AlertName string
+	ItemKey   string
+	Kind      string
+	ItemDate  time.Time
+	Label     string
+	Title     string
+	Link      string
+	Reasons   string
+	CreatedAt time.Time
+	Read      bool
+}
+
+// AlertRepo stores alerts and their notifications.
+type AlertRepo interface {
+	SaveAlert(ctx context.Context, a domain.Alert, now time.Time) (int64, error)
+	Alert(ctx context.Context, accountID, alertID int64) (domain.Alert, bool, error)
+	Alerts(ctx context.Context, accountID int64) ([]domain.Alert, error)
+	DeleteAlert(ctx context.Context, accountID, alertID int64, now time.Time) error
+	// ActiveAlerts returns the active alerts of active accounts, with their owner.
+	ActiveAlerts(ctx context.Context) ([]domain.Alert, map[int64]domain.Account, error)
+	// AddHits inserts the hits not seen before for the alert; returns the new ones.
+	AddHits(ctx context.Context, alertID int64, hits []Hit, now time.Time) ([]Hit, error)
+	MarkAlertRun(ctx context.Context, alertID int64, now time.Time) error
+	Hits(ctx context.Context, accountID int64, limit, offset int) ([]Hit, error)
+	Unread(ctx context.Context, accountID int64) (int, error)
+	MarkRead(ctx context.Context, accountID, hitID int64, now time.Time) error
+	MarkAllRead(ctx context.Context, accountID int64, now time.Time) error
+	// HitsForDigest returns the hits of the account's alerts with e-mail on and
+	// this frequency created since `since`.
+	HitsForDigest(ctx context.Context, accountID int64, freq string, since time.Time) ([]Hit, error)
+	MarkEmailed(ctx context.Context, hitIDs []int64, now time.Time) error
+}
+
+// Email is one message in the outbox.
+type Email struct {
+	ID        int64
+	AccountID int64
+	To        string
+	Subject   string
+	Body      string
+	Kind      string
+	Status    string
+	Attempts  int
+	CreatedAt time.Time
+}
+
+// OutboxRepo stores outgoing e-mail.
+type OutboxRepo interface {
+	QueueEmail(ctx context.Context, e Email, now time.Time) (int64, error)
+	DueEmails(ctx context.Context, now time.Time, limit int) ([]Email, error)
+	EmailResult(ctx context.Context, id int64, status string, errText string, attempts int, next time.Time, now time.Time) error
+	LastDigest(ctx context.Context, accountID int64, kind string) (time.Time, error)
+	Outbox(ctx context.Context, limit int) ([]Email, error)
+}
+
+// Mailer delivers e-mail. Enabled is false when no SMTP relay is configured.
+type Mailer interface {
+	Enabled() bool
+	Send(ctx context.Context, to, subject, body string) error
+}

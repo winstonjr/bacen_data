@@ -43,6 +43,12 @@
 - [x] H1 `dou_eventos` with `page_id`/`ordem` (bacen_dou migration 002)
 - [x] H2 Decisions in Feed, Início, timeline, custom feeds and back office (A25–A30)
 
+## Eventos (second amendment, 2026-12-07, review pending)
+- [x] I1 Read `ref_eventos`; feed filter `?evento=` and row labels (A31, A32)
+- [x] I2 Institution banner and timeline labels (A32, A33)
+- [x] I3 Início highlights (A34)
+- [x] I4 Custom feed rule "Eventos classificados" and back office (A35, A36)
+
 ## G. Ship
 - [x] G1 End-to-end test in `cmd/web`
 - [x] G2 Docs: architecture, CLAUDE.md, spec §11

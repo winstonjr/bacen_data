@@ -7,13 +7,11 @@ import (
 	"net/http"
 	"time"
 
+	appmailer "bacen/features/bacen_app/adapter/output/mailer"
 	appservice "bacen/features/bacen_app/service"
 	appstore "bacen/features/bacen_app/store"
 	appsync "bacen/features/bacen_app/sync"
 	cadgovbr "bacen/features/bacen_cadastro/adapter/output/govbr"
-	refservice "bacen/features/bacen_refined/service"
-	refstore "bacen/features/bacen_refined/store"
-	refsync "bacen/features/bacen_refined/sync"
 	cadolinda "bacen/features/bacen_cadastro/adapter/output/olinda"
 	cadunicad "bacen/features/bacen_cadastro/adapter/output/unicad"
 	cadwayback "bacen/features/bacen_cadastro/adapter/output/wayback"
@@ -32,6 +30,9 @@ import (
 	ftservice "bacen/features/bacen_fulltext/service"
 	ftstore "bacen/features/bacen_fulltext/store"
 	ftsync "bacen/features/bacen_fulltext/sync"
+	refservice "bacen/features/bacen_refined/service"
+	refstore "bacen/features/bacen_refined/store"
+	refsync "bacen/features/bacen_refined/sync"
 	"bacen/features/bacen_rss/adapter/output/atom"
 	"bacen/features/bacen_rss/adapter/output/bcbhttp"
 	"bacen/features/bacen_rss/adapter/output/discovery"
@@ -51,14 +52,16 @@ import (
 type config struct {
 	Addr       string
 	DBPath     string
-	Tick       time.Duration // bacen_rss scheduler tick (0 = default)
-	FTTick     time.Duration // bacen_fulltext scheduler tick (0 = ft_settings.tick_sec)
-	CadTick    time.Duration // bacen_cadastro scheduler tick (0 = cad_settings.tick_seconds)
-	DouTick    time.Duration // bacen_dou scheduler tick (0 = dou_settings.tick_seconds)
-	DouNoWait  bool          // tests: no gap between DOU portal requests
-	AppTick    time.Duration // bacen_app indexer tick (0 = default 5 min)
-	RefTick    time.Duration // bacen_refined classifier tick (0 = default 5 min)
-	HTTPClient *http.Client  // nil = default; tests inject a redirecting transport
+	Tick       time.Duration    // bacen_rss scheduler tick (0 = default)
+	FTTick     time.Duration    // bacen_fulltext scheduler tick (0 = ft_settings.tick_sec)
+	CadTick    time.Duration    // bacen_cadastro scheduler tick (0 = cad_settings.tick_seconds)
+	DouTick    time.Duration    // bacen_dou scheduler tick (0 = dou_settings.tick_seconds)
+	DouNoWait  bool             // tests: no gap between DOU portal requests
+	AppTick    time.Duration    // bacen_app indexer tick (0 = default 5 min)
+	SMTP       appmailer.Config // bacen_app e-mail relay; empty Host = e-mail off
+	BaseURL    string           // absolute base for links in e-mails (APP_BASE_URL)
+	RefTick    time.Duration    // bacen_refined classifier tick (0 = default 5 min)
+	HTTPClient *http.Client     // nil = default; tests inject a redirecting transport
 	Log        *slog.Logger
 }
 
@@ -204,7 +207,9 @@ func build(ctx context.Context, cfg config) (*app, error) {
 	}
 
 	// bacen_app: the /app frontend over the raw features' views.
-	appSvc := appservice.New(appservice.Deps{Index: apps, Reader: apps, Feeds: apps, Clock: realClock{}, Log: cfg.Log})
+	// Accounts and alerts (phase 4): e-mail only through a configured relay.
+	appSvc := appservice.New(appservice.Deps{Index: apps, Reader: apps, Feeds: apps, Clock: realClock{}, Log: cfg.Log,
+		Accounts: apps, Alerts: apps, Outbox: apps, Mailer: appmailer.New(cfg.SMTP), BaseURL: cfg.BaseURL})
 
 	// bacen_refined: rule-based events for atos and comunicados.
 	ref := refservice.New(refservice.Deps{Repo: refs, Status: refs, Clock: realClock{}, Log: cfg.Log})
@@ -214,7 +219,7 @@ func build(ctx context.Context, cfg config) (*app, error) {
 	ftSched := ftsync.New(ft, ftsync.Config{Tick: cfg.FTTick, Log: cfg.Log})
 	cadSched := cadsync.New(cad, cadsync.Config{Tick: cfg.CadTick, Log: cfg.Log})
 	douSched := dousync.New(dou, dousync.Config{Tick: cfg.DouTick, Log: cfg.Log})
-	appSched := appsync.New(appSvc, appsync.Config{Tick: cfg.AppTick, Log: cfg.Log})
+	appSched := appsync.New(appSvc, appsync.Config{Tick: cfg.AppTick, Alerts: appSvc, Log: cfg.Log})
 	refSched := refsync.New(ref, refsync.Config{Tick: cfg.RefTick, Log: cfg.Log})
 
 	// 5. Routes
@@ -223,7 +228,7 @@ func build(ctx context.Context, cfg config) (*app, error) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok"))
 	})
-	registerRoutes(mux, svc, ft, cad, dou, appSvc, appSvc, ref)
+	registerRoutes(mux, svc, ft, cad, dou, appSvc, ref)
 
 	return &app{db: db, store: st, svc: svc, sched: sched, ft: ft, ftSched: ftSched, cad: cad, cadSched: cadSched,
 		dou: dou, douSched: douSched, douPDF: douPDF, appSvc: appSvc, appSched: appSched, ref: ref, refSched: refSched, client: client, mux: mux}, nil

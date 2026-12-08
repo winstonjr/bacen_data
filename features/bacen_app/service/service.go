@@ -21,7 +21,14 @@ type Deps struct {
 	Reader output.Reader
 	Feeds  output.FeedRepo
 	Clock  output.Clock
-	Log    *slog.Logger
+	// Phase 4 (accounts and alerts); nil disables those use cases.
+	Accounts output.AccountRepo
+	Alerts   output.AlertRepo
+	Outbox   output.OutboxRepo
+	Mailer   output.Mailer
+	// BaseURL makes e-mail links absolute ("https://…"); empty keeps them relative.
+	BaseURL string
+	Log     *slog.Logger
 	// RegistryTTL is how long the cached registry is reused (default 5 min).
 	RegistryTTL time.Duration
 }
@@ -220,7 +227,7 @@ func (s *Service) Shell(ctx context.Context) (input.Shell, error) {
 	if err != nil {
 		return input.Shell{}, err
 	}
-	var sh input.Shell
+	sh := input.Shell{Viewer: input.ViewerFrom(ctx)}
 	for _, f := range feeds {
 		if f.Status == domain.StatusPublicado {
 			sh.Feeds = append(sh.Feeds, input.MenuFeed{Slug: f.Slug, Name: f.Name})
