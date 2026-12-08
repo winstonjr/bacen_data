@@ -103,6 +103,8 @@ func (s *Store) rules(ctx context.Context, feedID int64) (domain.Rules, error) {
 			r.Include.DOUTipos = append(r.Include.DOUTipos, v)
 		case "palavra":
 			r.Keywords = append(r.Keywords, v)
+		case "evento":
+			r.Include.Eventos = append(r.Include.Eventos, v)
 		}
 	}
 	return r, rows.Err()
@@ -180,6 +182,9 @@ VALUES (?, ?, ?, ?, ?, ?, ?)`, f.Slug, f.Version, f.Name, f.Description, f.Posit
 	}
 	for _, k := range r.Keywords {
 		errs = append(errs, add("palavra", k, ""))
+	}
+	for _, e := range r.Include.Eventos {
+		errs = append(errs, add("evento", e, ""))
 	}
 	if err := errors.Join(errs...); err != nil {
 		return f, err

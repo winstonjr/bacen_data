@@ -27,9 +27,14 @@ func (s *Service) docItems(ctx context.Context, reg *registry, docs []output.Doc
 	for _, m := range ms {
 		byDoc[m.DocKey] = append(byDoc[m.DocKey], m)
 	}
+	tags, err := s.eventTags(ctx, keys)
+	if err != nil {
+		return nil, nil, err
+	}
 	items := make([]domain.Item, len(docs))
 	for i, d := range docs {
 		items[i] = docItem(d)
+		items[i].Events = tags[d.Key]
 		for j, m := range byDoc[d.Key] {
 			if j == 3 {
 				break
@@ -39,6 +44,27 @@ func (s *Service) docItems(ctx context.Context, reg *registry, docs []output.Doc
 	}
 	return items, byDoc, nil
 }
+
+// eventTags returns the classified events of documents (A32), market and
+// rates codes left out (they would label half the corpus without saying much).
+func (s *Service) eventTags(ctx context.Context, keys []string) (map[string][]domain.EventTag, error) {
+	rows, err := s.d.Reader.DocEvents(ctx, keys)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string][]domain.EventTag{}
+	for _, r := range rows {
+		if marketEvento[r.Evento] {
+			continue
+		}
+		out[r.DocKey] = append(out[r.DocKey], domain.EventTag{Code: r.Evento, Label: domain.EventoLabel(r.Evento),
+			Adverse: r.Polaridade == "adverso"})
+	}
+	return out, nil
+}
+
+var marketEvento = map[string]bool{"resultado_leilao": true, "leilao_swap": true, "leilao_cambio": true,
+	"oferta_publica_titulos": true, "divulgacao_taxa": true, "decisao_copom": true}
 
 func docItem(d output.DocRow) domain.Item {
 	it := domain.Item{Kind: d.Kind, Key: d.Key, Date: d.PublishedAt, Title: d.Ementa}

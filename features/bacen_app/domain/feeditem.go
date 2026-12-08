@@ -92,7 +92,8 @@ type Item struct {
 	Link         string    // reader link for documents, BCB/DOU link otherwise
 	External     bool      // Link leaves the app
 	Institutions []InstRef
-	Reasons      []string // custom feeds only
+	Reasons      []string   // custom feeds only
+	Events       []EventTag // classified events (bacen_refined)
 }
 
 // Day groups a day's items.

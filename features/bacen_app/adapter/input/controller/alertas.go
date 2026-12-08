@@ -1,0 +1,387 @@
+package controller
+
+import (
+	"crypto/subtle"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+
+	"bacen/features/bacen_app/adapter/input/view"
+	"bacen/features/bacen_app/domain"
+	"bacen/features/bacen_app/port/input"
+)
+
+// SessionCookie is the name of the /app session cookie (§3.2).
+const SessionCookie = "bacen_sessao"
+
+func (h *handlers) registerAlertas(mux *http.ServeMux, app func(string, http.HandlerFunc)) {
+	if h.auth == nil {
+		return
+	}
+	app("GET /app/entrar", h.signInForm)
+	app("POST /app/entrar", h.signIn)
+	app("POST /app/sair", h.signed(h.signOut))
+	app("GET /app/definir-senha", h.setPasswordForm)
+	app("POST /app/definir-senha", h.setPassword)
+	app("GET /app/alertas", h.signed(h.alertsPage))
+	app("GET /app/alertas/nova", h.signed(h.newAlert))
+	app("GET /app/alertas/instituicoes", h.signed(h.alertPick))
+	app("GET /app/alertas/{id}", h.signed(h.editAlert))
+	app("POST /app/alertas/salvar", h.signed(h.saveAlert))
+	app("POST /app/alertas/sugestao", h.signed(h.suggested))
+	app("POST /app/alertas/previa", h.signed(h.previewAlert))
+	app("POST /app/alertas/{id}/excluir", h.signed(h.deleteAlert))
+	app("POST /app/alertas/notificacoes/lidas", h.signed(h.readAll))
+	app("POST /app/alertas/notificacoes/{id}/lida", h.signed(h.readOne))
+	mux.HandleFunc("GET /bko/contas", h.bkoAccounts)
+	mux.HandleFunc("POST /bko/contas/criar", h.bkoCreateAccount)
+	mux.HandleFunc("POST /bko/contas/{id}/link", h.bkoResetLink)
+	mux.HandleFunc("POST /bko/contas/{id}/ativa", h.bkoSetActive)
+}
+
+// withViewer resolves the session cookie into the request's viewer.
+func (h *handlers) withViewer(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if h.auth != nil {
+			if c, err := r.Cookie(SessionCookie); err == nil && c.Value != "" {
+				v, ok, err := h.auth.Viewer(r.Context(), c.Value)
+				if err != nil {
+					fail(w, r, err)
+					return
+				}
+				if ok {
+					r = r.WithContext(input.WithViewer(r.Context(), v))
+				} else {
+					clearCookie(w, r)
+				}
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// signed requires a signed-in user; POSTs also need the form's CSRF token (L6).
+func (h *handlers) signed(next func(http.ResponseWriter, *http.Request, *input.Viewer)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		v := input.ViewerFrom(r.Context())
+		if v == nil {
+			if r.Method == http.MethodGet {
+				http.Redirect(w, r, "/app/entrar?next="+url.QueryEscape(r.URL.RequestURI()), http.StatusSeeOther)
+				return
+			}
+			http.Error(w, "sessão expirada", http.StatusUnauthorized)
+			return
+		}
+		if r.Method == http.MethodPost {
+			_ = r.ParseForm()
+			if subtle.ConstantTimeCompare([]byte(r.PostForm.Get("csrf")), []byte(v.CSRF)) != 1 {
+				http.Error(w, "formulário inválido", http.StatusForbidden)
+				return
+			}
+		}
+		next(w, r, v)
+	}
+}
+
+func setCookie(w http.ResponseWriter, r *http.Request, token string) {
+	http.SetCookie(w, &http.Cookie{Name: SessionCookie, Value: token, Path: "/app", HttpOnly: true,
+		SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil, MaxAge: int(domain.SessionFor / time.Second)})
+}
+
+func clearCookie(w http.ResponseWriter, r *http.Request) {
+	http.SetCookie(w, &http.Cookie{Name: SessionCookie, Value: "", Path: "/app", HttpOnly: true,
+		SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil, MaxAge: -1})
+}
+
+// safeNext keeps redirects inside /app.
+func safeNext(n string) string {
+	if strings.HasPrefix(n, "/app") && !strings.HasPrefix(n, "//") && !strings.Contains(n, "\\") {
+		return n
+	}
+	return "/app/alertas"
+}
+
+func (h *handlers) signInForm(w http.ResponseWriter, r *http.Request) {
+	if input.ViewerFrom(r.Context()) != nil {
+		http.Redirect(w, r, "/app/alertas", http.StatusSeeOther)
+		return
+	}
+	render(w, r, http.StatusOK, view.SignIn(h.shell(r.Context()), "", "", r.URL.Query().Get("next")))
+}
+
+func (h *handlers) signIn(w http.ResponseWriter, r *http.Request) {
+	_ = r.ParseForm()
+	email := r.PostForm.Get("email")
+	token, ok, err := h.auth.SignIn(r.Context(), email, r.PostForm.Get("password"))
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	if !ok {
+		render(w, r, http.StatusUnauthorized, view.SignIn(h.shell(r.Context()), email,
+			"E-mail ou senha incorretos, ou acesso bloqueado temporariamente. Tente de novo em alguns minutos.", r.PostForm.Get("next")))
+		return
+	}
+	setCookie(w, r, token)
+	http.Redirect(w, r, safeNext(r.PostForm.Get("next")), http.StatusSeeOther)
+}
+
+func (h *handlers) signOut(w http.ResponseWriter, r *http.Request, _ *input.Viewer) {
+	if c, err := r.Cookie(SessionCookie); err == nil {
+		if err := h.auth.SignOut(r.Context(), c.Value); err != nil {
+			fail(w, r, err)
+			return
+		}
+	}
+	clearCookie(w, r)
+	http.Redirect(w, r, "/app", http.StatusSeeOther)
+}
+
+func (h *handlers) setPasswordForm(w http.ResponseWriter, r *http.Request) {
+	token := r.URL.Query().Get("token")
+	ok, err := h.auth.TokenValid(r.Context(), token)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	render(w, r, http.StatusOK, view.SetPasswordPage(h.shell(r.Context()), token, ok, ""))
+}
+
+func (h *handlers) setPassword(w http.ResponseWriter, r *http.Request) {
+	_ = r.ParseForm()
+	token, pw := r.PostForm.Get("token"), r.PostForm.Get("password")
+	if pw != r.PostForm.Get("confirm") {
+		render(w, r, http.StatusUnprocessableEntity, view.SetPasswordPage(h.shell(r.Context()), token, true, "As senhas não conferem."))
+		return
+	}
+	session, problem, err := h.auth.SetPassword(r.Context(), token, pw)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	if problem != "" {
+		valid, _ := h.auth.TokenValid(r.Context(), token)
+		render(w, r, http.StatusUnprocessableEntity, view.SetPasswordPage(h.shell(r.Context()), token, valid, problem))
+		return
+	}
+	setCookie(w, r, session)
+	http.Redirect(w, r, "/app/alertas", http.StatusSeeOther)
+}
+
+func (h *handlers) alertsPage(w http.ResponseWriter, r *http.Request, v *input.Viewer) {
+	p, err := h.alerts.AlertsPage(r.Context(), v, pageParam(r))
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	flash := ""
+	switch r.URL.Query().Get("ok") {
+	case "salvo":
+		flash = "Alerta salvo. Novos itens aparecem como notificações a partir de agora."
+	case "excluido":
+		flash = "Alerta excluído."
+	}
+	render(w, r, http.StatusOK, view.AlertsPage(p, flash))
+}
+
+func (h *handlers) newAlert(w http.ResponseWriter, r *http.Request, v *input.Viewer) {
+	f, err := h.alerts.NewAlertForm(r.Context(), v)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	render(w, r, http.StatusOK, view.AlertEdit(f))
+}
+
+func pathID(r *http.Request) (int64, bool) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	return id, err == nil && id > 0
+}
+
+func (h *handlers) editAlert(w http.ResponseWriter, r *http.Request, v *input.Viewer) {
+	id, ok := pathID(r)
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	f, found, err := h.alerts.AlertForm(r.Context(), v, id)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	if !found {
+		http.NotFound(w, r)
+		return
+	}
+	render(w, r, http.StatusOK, view.AlertEdit(f))
+}
+
+func parseAlert(r *http.Request) domain.Alert {
+	v := r.PostForm
+	id, _ := strconv.ParseInt(v.Get("id"), 10, 64)
+	return domain.Alert{ID: id, Name: v.Get("name"), Frequency: v.Get("frequency"), Email: v.Get("email") == "1",
+		Active: v.Get("active") == "1", Rules: parseRules(v)}
+}
+
+func (h *handlers) saveAlert(w http.ResponseWriter, r *http.Request, v *input.Viewer) {
+	a := parseAlert(r)
+	_, errs, err := h.alerts.SaveAlert(r.Context(), v, a)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	if len(errs) > 0 {
+		var f input.AlertForm
+		if a.ID != 0 {
+			f, _, err = h.alerts.AlertForm(r.Context(), v, a.ID)
+		} else {
+			f, err = h.alerts.NewAlertForm(r.Context(), v)
+		}
+		if err != nil {
+			fail(w, r, err)
+			return
+		}
+		f.Alert, f.Errors = a, errs
+		f.Names = h.admin.InstitutionNames(r.Context(), roots(a.Rules))
+		render(w, r, http.StatusUnprocessableEntity, view.AlertEdit(f))
+		return
+	}
+	http.Redirect(w, r, "/app/alertas?ok=salvo", http.StatusSeeOther)
+}
+
+func roots(r domain.Rules) []string {
+	out := make([]string, len(r.Institutions))
+	for i, in := range r.Institutions {
+		out[i] = in.Raiz
+	}
+	return out
+}
+
+func (h *handlers) suggested(w http.ResponseWriter, r *http.Request, v *input.Viewer) {
+	if _, err := h.alerts.CreateSuggested(r.Context(), v, r.PostForm.Get("key")); err != nil {
+		fail(w, r, err)
+		return
+	}
+	http.Redirect(w, r, "/app/alertas?ok=salvo", http.StatusSeeOther)
+}
+
+func (h *handlers) previewAlert(w http.ResponseWriter, r *http.Request, v *input.Viewer) {
+	a := parseAlert(r)
+	if in := a.Rules.Include; !in.Mentions && !in.Registry && !in.DOU && len(in.Eventos) == 0 {
+		render(w, r, http.StatusOK, view.PreviewBox(input.Preview{}, domain.FieldErrors{"include": "Escolha ao menos uma opção em \"O que entra\"."}))
+		return
+	}
+	p, err := h.alerts.PreviewAlert(r.Context(), v, a)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	render(w, r, http.StatusOK, view.PreviewBox(p, nil))
+}
+
+func (h *handlers) deleteAlert(w http.ResponseWriter, r *http.Request, v *input.Viewer) {
+	id, ok := pathID(r)
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	if err := h.alerts.DeleteAlert(r.Context(), v, id); err != nil {
+		fail(w, r, err)
+		return
+	}
+	http.Redirect(w, r, "/app/alertas?ok=excluido", http.StatusSeeOther)
+}
+
+func (h *handlers) readOne(w http.ResponseWriter, r *http.Request, v *input.Viewer) {
+	id, ok := pathID(r)
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	if err := h.alerts.MarkRead(r.Context(), v, id); err != nil {
+		fail(w, r, err)
+		return
+	}
+	http.Redirect(w, r, "/app/alertas", http.StatusSeeOther)
+}
+
+func (h *handlers) readAll(w http.ResponseWriter, r *http.Request, v *input.Viewer) {
+	if err := h.alerts.MarkAllRead(r.Context(), v); err != nil {
+		fail(w, r, err)
+		return
+	}
+	http.Redirect(w, r, "/app/alertas", http.StatusSeeOther)
+}
+
+func (h *handlers) alertPick(w http.ResponseWriter, r *http.Request, _ *input.Viewer) {
+	h.bkoPick(w, r)
+}
+
+func (h *handlers) bkoAccounts(w http.ResponseWriter, r *http.Request) {
+	h.renderAccounts(w, r, http.StatusOK, "", "", nil, "", "", "")
+}
+
+func (h *handlers) renderAccounts(w http.ResponseWriter, r *http.Request, status int, link, flash string,
+	errs domain.FieldErrors, email, name, company string) {
+	list, err := h.accounts.ListAccounts(r.Context())
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	emails, err := h.accounts.RecentEmails(r.Context())
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	render(w, r, status, view.BkoAccounts(list, emails, link, flash, errs, email, name, company))
+}
+
+func (h *handlers) bkoCreateAccount(w http.ResponseWriter, r *http.Request) {
+	_ = r.ParseForm()
+	email, name, company := r.PostForm.Get("email"), r.PostForm.Get("name"), r.PostForm.Get("company")
+	a, link, errs, err := h.accounts.CreateAccount(r.Context(), email, name, company)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	if len(errs) > 0 {
+		h.renderAccounts(w, r, http.StatusUnprocessableEntity, "", "", errs, email, name, company)
+		return
+	}
+	h.renderAccounts(w, r, http.StatusOK, link, "Conta "+a.Email+" criada.", nil, "", "", "")
+}
+
+func (h *handlers) bkoResetLink(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(r)
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	link, err := h.accounts.ResetLink(r.Context(), id)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	h.renderAccounts(w, r, http.StatusOK, link, "Link de redefinição gerado.", nil, "", "", "")
+}
+
+func (h *handlers) bkoSetActive(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(r)
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	_ = r.ParseForm()
+	active := r.PostForm.Get("active") == "1"
+	if err := h.accounts.SetAccountActive(r.Context(), id, active); err != nil {
+		fail(w, r, err)
+		return
+	}
+	msg := "Conta reativada."
+	if !active {
+		msg = "Conta desativada; as sessões foram encerradas e os alertas param."
+	}
+	h.renderAccounts(w, r, http.StatusOK, "", msg, nil, "", "", "")
+}
