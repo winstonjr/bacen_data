@@ -27,7 +27,7 @@ features/bacen_refined/
    (0.7); declarações resolved over the 4,000-character window.
 3. Institutions: the ementa's when it names any, else the text's; only raízes present in `cad_instituicao`.
 4. `ref_eventos` unions the DOU decisions (mapped codes) so consumers read one contract.
-5. Same DB file (open decision R-D1).
+5. Same DB file (decision R-D1).
 
 ## Phases
 A domain (R1–R12) · B store + service (R13, R14) · C scheduler, page, wiring (R15) · D e2e, boundary test (R16),

@@ -154,7 +154,7 @@ features/bacen_refined/
 ```
 
 It reads only `ft_documentos`, `cad_instituicao`, `cad_nome_historico` and `dou_eventos`, writes only `ref_*`
-(`cmd/web/refined_test.go` checks it), and keeps its tables in `raw_bc_rss.db` (open decision R-D1 in the spec).
+(`cmd/web/refined_test.go` checks it), and keeps its tables in `raw_bc_rss.db` (decision R-D1 in the spec: a separate file would need `ATTACH` on every connection).
 
 ### `bacen_app`: the end-user frontend at `/app`
 
