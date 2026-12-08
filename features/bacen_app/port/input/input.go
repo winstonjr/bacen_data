@@ -17,7 +17,31 @@ type MenuFeed struct {
 
 // Shell is what every /app page needs for its navigation.
 type Shell struct {
-	Feeds []MenuFeed
+	Feeds  []MenuFeed
+	Viewer *Viewer // the signed-in user, nil for visitors
+}
+
+// Viewer is the signed-in user of a request.
+type Viewer struct {
+	AccountID   int64
+	Name        string
+	Email       string
+	CompanyRaiz string
+	CSRF        string
+	Unread      int
+}
+
+type viewerKey struct{}
+
+// WithViewer attaches the signed-in user to a request context.
+func WithViewer(ctx context.Context, v *Viewer) context.Context {
+	return context.WithValue(ctx, viewerKey{}, v)
+}
+
+// ViewerFrom returns the signed-in user of the context, or nil.
+func ViewerFrom(ctx context.Context) *Viewer {
+	v, _ := ctx.Value(viewerKey{}).(*Viewer)
+	return v
 }
 
 // HomePage is /app (§4.3).
@@ -234,4 +258,77 @@ type Indexer interface {
 	Index(ctx context.Context) (IndexResult, error)
 	// WarmRegistry reloads the cached registry the pages use.
 	WarmRegistry(ctx context.Context) error
+}
+
+// Auth signs users in and out (bacen_app_alertas §3.2).
+type Auth interface {
+	// Viewer resolves a session cookie value; ok is false for unknown,
+	// expired or deactivated sessions.
+	Viewer(ctx context.Context, sessionToken string) (*Viewer, bool, error)
+	SignIn(ctx context.Context, email, password string) (sessionToken string, ok bool, err error)
+	SignOut(ctx context.Context, sessionToken string) error
+	TokenValid(ctx context.Context, token string) (bool, error)
+	// SetPassword uses a one-time token; it returns a session token, or a
+	// problem with the password or the token.
+	SetPassword(ctx context.Context, token, password string) (sessionToken, problem string, err error)
+}
+
+// AccountsAdmin is the back office of accounts (§3.1).
+type AccountsAdmin interface {
+	ListAccounts(ctx context.Context) ([]domain.Account, error)
+	CreateAccount(ctx context.Context, email, name, raiz string) (domain.Account, string, domain.FieldErrors, error)
+	ResetLink(ctx context.Context, accountID int64) (string, error)
+	SetAccountActive(ctx context.Context, accountID int64, active bool) error
+	RecentEmails(ctx context.Context) ([]output.Email, error)
+}
+
+// Suggestion is a one-click alert (§3.3).
+type Suggestion struct {
+	Key, Name, Description string
+}
+
+// AlertsPage is /app/alertas.
+type AlertsPage struct {
+	Shell
+	Company     *output.Institution
+	Suggestions []Suggestion
+	Alerts      []domain.Alert
+	Hits        []output.Hit
+	Page        int
+	HasMore     bool
+	EmailOn     bool // the server can send e-mail
+}
+
+// AlertForm is the alert editor.
+type AlertForm struct {
+	Shell
+	Alert    domain.Alert
+	Errors   domain.FieldErrors
+	Names    map[string]string
+	Segments []string
+	Preview  *Preview
+	EmailOn  bool
+}
+
+// Alerts is the signed-in user's alerts (§3.3–§3.5).
+type Alerts interface {
+	AlertsPage(ctx context.Context, v *Viewer, page int) (AlertsPage, error)
+	AlertForm(ctx context.Context, v *Viewer, alertID int64) (AlertForm, bool, error)
+	NewAlertForm(ctx context.Context, v *Viewer) (AlertForm, error)
+	SaveAlert(ctx context.Context, v *Viewer, a domain.Alert) (int64, domain.FieldErrors, error)
+	CreateSuggested(ctx context.Context, v *Viewer, key string) (int64, error)
+	DeleteAlert(ctx context.Context, v *Viewer, alertID int64) error
+	PreviewAlert(ctx context.Context, v *Viewer, a domain.Alert) (Preview, error)
+	MarkRead(ctx context.Context, v *Viewer, hitID int64) error
+	MarkAllRead(ctx context.Context, v *Viewer) error
+}
+
+// AlertRun summarises an alert job run.
+type AlertRun struct {
+	Alerts, NewHits, Queued, Sent, Failed int
+}
+
+// AlertJob evaluates alerts and delivers e-mail (§3.5, §3.6).
+type AlertJob interface {
+	RunAlerts(ctx context.Context) (AlertRun, error)
 }

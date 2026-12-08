@@ -176,8 +176,14 @@ features/bacen_app/
   adapter/input/controller/ GET /app, /app/busca, /app/feed, /app/feed/{slug}, /app/documentos/{feed}/{id},
                             /app/normas, /app/instituicoes, /app/instituicoes/{raiz};
                             /bko/feeds-personalizados (list, novo, {slug}, salvar, previa, instituicoes, chip)
-  adapter/input/view/       pages, components and back-office templ views
+  adapter/input/view/       pages, components and back-office templ views; sign-in, alerts and accounts views
+  adapter/output/mailer/    SMTP relay for alert e-mail (off without SMTP_HOST)
 ```
+
+Phase 4 (`docs/specs/bacen_app_alertas.md`) adds accounts, sessions and alerts to the same slice: accounts are
+created at `/bko/contas` with a one-time link; `/app/entrar`, `/app/sair`, `/app/definir-senha` and `/app/alertas…`
+need a session (cookie `bacen_sessao`, CSRF token on every signed POST); public pages stay public. Alerts reuse the
+custom-feed rules and evaluation; the alert job runs after every index run.
 
 It imports nothing from other slices. It reads only the views listed in its spec §3 (`ft_documentos`,
 `rss_publicacoes`, `cad_*` views including `cad_baas_current`, `dou_eventos`, `ref_eventos`) and writes only `app_*` tables;
@@ -248,6 +254,8 @@ Tables in `raw_bc_rss.db`: `settings` (runtime knobs), `feeds` (registry, seeded
 - `app_mentions`: document → CNPJ raiz, found by CNPJ or by name.
 - `app_index_state`: index version, last run, counts.
 - `app_custom_feeds` and `app_custom_feed_rules`: custom feeds, append-only versions, one current per slug.
+- Migration 002: `app_accounts`, `app_account_tokens` (one-time links, SHA-256), `app_sessions`, `app_alerts`
+  (rules as JSON), `app_alert_hits` (notifications, unique per alert and item), `app_email_outbox`.
 
 Read-only views the raw features expose for it: `rss_publicacoes` (`bacen_rss`), `ft_documentos` (`bacen_fulltext`,
 with `pdf_url`), `cad_baas_current` (`bacen_cadastro`).
@@ -276,7 +284,9 @@ with `pdf_url`), `cad_baas_current` (`bacen_cadastro`).
 
 - **BACEN App indexer** (`features/bacen_app/sync`), every 5 min: indexes new or changed documents (content hash) in
   batches of 500, drops documents no longer current, rebuilds both indexes when `IndexVersion` rises. The first build
-  of the live DB (65k documents) takes ~30 s.
+  of the live DB (65k documents) takes ~30 s. After each run it runs the alert job: new matches of every active alert
+  become notifications, immediate e-mails and due daily/weekly digests go to the outbox, and pending messages are sent
+  when an SMTP relay is configured (three attempts).
 
 - **BACEN Refined** (`features/bacen_refined/sync`), every 5 min: classifies new or changed atos/comunicados, and
   everything again when `RulesVersion` rises (~18 s for the live corpus).

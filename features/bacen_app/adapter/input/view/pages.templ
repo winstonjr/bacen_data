@@ -7,7 +7,7 @@ import (
 )
 
 templ Home(p input.HomePage) {
-	@common.AppLayout("Início", common.AppInicio, "", menu(p.Shell), "") {
+	@common.AppLayout("Início", common.AppInicio, "", menu(p.Shell), "", user(p.Shell)) {
 		<h1 class="page">Início</h1>
 		if !p.Day.IsZero() {
 			<p class="sub">Último dia útil com publicações: { dayHeading(p.Day) }</p>
@@ -68,7 +68,7 @@ templ Home(p input.HomePage) {
 }
 
 templ Feed(p input.FeedPage) {
-	@common.AppLayout(feedTitle(p), common.AppFeed, feedSlug(p), menu(p.Shell), "") {
+	@common.AppLayout(feedTitle(p), common.AppFeed, feedSlug(p), menu(p.Shell), "", user(p.Shell)) {
 		if p.Custom != nil {
 			<h1 class="page">{ p.Custom.Name }</h1>
 			if p.Custom.Description != "" {
@@ -135,7 +135,7 @@ templ FeedItems(p input.FeedPage) {
 }
 
 templ Document(p input.DocPage) {
-	@common.AppLayout(p.Label, common.AppNormas, "", menu(p.Shell), "") {
+	@common.AppLayout(p.Label, common.AppNormas, "", menu(p.Shell), "", user(p.Shell)) {
 		<h1 class="page">{ p.Label }</h1>
 		<p class="sub">{ date(p.Doc.PublishedAt) } · <span class="badge">{ p.Status }</span></p>
 		if p.Doc.Ementa != "" {
@@ -172,13 +172,13 @@ templ Document(p input.DocPage) {
 }
 
 templ DocNotFound(sh input.Shell) {
-	@common.AppLayout("Documento não encontrado", common.AppNormas, "", menu(sh), "") {
+	@common.AppLayout("Documento não encontrado", common.AppNormas, "", menu(sh), "", user(sh)) {
 		@notFound("Este documento não existe ou ainda não foi coletado.", "/app/normas", "Ir para Normas")
 	}
 }
 
 templ Normas(p input.NormasPage) {
-	@common.AppLayout("Normas", common.AppNormas, "", menu(p.Shell), "") {
+	@common.AppLayout("Normas", common.AppNormas, "", menu(p.Shell), "", user(p.Shell)) {
 		<h1 class="page">Normas</h1>
 		<p class="sub">{ thousands(p.Total) } normas</p>
 		<form method="get" action="/app/normas" class="filters">
@@ -206,7 +206,7 @@ templ Normas(p input.NormasPage) {
 }
 
 templ Institutions(p input.InstitutionsPage) {
-	@common.AppLayout("Instituições", common.AppInstituicoes, "", menu(p.Shell), "") {
+	@common.AppLayout("Instituições", common.AppInstituicoes, "", menu(p.Shell), "", user(p.Shell)) {
 		<h1 class="page">Instituições</h1>
 		<div class="kpis">
 			<div class="kpi"><div class="v">{ thousands(p.KPIs.Total) }</div><div class="l">no cadastro</div></div>
@@ -294,7 +294,7 @@ templ InstitutionRows(p input.InstitutionsPage) {
 }
 
 templ Institution(p input.InstitutionPage) {
-	@common.AppLayout(display(p.Inst.Nome), common.AppInstituicoes, "", menu(p.Shell), "") {
+	@common.AppLayout(display(p.Inst.Nome), common.AppInstituicoes, "", menu(p.Shell), "", user(p.Shell)) {
 		if p.Banner != nil {
 			<div class="alert" role="alert" id="banner">
 				<i class="fas fa-exclamation-triangle"></i>
@@ -406,13 +406,13 @@ templ Institution(p input.InstitutionPage) {
 }
 
 templ InstitutionNotFound(sh input.Shell) {
-	@common.AppLayout("Instituição não encontrada", common.AppInstituicoes, "", menu(sh), "") {
+	@common.AppLayout("Instituição não encontrada", common.AppInstituicoes, "", menu(sh), "", user(sh)) {
 		@notFound("Não há instituição com este CNPJ raiz no cadastro.", "/app/instituicoes", "Ir para Instituições")
 	}
 }
 
 templ Search(p input.SearchPage) {
-	@common.AppLayout("Busca", "", "", menu(p.Shell), p.Q) {
+	@common.AppLayout("Busca", "", "", menu(p.Shell), p.Q, user(p.Shell)) {
 		<h1 class="page">Busca</h1>
 		if p.Q == "" {
 			<p class="sub">Digite um nome, CNPJ, número de norma ou palavras do texto.</p>

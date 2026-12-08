@@ -33,7 +33,7 @@ func TestNav_UnknownSectionHasNoActiveEntry(t *testing.T) {
 
 func TestNav_DOU(t *testing.T) {
 	items := Nav(SectionDOU)
-	assert.Len(t, items, 6)
+	assert.GreaterOrEqual(t, len(items), 6)
 	assert.Equal(t, "/bko/dou", items[3].Href)
 	assert.True(t, items[3].Active)
 	assert.False(t, items[2].Active)
@@ -49,4 +49,14 @@ func TestNav_Refined(t *testing.T) {
 	items := Nav(SectionRefined)
 	assert.Equal(t, "/bko/refined", items[5].Href)
 	assert.True(t, items[5].Active)
+}
+
+func TestNav_Accounts(t *testing.T) {
+	var found bool
+	for _, it := range Nav(SectionAccounts) {
+		if it.Href == "/bko/contas" {
+			found = it.Active
+		}
+	}
+	assert.True(t, found)
 }

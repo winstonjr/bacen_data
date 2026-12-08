@@ -8,6 +8,11 @@ body.app { margin: 0; background: var(--bg); color: #22292f; font-family: system
 .app-search { flex: 1; min-width: 220px; max-width: 640px; display: flex; align-items: center; background: #fff; border-radius: 4px; padding: 0 10px; }
 .app-search i { color: var(--muted); }
 .app-search input { flex: 1; border: 0; padding: 8px; font-size: 15px; outline: none; min-width: 0; background: transparent; }
+.app-user { display: flex; align-items: center; gap: 12px; margin-left: auto; white-space: nowrap; }
+.app-user a, .app-user .app-name { color: #fff !important; }
+.app-count { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 2px; border-radius: 9px; background: #e3342f; color: #fff; font-size: 12px; text-align: center; }
+.flash { padding: 10px 14px; border-radius: 6px; margin-bottom: 12px; background: #e3fcec; border: 1px solid #a8eec1; }
+.flash.err { background: #fcebea; border-color: #f9acaa; }
 .app-body { display: flex; min-height: calc(100vh - 100px); }
 .app-menu { background: var(--side); width: 220px; flex-shrink: 0; border-right: 1px solid var(--line); }
 .app-menu ul { list-style: none; margin: 0; padding: 0; }

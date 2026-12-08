@@ -326,7 +326,7 @@ func Home(p input.HomePage) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = common.AppLayout("Início", common.AppInicio, "", menu(p.Shell), "").Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = common.AppLayout("Início", common.AppInicio, "", menu(p.Shell), "", user(p.Shell)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -767,7 +767,7 @@ func Feed(p input.FeedPage) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = common.AppLayout(feedTitle(p), common.AppFeed, feedSlug(p), menu(p.Shell), "").Render(templ.WithChildren(ctx, templ_7745c5c3_Var18), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = common.AppLayout(feedTitle(p), common.AppFeed, feedSlug(p), menu(p.Shell), "", user(p.Shell)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var18), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1049,7 +1049,7 @@ func Document(p input.DocPage) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = common.AppLayout(p.Label, common.AppNormas, "", menu(p.Shell), "").Render(templ.WithChildren(ctx, templ_7745c5c3_Var47), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = common.AppLayout(p.Label, common.AppNormas, "", menu(p.Shell), "", user(p.Shell)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var47), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1096,7 +1096,7 @@ func DocNotFound(sh input.Shell) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = common.AppLayout("Documento não encontrado", common.AppNormas, "", menu(sh), "").Render(templ.WithChildren(ctx, templ_7745c5c3_Var58), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = common.AppLayout("Documento não encontrado", common.AppNormas, "", menu(sh), "", user(sh)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var58), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1254,7 +1254,7 @@ func Normas(p input.NormasPage) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = common.AppLayout("Normas", common.AppNormas, "", menu(p.Shell), "").Render(templ.WithChildren(ctx, templ_7745c5c3_Var60), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = common.AppLayout("Normas", common.AppNormas, "", menu(p.Shell), "", user(p.Shell)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var60), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1593,7 +1593,7 @@ func Institutions(p input.InstitutionsPage) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = common.AppLayout("Instituições", common.AppInstituicoes, "", menu(p.Shell), "").Render(templ.WithChildren(ctx, templ_7745c5c3_Var67), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = common.AppLayout("Instituições", common.AppInstituicoes, "", menu(p.Shell), "", user(p.Shell)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var67), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -2487,7 +2487,7 @@ func Institution(p input.InstitutionPage) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = common.AppLayout(display(p.Inst.Nome), common.AppInstituicoes, "", menu(p.Shell), "").Render(templ.WithChildren(ctx, templ_7745c5c3_Var94), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = common.AppLayout(display(p.Inst.Nome), common.AppInstituicoes, "", menu(p.Shell), "", user(p.Shell)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var94), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -2534,7 +2534,7 @@ func InstitutionNotFound(sh input.Shell) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = common.AppLayout("Instituição não encontrada", common.AppInstituicoes, "", menu(sh), "").Render(templ.WithChildren(ctx, templ_7745c5c3_Var135), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = common.AppLayout("Instituição não encontrada", common.AppInstituicoes, "", menu(sh), "", user(sh)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var135), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -2757,7 +2757,7 @@ func Search(p input.SearchPage) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = common.AppLayout("Busca", "", "", menu(p.Shell), p.Q).Render(templ.WithChildren(ctx, templ_7745c5c3_Var137), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = common.AppLayout("Busca", "", "", menu(p.Shell), p.Q, user(p.Shell)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var137), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

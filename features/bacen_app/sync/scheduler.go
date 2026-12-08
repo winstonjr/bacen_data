@@ -16,8 +16,9 @@ const DefaultTick = 5 * time.Minute
 
 // Config tunes a Scheduler.
 type Config struct {
-	Tick time.Duration // 0 = DefaultTick
-	Log  *slog.Logger
+	Tick   time.Duration  // 0 = DefaultTick
+	Alerts input.AlertJob // run after every index run; nil = no alerts
+	Log    *slog.Logger
 }
 
 // Scheduler drives input.Indexer.
@@ -118,5 +119,15 @@ func (s *Scheduler) Tick(ctx context.Context) {
 	if res.Rebuilt || res.Indexed > 0 || res.Deleted > 0 {
 		s.cfg.Log.Info("bacen_app: index run", "rebuilt", res.Rebuilt, "indexed", res.Indexed, "deleted", res.Deleted,
 			"docs", res.Docs, "mentions", res.Mentions, "names", res.Names, "took", res.Took.Round(time.Millisecond))
+	}
+	if s.cfg.Alerts != nil {
+		run, err := s.cfg.Alerts.RunAlerts(ctx)
+		if err != nil && ctx.Err() == nil {
+			s.cfg.Log.Error("bacen_app: alert run failed", "err", err)
+		}
+		if run.NewHits > 0 || run.Queued > 0 || run.Sent > 0 || run.Failed > 0 {
+			s.cfg.Log.Info("bacen_app: alert run", "alerts", run.Alerts, "new_hits", run.NewHits, "queued", run.Queued,
+				"sent", run.Sent, "failed", run.Failed)
+		}
 	}
 }
