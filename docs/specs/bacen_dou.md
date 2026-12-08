@@ -47,8 +47,10 @@ normativos); persons as entities (names in the decisions are kept as text; `bace
   version (append-only, like the other raw features).
 - A page whose text has no Banco Central do Brasil decision heading is kept as `irrelevant` (no decisions), so it is
   never fetched again for that month.
-- **Continuation**: when the last decision of a page is cut (no `Data: d.m.aaaa.` before the page ends) or the block
-  says it continues, the next page (página + 1) is fetched and read as part of the same block.
+- **Continuation**: when the last decision of a page is cut (no decision date — `Data: d.m.aaaa.` or
+  `Em d de <mês> de aaaa` — before the page ends) or the block says it continues, the next page (página + 1) is fetched
+  and read as part of the same block. The page's `cut` flag always describes the page on its own (it stays set after
+  the join), and a re-parse always offers the stored next page, so the continuation survives every re-parse.
 
 ### 4.3 Parsing decisions (parser version 1)
 - Inside the BCB block, every decision matching F3 becomes a row: processo, instituição (as printed), CNPJ raiz
@@ -160,6 +162,13 @@ Feature: bacen_dou, BCB corporate decisions from the DOU Seção 3
     Given page 152 ends in the middle of a decision
     When it is read
     Then page 153 is fetched and the decision is parsed whole, recorded on page 152
+    And page 152 stays flagged cut, so every later re-parse joins page 153 again
+
+  @D3
+  Scenario: Long-form decision date
+    Given a decision ending "Decisão: Gerente-Técnico da GTSP1. Em 23 de dezembro de 2022."
+    When it is read
+    Then its decision date is 2022-12-23 and it has no parse_error flag
 
   @D8
   Scenario: Unparseable decision
