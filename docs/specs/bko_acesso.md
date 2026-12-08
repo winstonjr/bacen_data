@@ -1,6 +1,6 @@
 # Spec: sign-in and access control for the back office at `/bko`
 
-Status: draft 2026-12-08, **review pending**. Comes from decision L-D4 of `docs/specs/bacen_app_alertas.md`
+Status: draft 2026-12-08, **approved 2026-12-08** (K-D1–K-D5 as proposed). Comes from decision L-D4 of `docs/specs/bacen_app_alertas.md`
 (`/bko` stayed open in phase 4; protecting it gets its own spec and plan). IDs here use the prefix **K**.
 
 ## 1. Goal
@@ -78,14 +78,14 @@ Out:
 - `go test ./...` keeps covering every `/bko` page: tests sign in as an operator through a helper.
 - Personal data rules of phase 4 apply: e-mails only in `app_accounts` and the outbox, masked in logs.
 
-## 6. Decisions (proposed, for review)
-| # | Decision |
-|---|---|
-| K-D1 | Operators are `/app` accounts with a permission flag, not a separate account table or a shared password. One sign-in, one set of password rules. |
-| K-D2 | The guard lives in `cmd/web` (composition root) and wraps every `/bko/` route; features don't change their routes or import `bacen_app`. |
-| K-D3 | The session cookie moves to `Path=/` so one sign-in covers `/app` and `/bko`. |
-| K-D4 | The first operator is created by a CLI subcommand; there is no "first visitor becomes admin" and no admin password in env vars. |
-| K-D5 | One permission level (operator); finer roles only when someone needs them. |
+## 6. Decisions (approved 2026-12-08)
+| # | Decision | Review |
+|---|---|---|
+| K-D1 | Operators are `/app` accounts with a permission flag, not a separate account table or a shared password. One sign-in, one set of password rules. | ok |
+| K-D2 | The guard lives in `cmd/web` (composition root) and wraps every `/bko/` route; features don't change their routes or import `bacen_app`. | ok |
+| K-D3 | The session cookie moves to `Path=/` so one sign-in covers `/app` and `/bko`. | ok |
+| K-D4 | The first operator is created by a CLI subcommand; there is no "first visitor becomes admin" and no admin password in env vars. | ok |
+| K-D5 | One permission level (operator); finer roles only when someone needs them. | ok |
 
 ## 7. Acceptance Tests
 
