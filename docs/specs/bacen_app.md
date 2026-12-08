@@ -1,7 +1,7 @@
 # Spec: `bacen_app`, the end-user frontend at `/app` (phase 1)
 
-Status: approved 2026-12-06; **amendment approved 2026-12-07: BCB decisions from the DOU Seção 3**. **Second amendment, review pending
-(written 2026-12-07 overnight under the user's instruction to proceed without review): classified events from
+Status: approved 2026-12-06; **amendment approved 2026-12-07: BCB decisions from the DOU Seção 3**. **Second amendment approved 2026-12-08
+(written 2026-12-07 overnight and implemented before review; approved as written): classified events from
 `bacen_refined`** (§3, §4.3–§4.5, §4.7, §4.9, A31–A36, marked *Eventos*). (§2–§4, §6–§8,
 A25–A30, marked *DOU*). Idea and decisions: `docs/ideas/app_frontend.md` (F1–F5). Wireframes:
 https://claude.ai/artifact/FmBgrJwvbgCEGZKz3hkN53. IDs here use the prefix **A**.
@@ -176,7 +176,7 @@ over the mention index, so editing a feed changes it at once, history included.
 
 ## 7. Decisions (from the idea doc)
 F1 phase 1 first · F2 no login · F3 light theme · F4 slice `bacen_app` · F5 DOU spike in parallel, since 2020.
-F7 (*Eventos*, 2026-12-07, pending review): `bacen_app` reads classified events only through `ref_eventos`; labels
+F7 (*Eventos*, 2026-12-07, approved 2026-12-08): `bacen_app` reads classified events only through `ref_eventos`; labels
 are shown as found by the rules (confidence and span stay in `/bko/refined`).
 F6 (*DOU*, 2026-12-07): `bacen_dou` shipped first (PR #8), so its decisions are part of phase 1 through the
 `dou_eventos` view; DOU decisions are not full-text indexed (their institution and tipo are structured already).
