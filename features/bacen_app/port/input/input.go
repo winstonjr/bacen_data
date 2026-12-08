@@ -232,4 +232,6 @@ type IndexResult struct {
 // Indexer keeps the search and mention indexes current (§4.8).
 type Indexer interface {
 	Index(ctx context.Context) (IndexResult, error)
+	// WarmRegistry reloads the cached registry the pages use.
+	WarmRegistry(ctx context.Context) error
 }

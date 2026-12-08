@@ -689,3 +689,23 @@ func TestCustomFeedByEvents(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, errs, "eventos")
 }
+
+// Pages never wait for a registry reload: a stale copy is served while it
+// refreshes, and WarmRegistry (called by the scheduler) swaps it in.
+func TestRegistryServedStaleUntilWarm(t *testing.T) {
+	e := newEnv(t)
+	slow := service.New(service.Deps{Index: e.st, Reader: e.st, Feeds: e.st,
+		Clock: clock{time.Date(2026, 12, 7, 15, 0, 0, 0, time.UTC)}, RegistryTTL: time.Hour})
+	p, err := slow.Institutions(e.ctx, input.InstQuery{})
+	require.NoError(t, err)
+	assert.Equal(t, 9, p.KPIs.Total)
+	_, err = e.db.Write.ExecContext(e.ctx, `INSERT INTO t_cad_instituicao (cnpj_raiz, nome, em_funcionamento) VALUES ('12121212', 'NOVA S.A.', 1)`)
+	require.NoError(t, err)
+	p, err = slow.Institutions(e.ctx, input.InstQuery{})
+	require.NoError(t, err)
+	assert.Equal(t, 9, p.KPIs.Total, "cached copy")
+	require.NoError(t, slow.WarmRegistry(e.ctx))
+	p, err = slow.Institutions(e.ctx, input.InstQuery{})
+	require.NoError(t, err)
+	assert.Equal(t, 10, p.KPIs.Total)
+}
