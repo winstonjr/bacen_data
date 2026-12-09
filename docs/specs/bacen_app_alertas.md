@@ -2,6 +2,7 @@
 
 Status: written 2026-12-07 under the user's instruction to proceed overnight without review and implemented before
 review; **approved 2026-12-08** (L-D1–L-D3 as written; L-D4 leads to a separate spec for `/bko` access, §6).
+**Amendment draft 2026-12-09, awaiting review: accounts have no company (§12, L-D5–L-D8, L7–L8 rewritten, L18–L23).**
 Idea: `docs/ideas/app_frontend.md` §5 item 4 and §4 ("an alert is a feed with an owner and a delivery channel").
 Base spec: `docs/specs/bacen_app.md` (phase 1). IDs here use the prefix **L**.
 
@@ -108,14 +109,15 @@ Feature: accounts, company profile and alerts in /app
 
   @L1
   Scenario: Back office creates an account with a one-time link
-    When I create the account "ana@example.com" for company 34.337.707 at /bko/contas
+    When I create the account "ana@example.com" named "Ana" at /bko/contas
     Then I see a link /app/definir-senha?token=… valid for 7 days
     And /bko/contas lists the account as active with no sign-in yet
 
   @L2
   Scenario: Account validation
-    When I create an account with an e-mail already in use, or a CNPJ raiz that is not in the registry
+    When I create an account with an e-mail already in use, an invalid e-mail, or no name
     Then the form shows the error next to the field and nothing is saved
+    And the form has no company field
 
   @L3
   Scenario: Set the password once
@@ -144,16 +146,18 @@ Feature: accounts, company profile and alerts in /app
     Then the answer is 403 and nothing changes
 
   @L7
-  Scenario: Company card and suggestions
-    Given I am signed in as a user of company 34.337.707
+  Scenario: Suggestions and empty state (amended 2026-12-09)
+    Given I am signed in and have no alerts
     When I open /app/alertas
-    Then I see BMP Sociedade de Crédito Direto S.A. with its segment and size
-    And the suggestions "Minha empresa", "Meu conglomerado", "Mesmo segmento e porte" and one per published custom feed
+    Then I see "Busque uma instituição para acompanhar" with a search box
+    And the suggestions are one per published custom feed only
+    And there is no company card
 
   @L8
-  Scenario: Create an alert from a suggestion and edit it
-    When I click "Minha empresa"
-    Then an alert "Minha empresa" exists with my company, publications, registry events and DOU decisions
+  Scenario: Create an alert from the institution page and edit it (amended 2026-12-09)
+    Given I am signed in
+    When I open /app/instituicoes/34337707 and choose "Acompanhar" › "Esta instituição"
+    Then an alert "BMP Sociedade de Crédito Direto S.A." exists with that institution, publications, registry events and DOU decisions
     When I change its frequency to "diario" and tick "também por e-mail"
     Then the alert is saved with those values
 
@@ -165,7 +169,7 @@ Feature: accounts, company profile and alerts in /app
 
   @L10
   Scenario: New matches become notifications once
-    Given my alert "Minha empresa" created yesterday
+    Given my alert on 34.337.707 created yesterday
     When a comunicado citing 34.337.707 is indexed and the alert job runs
     Then I have one unread notification with the comunicado, its link and "o CNPJ 34.337.707 está no texto"
     When the job runs again
@@ -173,7 +177,7 @@ Feature: accounts, company profile and alerts in /app
 
   @L11
   Scenario: Nothing from before the alert
-    Given documents citing my company published last month
+    Given documents citing 34.337.707 published last month
     When I create the alert today and the job runs
     Then no notification is created for them
     And the editor's preview lists them
@@ -212,6 +216,47 @@ Feature: accounts, company profile and alerts in /app
   @L17
   Scenario: Raw features and phase 1 keep their boundaries
     Then bacen_app still reads only the views of its spec §3 and writes only app_* tables
+
+  # Amendment 2026-12-09 (§12)
+
+  @L18
+  Scenario: Follow with the conglomerado
+    Given I am signed in
+    When I open /app/instituicoes/34337707 and choose "Acompanhar" › "Com o conglomerado"
+    Then an alert "Conglomerado de BMP Sociedade de Crédito Direto S.A." exists with that institution and conglomerado on
+
+  @L19
+  Scenario: Follow the segment and size
+    When I choose "Acompanhar" › "Mesmo segmento e porte" on an institution with a segment
+    Then an alert "Segmento e porte de <nome>" exists with DOU decisions and registry events of institutions in that segment and size
+    And on an institution without a segment the choice is not shown
+
+  @L20
+  Scenario: No duplicate alerts
+    Given I already follow 34.337.707 with "Esta instituição"
+    When I choose "Acompanhar" › "Esta instituição" on the same page again
+    Then no new alert is created
+    And the page says "Você já acompanha" with a link to the existing alert
+
+  @L21
+  Scenario: Acompanhar when signed out
+    Given I am not signed in
+    When I choose "Acompanhar" on /app/instituicoes/34337707
+    Then I am sent to /app/entrar?next=/app/instituicoes/34337707
+    And after signing in I am back on that page and no alert was created
+
+  @L22
+  Scenario: Many institutions per account
+    Given I follow 34.337.707
+    When I also follow two other institutions
+    Then /app/alertas lists three alerts, and each one notifies for its own institution only
+
+  @L23
+  Scenario: Existing alerts survive the migration
+    Given an account created with company 34.337.707 that has the alert "Minha empresa"
+    When migration 004 runs
+    Then the account has no company, the alert "Minha empresa" is unchanged and keeps notifying
+    And /bko/contas shows the account without a company column
 ```
 
 ## 8. Plan outline
@@ -235,3 +280,57 @@ Feature: accounts, company profile and alerts in /app
 - **Not done:** no e-mail was sent for real (no relay configured); "Mesmo segmento e porte" stores the institutions of
   that segment and size at creation time (an AND of two attributes does not fit the OR inside rule group 2), so it
   does not follow later registry changes.
+
+## 12. Amendment 2026-12-09: accounts have no company (draft, awaiting review)
+
+### 12.1 Why
+Most `/app` users are not staff at a supervised institution. They are consultants, law firms and investors who watch
+many institutions. A law firm, a consultancy or a fund is not in the BCB registry, so §3.1's "company CNPJ raiz (must
+exist in the registry)" blocks the users who matter most. It also mixes two ideas:
+- **who the customer is:** later, a team account (`docs/ideas/team_accounts.md`), an entity of our own;
+- **what they watch:** the institutions in their alerts, any number of them.
+
+This amendment removes the company from accounts. Following an institution becomes creating an alert on it, from the
+institution's page. Team accounts are out of scope here.
+
+### 12.2 Changes to §2–§4
+- §1 and §2: drop "tie the account to their company (one CNPJ raiz)" and the company card. "More than one company per
+  account" leaves the out-of-scope list: an account follows as many institutions as it has alerts.
+- §3.1: a new account needs only e-mail (unique, case-insensitive) and name. `/bko/contas` loses the company field and
+  column.
+- §3.3 is replaced by:
+  - **Acompanhar from the institution page.** `/app/instituicoes/<raiz>` gets an "Acompanhar" control with three
+    choices, each creating an alert with one click (frequency `imediato`, no e-mail, active):
+    1. **Esta instituição**: publications citing it, registry events and DOU decisions about it. Name: the
+       institution's name.
+    2. **Com o conglomerado**: the same with its prudential conglomerado. Name: "Conglomerado de <nome>". Shown only
+       when the institution has a conglomerado in the registry.
+    3. **Mesmo segmento e porte**: DOU decisions and registry events of institutions in its segment and size. Name:
+       "Segmento e porte de <nome>". Shown only when the institution has a segment (§11 limitation unchanged).
+  - After creating, the page shows "Alerta criado" with links to edit it and to `/app/alertas`.
+  - If the user already has an alert with exactly the same rules, nothing is created and the page says
+    "Você já acompanha" with a link to that alert.
+  - When signed out, "Acompanhar" leads to `/app/entrar?next=/app/instituicoes/<raiz>`; after signing in the user is
+    back on the page and chooses again (nothing is created on their behalf).
+  - **Suggestions on `/app/alertas`:** only one per published custom feed ("Seguir Parceiros"), as before.
+  - **Empty state:** with no alerts, `/app/alertas` shows "Busque uma instituição para acompanhar" with a search box
+    that goes to `/app/instituicoes?q=…`.
+  - **New alert form** (`/app/alertas/nova`) starts with no institution.
+- §4: migration 004 drops `app_accounts.company_raiz` (L-D6).
+
+### 12.3 Existing accounts
+Alerts already created (including "Minha empresa" and "Meu conglomerado") stay as they are and keep working: their rules
+hold the institution, not a reference to the account's company. Nothing new is created for anyone.
+
+### 12.4 Decisions (to review)
+| # | Decision | Review |
+|---|---|---|
+| L-D5 | Accounts have no company. Following an institution is an alert on it; there is no separate follow list. | |
+| L-D6 | Drop the `company_raiz` column in migration 004 rather than leave it unused. Team accounts get their own table later. | |
+| L-D7 | "Acompanhar" creates the alert in one click (as suggestions do today) instead of opening a pre-filled editor. | |
+| L-D8 | Exact duplicate rules are refused with a link to the existing alert. Similar but different alerts are allowed. | |
+
+### 12.5 Open for later
+- A "Minhas instituições" view (on Início, in the feed, or marks in lists), derived from the institutions in the user's
+  alerts. The user hasn't decided whether it's wanted.
+- Team accounts and shared views: `docs/ideas/team_accounts.md`.
