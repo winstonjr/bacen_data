@@ -212,8 +212,8 @@ bootstrap, `bacen_cadastro` (migration 004) and `bacen_dou` (migration 002) defi
    Features don't import `bacen_app` for this. `app.handler` is what the server serves; `app.mux` is the bare routes,
    used by feature tests. Every new `/bko` form must include `@common.CSRFField()`.
 
-`main` also has a subcommand, `web_app bko-operador --email … --name … --raiz …`, that creates or promotes an account
-to operator and prints a one-time password link. It is how the first operator is made.
+`main` also has a subcommand, `web_app bko-operador --email … --name …`, that creates or promotes an account
+to operator (new operator accounts have no company) and prints a one-time password link. It is how the first operator is made.
 
 ## Databases
 

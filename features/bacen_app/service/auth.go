@@ -190,6 +190,12 @@ func (s *Service) link(token string) string {
 // CreateAccount implements input.AccountsAdmin (L1, L2): it returns the
 // one-time link that sets the password.
 func (s *Service) CreateAccount(ctx context.Context, email, name, raizIn string) (domain.Account, string, domain.FieldErrors, error) {
+	return s.createAccount(ctx, email, name, raizIn, true)
+}
+
+// createAccount creates an account; withCompany false is a back-office
+// operator, who has no company in the BCB registry (company_raiz is empty).
+func (s *Service) createAccount(ctx context.Context, email, name, raizIn string, withCompany bool) (domain.Account, string, domain.FieldErrors, error) {
 	repo, err := s.accounts()
 	if err != nil {
 		return domain.Account{}, "", nil, err
@@ -206,18 +212,20 @@ func (s *Service) CreateAccount(ctx context.Context, email, name, raizIn string)
 	if a.Name == "" {
 		errs["name"] = "Informe o nome."
 	}
-	raiz, ok := domain.QueryRaiz(raizIn)
-	if !ok {
-		errs["company"] = "Informe o CNPJ raiz da empresa."
-	} else {
-		reg, err := s.registry(ctx)
-		if err != nil {
-			return a, "", nil, err
+	if withCompany {
+		raiz, ok := domain.QueryRaiz(raizIn)
+		if !ok {
+			errs["company"] = "Informe o CNPJ raiz da empresa."
+		} else {
+			reg, err := s.registry(ctx)
+			if err != nil {
+				return a, "", nil, err
+			}
+			if reg.byRaiz[raiz] == nil {
+				errs["company"] = "Este CNPJ raiz não está no cadastro do BCB."
+			}
+			a.CompanyRaiz = raiz
 		}
-		if reg.byRaiz[raiz] == nil {
-			errs["company"] = "Este CNPJ raiz não está no cadastro do BCB."
-		}
-		a.CompanyRaiz = raiz
 	}
 	if len(errs) > 0 {
 		return a, "", errs, nil

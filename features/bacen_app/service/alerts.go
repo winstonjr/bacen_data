@@ -13,12 +13,16 @@ var errNoAlerts = errors.New("bacen_app: alerts are not configured")
 
 func (s *Service) emailOn() bool { return s.d.Mailer != nil && s.d.Mailer.Enabled() }
 
-// suggestions lists the one-click alerts for an account (§3.3, L7).
-func (s *Service) suggestions(ctx context.Context) ([]input.Suggestion, error) {
-	out := []input.Suggestion{
-		{Key: "empresa", Name: "Minha empresa", Description: "Publicações que citam a empresa, eventos do cadastro e decisões do BCB no DOU."},
-		{Key: "conglomerado", Name: "Meu conglomerado", Description: "O mesmo, incluindo o conglomerado prudencial."},
-		{Key: "segmento", Name: "Mesmo segmento e porte", Description: "Decisões do BCB e eventos do cadastro de instituições do mesmo segmento e porte."},
+// suggestions lists the one-click alerts for an account (§3.3, L7). The
+// company ones need a company: operators' accounts have none.
+func (s *Service) suggestions(ctx context.Context, companyRaiz string) ([]input.Suggestion, error) {
+	var out []input.Suggestion
+	if companyRaiz != "" {
+		out = []input.Suggestion{
+			{Key: "empresa", Name: "Minha empresa", Description: "Publicações que citam a empresa, eventos do cadastro e decisões do BCB no DOU."},
+			{Key: "conglomerado", Name: "Meu conglomerado", Description: "O mesmo, incluindo o conglomerado prudencial."},
+			{Key: "segmento", Name: "Mesmo segmento e porte", Description: "Decisões do BCB e eventos do cadastro de instituições do mesmo segmento e porte."},
+		}
 	}
 	feeds, err := s.d.Feeds.CurrentFeeds(ctx)
 	if err != nil {
@@ -53,7 +57,7 @@ func (s *Service) AlertsPage(ctx context.Context, v *input.Viewer, pg int) (inpu
 		c := *in
 		p.Company = &c
 	}
-	if p.Suggestions, err = s.suggestions(ctx); err != nil {
+	if p.Suggestions, err = s.suggestions(ctx, v.CompanyRaiz); err != nil {
 		return p, err
 	}
 	if p.Alerts, err = s.d.Alerts.Alerts(ctx, v.AccountID); err != nil {
@@ -87,8 +91,10 @@ func (s *Service) alertForm(ctx context.Context, a domain.Alert) (input.AlertFor
 // NewAlertForm implements input.Alerts: a new alert on the user's company.
 func (s *Service) NewAlertForm(ctx context.Context, v *input.Viewer) (input.AlertForm, error) {
 	a := domain.Alert{Frequency: domain.FreqImediato, Active: true,
-		Rules: domain.Rules{Institutions: []domain.InstRule{{Raiz: v.CompanyRaiz}},
-			Include: domain.Include{Mentions: true, Registry: true, DOU: true}}}
+		Rules: domain.Rules{Include: domain.Include{Mentions: true, Registry: true, DOU: true}}}
+	if v.CompanyRaiz != "" {
+		a.Rules.Institutions = []domain.InstRule{{Raiz: v.CompanyRaiz}}
+	}
 	return s.alertForm(ctx, a)
 }
 
@@ -146,6 +152,9 @@ func (s *Service) CreateSuggested(ctx context.Context, v *input.Viewer, key stri
 	}
 	all := domain.Include{Mentions: true, Registry: true, DOU: true}
 	a := domain.Alert{AccountID: v.AccountID, Frequency: domain.FreqImediato, Active: true}
+	if v.CompanyRaiz == "" && !strings.HasPrefix(key, "feed:") {
+		return 0, errors.New("esta conta não tem empresa")
+	}
 	switch {
 	case key == "empresa":
 		a.Name = "Minha empresa"

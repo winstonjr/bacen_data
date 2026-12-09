@@ -126,7 +126,7 @@ func TestBkoAccess(t *testing.T) {
 	require.NoError(t, a.db.Read.QueryRow(`SELECT file FROM pragma_database_list WHERE name = 'main'`).Scan(&dbPath))
 	var out bytes.Buffer
 	cfg := config{DBPath: dbPath, BaseURL: "http://monitor.test", Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
-	require.NoError(t, runBkoOperador(ctx, cfg, []string{"--email", "op@example.com", "--name", "Op", "--raiz", "65.815.966"}, &out))
+	require.NoError(t, runBkoOperador(ctx, cfg, []string{"--email", "op@example.com", "--name", "Op"}, &out))
 	assert.Contains(t, out.String(), "Conta criada com acesso ao back-office")
 	link := regexp.MustCompile(`http://monitor\.test(/app/definir-senha\?token=\S+)`).FindStringSubmatch(out.String())
 	require.NotNil(t, link, out.String())

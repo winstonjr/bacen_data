@@ -45,7 +45,7 @@ go test ./features/<feature>/... -run TestName   # one test
 ./scripts/capture_cadastro_fixtures.sh           # refresh registry fixtures (incl. Crédito do Trabalhador pages); masks e-mail local parts
 BACEN_CAD_SWEEP=<dir> go test ./features/bacen_cadastro/parse -run TestSweep -v   # parse a full Unicad download (local only)
 BACEN_DOU_TEXTS=<dir> go test ./features/bacen_dou/domain -run TestSweep -v     # parse a folder of DOU page texts (local only)
-./tmp/web_app bko-operador --email <e-mail> --name <nome> --raiz <cnpj raiz>     # create or promote a /bko operator; prints a one-time password link
+./tmp/web_app bko-operador --email <e-mail> --name <nome>     # create or promote a /bko operator; prints a one-time password link
 ```
 
 `/bko` needs a signed-in operator (`docs/specs/bko_acesso.md`). Until the database has one, every `/bko` page answers

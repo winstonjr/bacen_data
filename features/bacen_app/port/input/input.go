@@ -294,7 +294,7 @@ type Operators interface {
 	RecordBkoAction(ctx context.Context, accountID int64, action, object string) error
 	// EnsureOperator creates the account if needed and grants the permission;
 	// link is a one-time password link when the account has no password yet.
-	EnsureOperator(ctx context.Context, email, name, raiz string) (link string, created bool, errs domain.FieldErrors, err error)
+	EnsureOperator(ctx context.Context, email, name string) (link string, created bool, errs domain.FieldErrors, err error)
 }
 
 // Suggestion is a one-click alert (§3.3).

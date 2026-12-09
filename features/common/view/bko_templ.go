@@ -79,7 +79,7 @@ func BkoForbidden(noOperator bool) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if noOperator {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<p class=\"mb-3\">Ainda não há operador do back-office. Crie o primeiro no servidor:</p><pre class=\"bg-grey-lighter p-2 mb-3 text-sm\">web_app bko-operador --email &lt;e-mail&gt; --name &lt;nome&gt; --raiz &lt;cnpj raiz&gt;</pre><p class=\"mb-3\">O comando mostra um link para definir a senha.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<p class=\"mb-3\">Ainda não há operador do back-office. Crie o primeiro no servidor:</p><pre class=\"bg-grey-lighter p-2 mb-3 text-sm\">web_app bko-operador --email &lt;e-mail&gt; --name &lt;nome&gt;</pre><p class=\"mb-3\">O comando mostra um link para definir a senha.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
