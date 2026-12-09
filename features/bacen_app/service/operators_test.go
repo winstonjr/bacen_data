@@ -18,8 +18,8 @@ func TestOperators(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, has, "empty database has no operator")
 
-	// K6: the first operator from the command line.
-	link, created, errs, err := a.svc.EnsureOperator(a.ctx, "op@example.com", "Op", "34337707")
+	// K6: the first operator from the command line, with no company.
+	link, created, errs, err := a.svc.EnsureOperator(a.ctx, "op@example.com", "Op")
 	require.NoError(t, err)
 	require.Empty(t, errs)
 	assert.True(t, created)
@@ -35,16 +35,31 @@ func TestOperators(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, ok)
 	assert.True(t, op.Bko)
+	assert.Empty(t, op.CompanyRaiz, "operators are not from a supervised institution")
+
+	// Without a company, /app/alertas offers no company suggestions and the
+	// new-alert form starts with no institution.
+	page, err := a.svc.AlertsPage(a.ctx, op, 1)
+	require.NoError(t, err)
+	assert.Nil(t, page.Company)
+	for _, sg := range page.Suggestions {
+		assert.NotContains(t, []string{"empresa", "conglomerado", "segmento"}, sg.Key)
+	}
+	form, err := a.svc.NewAlertForm(a.ctx, op)
+	require.NoError(t, err)
+	assert.Empty(t, form.Alert.Rules.Institutions)
+	_, err = a.svc.CreateSuggested(a.ctx, op, "empresa")
+	assert.Error(t, err)
 
 	// Running it again for an account with a password only grants, no link.
-	link, created, errs, err = a.svc.EnsureOperator(a.ctx, "OP@example.com", "", "")
+	link, created, errs, err = a.svc.EnsureOperator(a.ctx, "OP@example.com", "")
 	require.NoError(t, err)
 	assert.Empty(t, errs)
 	assert.False(t, created)
 	assert.Empty(t, link)
 
 	// Validation is the same as /bko/contas.
-	_, _, errs, err = a.svc.EnsureOperator(a.ctx, "nao-e-email", "X", "99999999")
+	_, _, errs, err = a.svc.EnsureOperator(a.ctx, "nao-e-email", "X")
 	require.NoError(t, err)
 	assert.Contains(t, errs, "email")
 
@@ -65,7 +80,7 @@ func TestOperators(t *testing.T) {
 	has, err = a.svc.HasOperator(a.ctx)
 	require.NoError(t, err)
 	assert.False(t, has)
-	_, _, errs, err = a.svc.EnsureOperator(a.ctx, "op@example.com", "Op", "34337707")
+	_, _, errs, err = a.svc.EnsureOperator(a.ctx, "op@example.com", "Op")
 	require.NoError(t, err)
 	assert.Contains(t, errs, "email", "inactive accounts are not re-enabled silently")
 

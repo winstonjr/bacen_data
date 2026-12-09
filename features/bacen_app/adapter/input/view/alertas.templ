@@ -322,7 +322,13 @@ templ BkoAccounts(list []domain.Account, emails []output.Email, audit []domain.A
 					<tr class="border-t">
 						<td class="p-2">{ a.Email }</td>
 						<td class="p-2">{ a.Name }</td>
-						<td class="p-2">{ domain.FormatRaiz(a.CompanyRaiz) }</td>
+						<td class="p-2">
+							if a.CompanyRaiz == "" {
+								<span class="text-grey-dark">—</span>
+							} else {
+								{ domain.FormatRaiz(a.CompanyRaiz) }
+							}
+						</td>
 						<td class="p-2">
 							if a.Active {
 								ativa

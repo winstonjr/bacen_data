@@ -56,9 +56,10 @@ func (s *Service) RecordBkoAction(ctx context.Context, accountID int64, action, 
 }
 
 // EnsureOperator implements input.Operators (K6): it creates the account when
-// the e-mail is new (same validation as /bko/contas), grants the permission,
-// and returns a one-time link while the account has no password.
-func (s *Service) EnsureOperator(ctx context.Context, email, name, raiz string) (string, bool, domain.FieldErrors, error) {
+// the e-mail is new (same validation as /bko/contas, but with no company: an
+// operator is not someone from a supervised institution), grants the
+// permission, and returns a one-time link while the account has no password.
+func (s *Service) EnsureOperator(ctx context.Context, email, name string) (string, bool, domain.FieldErrors, error) {
 	repo, err := s.accounts()
 	if err != nil {
 		return "", false, nil, err
@@ -68,7 +69,7 @@ func (s *Service) EnsureOperator(ctx context.Context, email, name, raiz string) 
 		return "", false, nil, err
 	}
 	if !found {
-		a, link, errs, err := s.CreateAccount(ctx, email, name, raiz)
+		a, link, errs, err := s.createAccount(ctx, email, name, "", false)
 		if err != nil || len(errs) > 0 {
 			return "", false, errs, err
 		}

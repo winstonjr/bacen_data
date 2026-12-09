@@ -1,6 +1,6 @@
 # Spec: sign-in and access control for the back office at `/bko`
 
-Status: draft 2026-12-08, **approved 2026-12-08** (K-D1–K-D5 as proposed). Comes from decision L-D4 of `docs/specs/bacen_app_alertas.md`
+Status: draft 2026-12-08, **approved 2026-12-08** (K-D1–K-D5 as proposed); amended 2026-12-09 (K-D6: operators have no company). Comes from decision L-D4 of `docs/specs/bacen_app_alertas.md`
 (`/bko` stayed open in phase 4; protecting it gets its own spec and plan). IDs here use the prefix **K**.
 
 ## 1. Goal
@@ -55,8 +55,8 @@ Out:
   and changes nothing.
 
 ### 3.5 First operator
-- `web_app bko-operador --email <e-mail> --name <nome> --raiz <cnpj raiz>` (a subcommand of the existing binary,
-  using `BACEN_RAW_DB`) creates the account if it doesn't exist, grants the permission, and prints a one-time
+- `web_app bko-operador --email <e-mail> --name <nome>` (a subcommand of the existing binary,
+  using `BACEN_RAW_DB`) creates the account if it doesn't exist, with no company (K-D6), grants the permission, and prints a one-time
   password link (7 days), the same link `/bko/contas` issues. For an existing account it only grants the permission
   and prints a new link if the account has no password yet.
 - The command never prints or logs the full e-mail except in the link's confirmation line on the terminal that ran
@@ -88,6 +88,7 @@ Out:
 | K-D3 | The session cookie moves to `Path=/` so one sign-in covers `/app` and `/bko`. | ok |
 | K-D4 | The first operator is created by a CLI subcommand; there is no "first visitor becomes admin" and no admin password in env vars. | ok |
 | K-D5 | One permission level (operator); finer roles only when someone needs them. | ok |
+| K-D6 | Operators don't work at a supervised institution, so an account made by `bko-operador` has no company (`company_raiz` empty). In `/app` such an account sees no "Sua empresa" card and no company suggestions (Minha empresa, Meu conglomerado, Mesmo segmento e porte), and a new alert starts with no institution. `/bko/contas` still requires a company for the accounts it creates, and shows "—" for accounts without one. | requested 2026-12-09 |
 
 ## 7. Acceptance Tests
 
@@ -136,8 +137,9 @@ Feature: sign-in and access control for /bko
     Given a database with no operator
     When I open /bko/feeds
     Then I get 403 with the command "web_app bko-operador"
-    When I run "web_app bko-operador --email op2@example.com --name Op --raiz 34337707"
+    When I run "web_app bko-operador --email op2@example.com --name Op"
     Then it prints a one-time link /app/definir-senha?token=…
+    And the account has no company
     And after setting the password through it, "op2@example.com" can open /bko/feeds
 
   @K7

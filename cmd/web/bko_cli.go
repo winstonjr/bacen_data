@@ -19,7 +19,6 @@ func runBkoOperador(ctx context.Context, cfg config, args []string, out io.Write
 	fs.SetOutput(out)
 	email := fs.String("email", "", "e-mail of the operator's account")
 	name := fs.String("name", "", "name (only for a new account)")
-	raiz := fs.String("raiz", "", "company CNPJ raiz (only for a new account)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -32,7 +31,7 @@ func runBkoOperador(ctx context.Context, cfg config, args []string, out io.Write
 		return err
 	}
 	defer a.Close()
-	link, created, errs, err := a.appSvc.EnsureOperator(ctx, *email, *name, *raiz)
+	link, created, errs, err := a.appSvc.EnsureOperator(ctx, *email, *name)
 	if err != nil {
 		return err
 	}
