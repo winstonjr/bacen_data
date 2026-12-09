@@ -10,4 +10,4 @@ Spec `docs/specs/bko_acesso.md` · Plan `docs/plans/bko_acesso.md`
 - [x] 6. `bko-operador` subcommand (K6)
 - [x] 7. `cmd/web/bko_test.go`: K1–K8 with the route sweep
 - [x] 8. Docs
-- [ ] 9. Live run after merge: create the first operator with `bko-operador`, restart, check pages
+- [x] 9. Live run after merge: create the first operator with `bko-operador`, restart, check pages
