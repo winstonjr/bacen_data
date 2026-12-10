@@ -30,7 +30,6 @@ type Account struct {
 	ID           int64
 	Email        string
 	Name         string
-	CompanyRaiz  string
 	Active       bool
 	CreatedAt    time.Time
 	LastLoginAt  time.Time

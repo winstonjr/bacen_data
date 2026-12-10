@@ -76,16 +76,26 @@ func TestEndToEndAlertas(t *testing.T) {
 	assert.Equal(t, http.StatusSeeOther, code)
 	assert.Contains(t, hdr.Get("Location"), "/app/entrar")
 
-	// L1, L2
-	code, body, _ := b.do("POST", "/bko/contas/criar", url.Values{"email": {"ana@example.com"}, "name": {"Ana"}, "company": {"65.815.966"}})
+	// L21: signed out, "Acompanhar" leads to sign-in and back.
+	code, body, _ := b.do("GET", "/app/instituicoes/65815966", nil)
+	require.Equal(t, http.StatusOK, code)
+	assert.Contains(t, body, `href="/app/entrar?next=%2Fapp%2Finstituicoes%2F65815966"`)
+	assert.Contains(t, body, "Entrar para acompanhar")
+	assert.NotContains(t, body, `/acompanhar"`, "no follow form for visitors")
+
+	// L1, L2: no company field (§12).
+	code, body, _ = b.do("GET", "/bko/contas", nil)
+	require.Equal(t, http.StatusOK, code)
+	assert.NotContains(t, body, `name="company"`)
+	code, body, _ = b.do("POST", "/bko/contas/criar", url.Values{"email": {"ana@example.com"}, "name": {"Ana"}})
 	require.Equal(t, http.StatusOK, code, body)
 	m := regexp.MustCompile(`/app/definir-senha\?token=([A-Za-z0-9_-]+)`).FindStringSubmatch(body)
 	require.NotNil(t, m)
 	token := m[1]
-	code, body, _ = b.do("POST", "/bko/contas/criar", url.Values{"email": {"ana@example.com"}, "name": {"Ana"}, "company": {"99999999"}})
+	code, body, _ = b.do("POST", "/bko/contas/criar", url.Values{"email": {"ana@example.com"}, "name": {""}})
 	assert.Equal(t, http.StatusUnprocessableEntity, code)
 	assert.Contains(t, body, `data-error="email"`)
-	assert.Contains(t, body, `data-error="company"`)
+	assert.Contains(t, body, `data-error="name"`)
 
 	// L3
 	code, body, _ = b.do("GET", "/app/definir-senha?token="+token, nil)
@@ -99,28 +109,50 @@ func TestEndToEndAlertas(t *testing.T) {
 	_, body, _ = b.do("GET", "/app/definir-senha?token="+token, nil)
 	assert.Contains(t, body, "não é mais válido")
 
-	// L7
+	// L7: empty state, no company card or company suggestions.
 	code, body, _ = b.do("GET", "/app/alertas", nil)
 	require.Equal(t, http.StatusOK, code)
-	assert.Contains(t, body, "TMB Sociedade de Crédito Direto S.A.")
-	for _, want := range []string{"Minha empresa", "Meu conglomerado", "Mesmo segmento e porte", ">Ana<"} {
-		assert.Contains(t, body, want)
+	assert.Contains(t, body, "Busque uma instituição para acompanhar")
+	assert.Contains(t, body, `action="/app/instituicoes"`)
+	assert.Contains(t, body, ">Ana<")
+	for _, gone := range []string{"Sua empresa", "Minha empresa", "Meu conglomerado"} {
+		assert.NotContains(t, body, gone)
 	}
 	csrf := csrfRx.FindStringSubmatch(body)
 	require.NotNil(t, csrf)
 
 	// L6
-	code, _, _ = b.do("POST", "/app/alertas/sugestao", url.Values{"key": {"empresa"}})
+	follow := "/app/instituicoes/65815966/acompanhar"
+	code, _, _ = b.do("POST", follow, url.Values{"tipo": {"instituicao"}})
 	assert.Equal(t, http.StatusForbidden, code)
 	assert.Zero(t, count(t, a.db.Read, `SELECT COUNT(*) FROM app_alerts`))
 
-	// L8
-	code, _, _ = b.do("POST", "/app/alertas/sugestao", url.Values{"key": {"empresa"}, "csrf": {csrf[1]}})
+	// L8: "Acompanhar" › "Esta instituição" on the institution page.
+	code, body, _ = b.do("GET", "/app/instituicoes/65815966", nil)
+	require.Equal(t, http.StatusOK, code)
+	assert.Contains(t, body, `action="`+follow+`"`)
+	assert.Contains(t, body, "Esta instituição")
+	code, _, hdr = b.do("POST", follow, url.Values{"tipo": {"instituicao"}, "csrf": {csrf[1]}})
 	assert.Equal(t, http.StatusSeeOther, code)
 	id := str(t, a.db.Read, `SELECT alert_id FROM app_alerts`)
+	assert.Equal(t, "/app/instituicoes/65815966?acompanhar=criado&alerta="+id, hdr.Get("Location"))
+	_, body, _ = b.do("GET", hdr.Get("Location"), nil)
+	assert.Contains(t, body, "Alerta criado.")
+	assert.Contains(t, body, `href="/app/alertas/`+id+`"`)
+	// L20: again → the same alert.
+	code, _, hdr = b.do("POST", follow, url.Values{"tipo": {"instituicao"}, "csrf": {csrf[1]}})
+	assert.Equal(t, http.StatusSeeOther, code)
+	assert.Equal(t, "/app/instituicoes/65815966?acompanhar=existe&alerta="+id, hdr.Get("Location"))
+	assert.Equal(t, 1, count(t, a.db.Read, `SELECT COUNT(*) FROM app_alerts`))
+	_, body, _ = b.do("GET", hdr.Get("Location"), nil)
+	assert.Contains(t, body, "Você já acompanha")
+	// A kind the institution doesn't support, or an unknown one: 404.
+	code, _, _ = b.do("POST", follow, url.Values{"tipo": {"outra"}, "csrf": {csrf[1]}})
+	assert.Equal(t, http.StatusNotFound, code)
+
 	code, body, _ = b.do("GET", "/app/alertas/"+id, nil)
 	require.Equal(t, http.StatusOK, code)
-	assert.Contains(t, body, `value="Minha empresa"`)
+	assert.Contains(t, body, `value="TMB Sociedade de Crédito Direto S.A."`)
 	form := url.Values{"csrf": {csrf[1]}, "id": {id}, "name": {"Minha empresa"}, "frequency": {"diario"}, "email": {"1"},
 		"active": {"1"}, "inst": {"65815966"}, "inc_mencoes": {"1"}, "inc_dou": {"1"}}
 	code, _, _ = b.do("POST", "/app/alertas/salvar", form)
@@ -146,6 +178,18 @@ func TestEndToEndAlertas(t *testing.T) {
 	code, _, hdr = b.do("POST", "/app/entrar", url.Values{"email": {"ana@example.com"}, "password": {"senha muito boa"}, "next": {"//evil.example"}})
 	assert.Equal(t, http.StatusSeeOther, code)
 	assert.Equal(t, "/app/alertas", hdr.Get("Location"), "open redirects are refused")
+
+	// L21: signing in from "Entrar para acompanhar" goes back to the page and
+	// creates nothing.
+	_, body, _ = b.do("GET", "/app/alertas", nil)
+	csrf = csrfRx.FindStringSubmatch(body)
+	require.NotNil(t, csrf)
+	code, _, _ = b.do("POST", "/app/sair", url.Values{"csrf": {csrf[1]}})
+	assert.Equal(t, http.StatusSeeOther, code)
+	code, _, hdr = b.do("POST", "/app/entrar", url.Values{"email": {"ana@example.com"}, "password": {"senha muito boa"}, "next": {"/app/instituicoes/65815966"}})
+	assert.Equal(t, http.StatusSeeOther, code)
+	assert.Equal(t, "/app/instituicoes/65815966", hdr.Get("Location"))
+	assert.Equal(t, 1, count(t, a.db.Read, `SELECT COUNT(*) FROM app_alerts`))
 
 	// L16: deactivation ends the session.
 	accID := str(t, a.db.Read, `SELECT account_id FROM app_accounts`)

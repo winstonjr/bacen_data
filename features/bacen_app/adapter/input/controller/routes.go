@@ -196,5 +196,13 @@ func (h *handlers) institution(w http.ResponseWriter, r *http.Request) {
 		render(w, r, http.StatusNotFound, view.InstitutionNotFound(h.shell(r.Context())))
 		return
 	}
-	render(w, r, http.StatusOK, view.Institution(p))
+	q := r.URL.Query()
+	var flash view.FollowFlash
+	if id, err := strconv.ParseInt(q.Get("alerta"), 10, 64); err == nil && id > 0 {
+		switch q.Get("acompanhar") {
+		case "criado", "existe":
+			flash = view.FollowFlash{Result: q.Get("acompanhar"), AlertID: id}
+		}
+	}
+	render(w, r, http.StatusOK, view.Institution(p, flash))
 }

@@ -23,13 +23,12 @@ type Shell struct {
 
 // Viewer is the signed-in user of a request.
 type Viewer struct {
-	AccountID   int64
-	Name        string
-	Email       string
-	CompanyRaiz string
-	CSRF        string
-	Unread      int
-	Bko         bool // back-office operator
+	AccountID int64
+	Name      string
+	Email     string
+	CSRF      string
+	Unread    int
+	Bko       bool // back-office operator
 }
 
 type viewerKey struct{}
@@ -178,6 +177,9 @@ type InstitutionPage struct {
 	Docs        []domain.Item
 	BaaS        []output.BaaSClient
 	Names       []output.NameRow
+	// HasConglomerado: the root has other members in its prudential
+	// conglomerado ("Acompanhar" › "Com o conglomerado", §12).
+	HasConglomerado bool
 }
 
 // Banner warns about the latest adverse classified event (A33).
@@ -277,7 +279,7 @@ type Auth interface {
 // AccountsAdmin is the back office of accounts (§3.1).
 type AccountsAdmin interface {
 	ListAccounts(ctx context.Context) ([]domain.Account, error)
-	CreateAccount(ctx context.Context, email, name, raiz string) (domain.Account, string, domain.FieldErrors, error)
+	CreateAccount(ctx context.Context, email, name string) (domain.Account, string, domain.FieldErrors, error)
 	ResetLink(ctx context.Context, accountID int64) (string, error)
 	SetAccountActive(ctx context.Context, accountID int64, active bool) error
 	RecentEmails(ctx context.Context) ([]output.Email, error)
@@ -305,7 +307,6 @@ type Suggestion struct {
 // AlertsPage is /app/alertas.
 type AlertsPage struct {
 	Shell
-	Company     *output.Institution
 	Suggestions []Suggestion
 	Alerts      []domain.Alert
 	Hits        []output.Hit
@@ -332,6 +333,9 @@ type Alerts interface {
 	NewAlertForm(ctx context.Context, v *Viewer) (AlertForm, error)
 	SaveAlert(ctx context.Context, v *Viewer, a domain.Alert) (int64, domain.FieldErrors, error)
 	CreateSuggested(ctx context.Context, v *Viewer, key string) (int64, error)
+	// Follow creates an alert on one institution (kind domain.Follow*), or
+	// returns the viewer's alert with the same rules and existing=true.
+	Follow(ctx context.Context, v *Viewer, raiz, kind string) (alertID int64, existing bool, err error)
 	DeleteAlert(ctx context.Context, v *Viewer, alertID int64) error
 	PreviewAlert(ctx context.Context, v *Viewer, a domain.Alert) (Preview, error)
 	MarkRead(ctx context.Context, v *Viewer, hitID int64) error

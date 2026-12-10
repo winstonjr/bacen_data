@@ -34,6 +34,7 @@ func (h *handlers) registerAlertas(mux *http.ServeMux, app func(string, http.Han
 	app("GET /app/alertas/{id}", h.signed(h.editAlert))
 	app("POST /app/alertas/salvar", h.signed(h.saveAlert))
 	app("POST /app/alertas/sugestao", h.signed(h.suggested))
+	app("POST /app/instituicoes/{raiz}/acompanhar", h.signed(h.follow))
 	app("POST /app/alertas/previa", h.signed(h.previewAlert))
 	app("POST /app/alertas/{id}/excluir", h.signed(h.deleteAlert))
 	app("POST /app/alertas/notificacoes/lidas", h.signed(h.readAll))
@@ -288,6 +289,30 @@ func (h *handlers) suggested(w http.ResponseWriter, r *http.Request, v *input.Vi
 	http.Redirect(w, r, "/app/alertas?ok=salvo", http.StatusSeeOther)
 }
 
+// follow is "Acompanhar" on an institution's page (§12, L8, L18–L20): it
+// creates the alert, or finds the same one, and goes back to the page.
+func (h *handlers) follow(w http.ResponseWriter, r *http.Request, v *input.Viewer) {
+	raiz, ok := domain.NormalizeRaiz(r.PathValue("raiz"))
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	id, existing, err := h.alerts.Follow(r.Context(), v, raiz, r.PostForm.Get("tipo"))
+	if errors.Is(err, domain.ErrCannotFollow) {
+		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	result := "criado"
+	if existing {
+		result = "existe"
+	}
+	http.Redirect(w, r, "/app/instituicoes/"+raiz+"?acompanhar="+result+"&alerta="+strconv.FormatInt(id, 10), http.StatusSeeOther)
+}
+
 func (h *handlers) previewAlert(w http.ResponseWriter, r *http.Request, v *input.Viewer) {
 	a := parseAlert(r)
 	if in := a.Rules.Include; !in.Mentions && !in.Registry && !in.DOU && len(in.Eventos) == 0 {
@@ -341,11 +366,11 @@ func (h *handlers) alertPick(w http.ResponseWriter, r *http.Request, _ *input.Vi
 }
 
 func (h *handlers) bkoAccounts(w http.ResponseWriter, r *http.Request) {
-	h.renderAccounts(w, r, http.StatusOK, "", "", nil, "", "", "")
+	h.renderAccounts(w, r, http.StatusOK, "", "", nil, "", "")
 }
 
 func (h *handlers) renderAccounts(w http.ResponseWriter, r *http.Request, status int, link, flash string,
-	errs domain.FieldErrors, email, name, company string) {
+	errs domain.FieldErrors, email, name string) {
 	list, err := h.accounts.ListAccounts(r.Context())
 	if err != nil {
 		fail(w, r, err)
@@ -361,23 +386,23 @@ func (h *handlers) renderAccounts(w http.ResponseWriter, r *http.Request, status
 		fail(w, r, err)
 		return
 	}
-	render(w, r, status, view.BkoAccounts(list, emails, audit, link, flash, errs, email, name, company))
+	render(w, r, status, view.BkoAccounts(list, emails, audit, link, flash, errs, email, name))
 }
 
 func (h *handlers) bkoCreateAccount(w http.ResponseWriter, r *http.Request) {
 	_ = r.ParseForm()
-	email, name, company := r.PostForm.Get("email"), r.PostForm.Get("name"), r.PostForm.Get("company")
-	a, link, errs, err := h.accounts.CreateAccount(r.Context(), email, name, company)
+	email, name := r.PostForm.Get("email"), r.PostForm.Get("name")
+	a, link, errs, err := h.accounts.CreateAccount(r.Context(), email, name)
 	if err != nil {
 		fail(w, r, err)
 		return
 	}
 	if len(errs) > 0 {
-		h.renderAccounts(w, r, http.StatusUnprocessableEntity, "", "", errs, email, name, company)
+		h.renderAccounts(w, r, http.StatusUnprocessableEntity, "", "", errs, email, name)
 		return
 	}
 	common.SetAuditObject(r.Context(), strconv.FormatInt(a.ID, 10))
-	h.renderAccounts(w, r, http.StatusOK, link, "Conta "+a.Email+" criada.", nil, "", "", "")
+	h.renderAccounts(w, r, http.StatusOK, link, "Conta "+a.Email+" criada.", nil, "", "")
 }
 
 func (h *handlers) bkoResetLink(w http.ResponseWriter, r *http.Request) {
@@ -391,7 +416,7 @@ func (h *handlers) bkoResetLink(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 		return
 	}
-	h.renderAccounts(w, r, http.StatusOK, link, "Link de redefinição gerado.", nil, "", "", "")
+	h.renderAccounts(w, r, http.StatusOK, link, "Link de redefinição gerado.", nil, "", "")
 }
 
 func (h *handlers) bkoSetActive(w http.ResponseWriter, r *http.Request) {
@@ -410,7 +435,7 @@ func (h *handlers) bkoSetActive(w http.ResponseWriter, r *http.Request) {
 	if !active {
 		msg = "Conta desativada; as sessões foram encerradas e os alertas param."
 	}
-	h.renderAccounts(w, r, http.StatusOK, "", msg, nil, "", "", "")
+	h.renderAccounts(w, r, http.StatusOK, "", msg, nil, "", "")
 }
 
 // bkoSetOperator grants or revokes the back-office permission (bko_acesso K5).
@@ -429,7 +454,7 @@ func (h *handlers) bkoSetOperator(w http.ResponseWriter, r *http.Request) {
 	on := r.PostForm.Get("bko") == "1"
 	err := h.accounts.SetOperator(r.Context(), op.AccountID, id, on)
 	if errors.Is(err, domain.ErrSelfRevoke) {
-		h.renderAccounts(w, r, http.StatusUnprocessableEntity, "", err.Error(), nil, "", "", "")
+		h.renderAccounts(w, r, http.StatusUnprocessableEntity, "", err.Error(), nil, "", "")
 		return
 	}
 	if err != nil {
@@ -440,5 +465,5 @@ func (h *handlers) bkoSetOperator(w http.ResponseWriter, r *http.Request) {
 	if !on {
 		msg = "Acesso ao back-office removido."
 	}
-	h.renderAccounts(w, r, http.StatusOK, "", msg, nil, "", "", "")
+	h.renderAccounts(w, r, http.StatusOK, "", msg, nil, "", "")
 }

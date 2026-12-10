@@ -69,9 +69,9 @@ func tokenOf(t *testing.T, link string) string {
 }
 
 // signUp creates an account in the back office and sets its password.
-func (a *alertEnv) signUp(email, raiz string) (*input.Viewer, string) {
+func (a *alertEnv) signUp(email string) (*input.Viewer, string) {
 	a.t.Helper()
-	_, link, errs, err := a.svc.CreateAccount(a.ctx, email, "Ana", raiz)
+	_, link, errs, err := a.svc.CreateAccount(a.ctx, email, "Ana")
 	require.NoError(a.t, err)
 	require.Empty(a.t, errs)
 	session, problem, err := a.svc.SetPassword(a.ctx, tokenOf(a.t, link), "senha muito boa")
@@ -86,16 +86,17 @@ func (a *alertEnv) signUp(email, raiz string) (*input.Viewer, string) {
 // L1, L2, L3, L4, L16.
 func TestAccountsAndSignIn(t *testing.T) {
 	a := newAlertEnv(t, false)
-	acc, link, errs, err := a.svc.CreateAccount(a.ctx, " Ana@Example.com ", "Ana", "34.337.707")
+	acc, link, errs, err := a.svc.CreateAccount(a.ctx, " Ana@Example.com ", "Ana")
 	require.NoError(t, err)
 	require.Empty(t, errs)
 	assert.Equal(t, "ana@example.com", acc.Email)
 	assert.True(t, strings.HasPrefix(link, "https://monitor.example/app/definir-senha?token="))
 
-	_, _, errs, err = a.svc.CreateAccount(a.ctx, "ana@example.com", "Outra", "99999999")
+	_, _, errs, err = a.svc.CreateAccount(a.ctx, "ana@example.com", "")
 	require.NoError(t, err)
 	assert.Contains(t, errs, "email")
-	assert.Contains(t, errs, "company")
+	assert.Contains(t, errs, "name")
+	assert.Len(t, errs, 2, "accounts have no company field (§12)")
 	list, err := a.svc.ListAccounts(a.ctx)
 	require.NoError(t, err)
 	require.Len(t, list, 1)
@@ -119,7 +120,6 @@ func TestAccountsAndSignIn(t *testing.T) {
 	v, ok, err := a.svc.Viewer(a.ctx, session)
 	require.NoError(t, err)
 	require.True(t, ok)
-	assert.Equal(t, "34337707", v.CompanyRaiz)
 	assert.NotEmpty(t, v.CSRF)
 
 	_, ok, err = a.svc.SignIn(a.ctx, "ANA@example.com", "senha muito boa")
@@ -168,32 +168,43 @@ func TestAlertsAndNotifications(t *testing.T) {
 	a := newAlertEnv(t, false)
 	e := a.env
 	e.publish(parceiros())
-	v, _ := a.signUp("ana@example.com", "34337707")
+	v, _ := a.signUp("ana@example.com")
 
+	// L7: only custom feed suggestions; company ones are gone (§12).
 	p, err := a.svc.AlertsPage(a.ctx, v, 1)
 	require.NoError(t, err)
-	require.NotNil(t, p.Company)
-	assert.Equal(t, "34337707", p.Company.Raiz)
 	var keys []string
 	for _, s := range p.Suggestions {
 		keys = append(keys, s.Key)
 	}
-	assert.Equal(t, []string{"empresa", "conglomerado", "segmento", "feed:parceiros"}, keys)
-
-	id, err := a.svc.CreateSuggested(a.ctx, v, "empresa")
+	assert.Equal(t, []string{"feed:parceiros"}, keys)
+	_, err = a.svc.CreateSuggested(a.ctx, v, "empresa")
+	assert.Error(t, err)
+	nf, err := a.svc.NewAlertForm(a.ctx, v)
 	require.NoError(t, err)
+	assert.Empty(t, nf.Alert.Rules.Institutions)
+
+	// L8: follow from the institution page.
+	id, existing, err := a.svc.Follow(a.ctx, v, "34337707", domain.FollowInstituicao)
+	require.NoError(t, err)
+	assert.False(t, existing)
 	f, ok, err := a.svc.AlertForm(a.ctx, v, id)
 	require.NoError(t, err)
 	require.True(t, ok)
-	assert.Equal(t, "Minha empresa", f.Alert.Name)
+	assert.Equal(t, domain.DisplayCase("BMP SOCIEDADE DE CRÉDITO DIRETO S.A"), f.Alert.Name)
 	assert.Equal(t, []domain.InstRule{{Raiz: "34337707"}}, f.Alert.Rules.Institutions)
 	assert.True(t, f.Alert.Rules.Include.Mentions && f.Alert.Rules.Include.Registry && f.Alert.Rules.Include.DOU)
 
 	// L11: documents from before the alert (04/12 is after the clock's 01/12,
 	// so move the clock past them first) are not notified.
 	a.clk.set(time.Date(2026, 12, 7, 15, 0, 0, 0, time.UTC))
-	id2, err := a.svc.CreateSuggested(a.ctx, v, "empresa")
+	// The editor allows a second alert with the same rules (only "Acompanhar"
+	// refuses duplicates, L-D8).
+	second := f.Alert
+	second.ID, second.Name = 0, "BMP de novo"
+	id2, errs, err := a.svc.SaveAlert(a.ctx, v, second)
 	require.NoError(t, err)
+	require.Empty(t, errs)
 	run, err := a.svc.RunAlerts(a.ctx)
 	require.NoError(t, err)
 	assert.Equal(t, 2, run.Alerts)
@@ -246,11 +257,11 @@ func TestAlertsAndNotifications(t *testing.T) {
 	assert.Zero(t, v.Unread)
 
 	// L9: another user cannot see or change it.
-	other, _ := a.signUp("bia@example.com", "32402502")
+	other, _ := a.signUp("bia@example.com")
 	_, ok, err = a.svc.AlertForm(a.ctx, other, id)
 	require.NoError(t, err)
 	assert.False(t, ok)
-	_, errs, err := a.svc.SaveAlert(a.ctx, other, domain.Alert{ID: id, Name: "x", Frequency: domain.FreqImediato,
+	_, errs, err = a.svc.SaveAlert(a.ctx, other, domain.Alert{ID: id, Name: "x", Frequency: domain.FreqImediato,
 		Rules: domain.Rules{Include: domain.Include{Mentions: true}}})
 	assert.Error(t, err)
 	assert.Empty(t, errs)
@@ -283,7 +294,7 @@ func mustSession(t *testing.T, a *alertEnv) string {
 func TestAlertEmails(t *testing.T) {
 	a := newAlertEnv(t, false)
 	e := a.env
-	v, _ := a.signUp("ana@example.com", "34337707")
+	v, _ := a.signUp("ana@example.com")
 	_, errs, err := a.svc.SaveAlert(a.ctx, v, domain.Alert{Name: "BMP já", Frequency: domain.FreqImediato, Email: true, Active: true,
 		Rules: domain.Rules{Institutions: []domain.InstRule{{Raiz: "34337707"}}, Include: domain.Include{Mentions: true}}})
 	require.NoError(t, err)

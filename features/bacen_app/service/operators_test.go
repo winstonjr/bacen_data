@@ -35,21 +35,6 @@ func TestOperators(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, ok)
 	assert.True(t, op.Bko)
-	assert.Empty(t, op.CompanyRaiz, "operators are not from a supervised institution")
-
-	// Without a company, /app/alertas offers no company suggestions and the
-	// new-alert form starts with no institution.
-	page, err := a.svc.AlertsPage(a.ctx, op, 1)
-	require.NoError(t, err)
-	assert.Nil(t, page.Company)
-	for _, sg := range page.Suggestions {
-		assert.NotContains(t, []string{"empresa", "conglomerado", "segmento"}, sg.Key)
-	}
-	form, err := a.svc.NewAlertForm(a.ctx, op)
-	require.NoError(t, err)
-	assert.Empty(t, form.Alert.Rules.Institutions)
-	_, err = a.svc.CreateSuggested(a.ctx, op, "empresa")
-	assert.Error(t, err)
 
 	// Running it again for an account with a password only grants, no link.
 	link, created, errs, err = a.svc.EnsureOperator(a.ctx, "OP@example.com", "")
@@ -64,7 +49,7 @@ func TestOperators(t *testing.T) {
 	assert.Contains(t, errs, "email")
 
 	// K5: grant, revoke, and no self-revoke.
-	ana, _ := a.signUp("ana@example.com", "34337707")
+	ana, _ := a.signUp("ana@example.com")
 	assert.False(t, ana.Bko)
 	require.NoError(t, a.svc.SetOperator(a.ctx, op.AccountID, ana.AccountID, true))
 	list, err := a.svc.ListAccounts(a.ctx)

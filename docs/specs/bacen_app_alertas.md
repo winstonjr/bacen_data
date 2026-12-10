@@ -2,7 +2,7 @@
 
 Status: written 2026-12-07 under the user's instruction to proceed overnight without review and implemented before
 review; **approved 2026-12-08** (L-D1–L-D3 as written; L-D4 leads to a separate spec for `/bko` access, §6).
-**Amendment draft 2026-12-09, awaiting review: accounts have no company (§12, L-D5–L-D8, L7–L8 rewritten, L18–L23).**
+**Amendment 2026-12-09, approved 2026-12-10 (L-D5–L-D8 as proposed): accounts have no company (§12, L7–L8 rewritten, L18–L23).**
 Idea: `docs/ideas/app_frontend.md` §5 item 4 and §4 ("an alert is a feed with an owner and a delivery channel").
 Base spec: `docs/specs/bacen_app.md` (phase 1). IDs here use the prefix **L**.
 
@@ -281,7 +281,7 @@ Feature: accounts, company profile and alerts in /app
   that segment and size at creation time (an AND of two attributes does not fit the OR inside rule group 2), so it
   does not follow later registry changes.
 
-## 12. Amendment 2026-12-09: accounts have no company (draft, awaiting review)
+## 12. Amendment 2026-12-09: accounts have no company (approved 2026-12-10)
 
 ### 12.1 Why
 Most `/app` users are not staff at a supervised institution. They are consultants, law firms and investors who watch
@@ -322,13 +322,13 @@ institution's page. Team accounts are out of scope here.
 Alerts already created (including "Minha empresa" and "Meu conglomerado") stay as they are and keep working: their rules
 hold the institution, not a reference to the account's company. Nothing new is created for anyone.
 
-### 12.4 Decisions (to review)
+### 12.4 Decisions (approved 2026-12-10)
 | # | Decision | Review |
 |---|---|---|
-| L-D5 | Accounts have no company. Following an institution is an alert on it; there is no separate follow list. | |
-| L-D6 | Drop the `company_raiz` column in migration 004 rather than leave it unused. Team accounts get their own table later. | |
-| L-D7 | "Acompanhar" creates the alert in one click (as suggestions do today) instead of opening a pre-filled editor. | |
-| L-D8 | Exact duplicate rules are refused with a link to the existing alert. Similar but different alerts are allowed. | |
+| L-D5 | Accounts have no company. Following an institution is an alert on it; there is no separate follow list. | ok |
+| L-D6 | Drop the `company_raiz` column in migration 004 rather than leave it unused. Team accounts get their own table later. | ok |
+| L-D7 | "Acompanhar" creates the alert in one click (as suggestions do today) instead of opening a pre-filled editor. | ok |
+| L-D8 | Exact duplicate rules are refused with a link to the existing alert. Similar but different alerts are allowed. | ok |
 
 ### 12.5 Open for later
 - A "Minhas instituições" view (on Início, in the feed, or marks in lists), derived from the institutions in the user's

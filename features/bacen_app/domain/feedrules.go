@@ -2,6 +2,7 @@ package domain
 
 import (
 	"fmt"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -182,3 +183,43 @@ func ReasonVia(name string) string  { return "via conglomerado de " + name }
 func ReasonRegistry() string        { return "evento do cadastro" }
 func ReasonDOU() string             { return "decisão do BCB no DOU" }
 func ReasonKeyword(k string) string { return "palavra-chave \"" + k + "\"" }
+
+// SameRules reports whether two rule sets select the same items: the same
+// fields with the same values, ignoring order inside lists and nil versus
+// empty lists (§12, L-D8).
+func SameRules(a, b Rules) bool {
+	return reflect.DeepEqual(a.normalized(), b.normalized())
+}
+
+func (r Rules) normalized() Rules {
+	set := func(xs []string) []string {
+		if len(xs) == 0 {
+			return nil
+		}
+		out := slices.Clone(xs)
+		slices.Sort(out)
+		return slices.Compact(out)
+	}
+	n := r
+	n.Keywords = set(r.Keywords)
+	n.Attrs.Segments, n.Attrs.Sizes = set(r.Attrs.Segments), set(r.Attrs.Sizes)
+	n.Include.DOUTipos, n.Include.Eventos = set(r.Include.DOUTipos), set(r.Include.Eventos)
+	n.Institutions = nil
+	if len(r.Institutions) > 0 {
+		n.Institutions = slices.Clone(r.Institutions)
+		slices.SortFunc(n.Institutions, func(x, y InstRule) int {
+			if c := strings.Compare(x.Raiz, y.Raiz); c != 0 {
+				return c
+			}
+			switch {
+			case x.Conglomerado == y.Conglomerado:
+				return 0
+			case x.Conglomerado:
+				return 1
+			}
+			return -1
+		})
+		n.Institutions = slices.Compact(n.Institutions)
+	}
+	return n
+}

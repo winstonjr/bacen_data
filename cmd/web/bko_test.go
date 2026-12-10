@@ -171,7 +171,7 @@ func TestBkoAccess(t *testing.T) {
 
 	// K8 setup: an account created by the operator.
 	token := op.csrf("/bko/contas")
-	code, body, _ = op.do("POST", "/bko/contas/criar", url.Values{"csrf": {token}, "email": {"ana@example.com"}, "name": {"Ana"}, "company": {"65.815.966"}})
+	code, body, _ = op.do("POST", "/bko/contas/criar", url.Values{"csrf": {token}, "email": {"ana@example.com"}, "name": {"Ana"}})
 	require.Equal(t, http.StatusOK, code)
 	anaLink := regexp.MustCompile(`(/app/definir-senha\?token=[A-Za-z0-9_-]+)`).FindStringSubmatch(body)
 	require.NotNil(t, anaLink)

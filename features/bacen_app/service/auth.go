@@ -70,7 +70,7 @@ func (s *Service) Viewer(ctx context.Context, token string) (*input.Viewer, bool
 	if err != nil || !ok {
 		return nil, false, err
 	}
-	v := &input.Viewer{AccountID: acc.ID, Name: acc.Name, Email: acc.Email, CompanyRaiz: acc.CompanyRaiz, CSRF: csrf, Bko: acc.Bko}
+	v := &input.Viewer{AccountID: acc.ID, Name: acc.Name, Email: acc.Email, CSRF: csrf, Bko: acc.Bko}
 	if s.d.Alerts != nil {
 		if v.Unread, err = s.d.Alerts.Unread(ctx, acc.ID); err != nil {
 			return nil, false, err
@@ -188,14 +188,8 @@ func (s *Service) link(token string) string {
 }
 
 // CreateAccount implements input.AccountsAdmin (L1, L2): it returns the
-// one-time link that sets the password.
-func (s *Service) CreateAccount(ctx context.Context, email, name, raizIn string) (domain.Account, string, domain.FieldErrors, error) {
-	return s.createAccount(ctx, email, name, raizIn, true)
-}
-
-// createAccount creates an account; withCompany false is a back-office
-// operator, who has no company in the BCB registry (company_raiz is empty).
-func (s *Service) createAccount(ctx context.Context, email, name, raizIn string, withCompany bool) (domain.Account, string, domain.FieldErrors, error) {
+// one-time link that sets the password. Accounts have no company (§12).
+func (s *Service) CreateAccount(ctx context.Context, email, name string) (domain.Account, string, domain.FieldErrors, error) {
 	repo, err := s.accounts()
 	if err != nil {
 		return domain.Account{}, "", nil, err
@@ -211,21 +205,6 @@ func (s *Service) createAccount(ctx context.Context, email, name, raizIn string,
 	}
 	if a.Name == "" {
 		errs["name"] = "Informe o nome."
-	}
-	if withCompany {
-		raiz, ok := domain.QueryRaiz(raizIn)
-		if !ok {
-			errs["company"] = "Informe o CNPJ raiz da empresa."
-		} else {
-			reg, err := s.registry(ctx)
-			if err != nil {
-				return a, "", nil, err
-			}
-			if reg.byRaiz[raiz] == nil {
-				errs["company"] = "Este CNPJ raiz não está no cadastro do BCB."
-			}
-			a.CompanyRaiz = raiz
-		}
 	}
 	if len(errs) > 0 {
 		return a, "", errs, nil
