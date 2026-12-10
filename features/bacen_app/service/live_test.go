@@ -34,7 +34,7 @@ func TestLiveAlertJob(t *testing.T) {
 		Outbox: st, Mailer: &fakeMailer{}})
 	_, err = svc.Index(ctx)
 	require.NoError(t, err)
-	_, link, errs, err := svc.CreateAccount(ctx, "perf@example.com", "Perf", "34337707")
+	_, link, errs, err := svc.CreateAccount(ctx, "perf@example.com", "Perf")
 	require.NoError(t, err)
 	require.Empty(t, errs)
 	session, _, err := svc.SetPassword(ctx, tokenOf(t, link), "senha muito boa")

@@ -213,7 +213,7 @@ bootstrap, `bacen_cadastro` (migration 004) and `bacen_dou` (migration 002) defi
    used by feature tests. Every new `/bko` form must include `@common.CSRFField()`.
 
 `main` also has a subcommand, `web_app bko-operador --email … --name …`, that creates or promotes an account
-to operator (new operator accounts have no company) and prints a one-time password link. It is how the first operator is made.
+to operator and prints a one-time password link. It is how the first operator is made.
 
 ## Databases
 

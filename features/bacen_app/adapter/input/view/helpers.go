@@ -282,3 +282,10 @@ func hitStyle(read bool) string {
 	}
 	return "border-left:3px solid #2779bd"
 }
+
+// FollowFlash is the result of "Acompanhar" shown on the institution page
+// after the redirect: Result is "criado" or "existe".
+type FollowFlash struct {
+	Result  string
+	AlertID int64
+}

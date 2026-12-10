@@ -69,15 +69,14 @@ templ AlertsPage(p input.AlertsPage, flash string) {
 		if flash != "" {
 			<div class="flash">{ flash }</div>
 		}
-		if p.Company != nil {
-			<div class="card">
-				<h2>Sua empresa</h2>
-				<a href={ templ.SafeURL(instURL(p.Company.Raiz)) }><strong>{ display(p.Company.Nome) }</strong></a>
-				<div class="muted">CNPJ raiz { raiz(p.Company.Raiz) } · { p.Company.Segmento }
-					if p.Company.Porte != "" {
-						· { p.Company.Porte }
-					}
-				</div>
+		if len(p.Alerts) == 0 {
+			<div class="card" id="comece">
+				<h2>Busque uma instituição para acompanhar</h2>
+				<p class="muted">Na página da instituição, use "Acompanhar" para criar um alerta com um clique.</p>
+				<form method="get" action="/app/instituicoes" class="filters">
+					<input type="search" name="q" placeholder="Nome ou CNPJ raiz" aria-label="Buscar instituição" style="flex:1"/>
+					<button class="btn" type="submit"><i class="fas fa-search"></i> Buscar</button>
+				</form>
 			</div>
 		}
 		<div class="card">
@@ -96,7 +95,7 @@ templ AlertsPage(p input.AlertsPage, flash string) {
 		<div class="card">
 			<h2>Seus alertas</h2>
 			if len(p.Alerts) == 0 {
-				<p class="muted">Você ainda não tem alertas. Comece por uma sugestão acima.</p>
+				<p class="muted">Você ainda não tem alertas.</p>
 			} else {
 				<div class="tablewrap">
 					<table class="list">
@@ -282,7 +281,7 @@ templ AlertEdit(f input.AlertForm) {
 	}
 }
 
-templ BkoAccounts(list []domain.Account, emails []output.Email, audit []domain.AuditEntry, link, flash string, errs domain.FieldErrors, email, name, company string) {
+templ BkoAccounts(list []domain.Account, emails []output.Email, audit []domain.AuditEntry, link, flash string, errs domain.FieldErrors, email, name string) {
 	@common.Layout("Contas", common.Nav(common.SectionAccounts)) {
 		<h2 class="text-xl mb-3">Contas do /app</h2>
 		if link != "" {
@@ -307,28 +306,16 @@ templ BkoAccounts(list []domain.Account, emails []output.Email, audit []domain.A
 					<input class="border rounded w-full p-2" type="text" name="name" value={ name }/>
 					@fieldErr(errs, "name")
 				</div>
-				<div class="w-full md:w-1/3 px-2 mb-2">
-					<label class="block text-sm font-bold">CNPJ raiz da empresa</label>
-					<input class="border rounded w-full p-2" type="text" name="company" value={ company }/>
-					@fieldErr(errs, "company")
-				</div>
 			</div>
 			<button class="bg-blue text-white py-2 px-4 rounded" type="submit">Criar e gerar link</button>
 		</form>
 		<table class="w-full text-sm bg-white border mb-6">
-			<thead><tr class="bg-grey-lighter text-left"><th class="p-2">E-mail</th><th class="p-2">Nome</th><th class="p-2">Empresa</th><th class="p-2">Situação</th><th class="p-2">Back-office</th><th class="p-2">Último acesso</th><th class="p-2">Alertas</th><th class="p-2"></th></tr></thead>
+			<thead><tr class="bg-grey-lighter text-left"><th class="p-2">E-mail</th><th class="p-2">Nome</th><th class="p-2">Situação</th><th class="p-2">Back-office</th><th class="p-2">Último acesso</th><th class="p-2">Alertas</th><th class="p-2"></th></tr></thead>
 			<tbody>
 				for _, a := range list {
 					<tr class="border-t">
 						<td class="p-2">{ a.Email }</td>
 						<td class="p-2">{ a.Name }</td>
-						<td class="p-2">
-							if a.CompanyRaiz == "" {
-								<span class="text-grey-dark">—</span>
-							} else {
-								{ domain.FormatRaiz(a.CompanyRaiz) }
-							}
-						</td>
 						<td class="p-2">
 							if a.Active {
 								ativa

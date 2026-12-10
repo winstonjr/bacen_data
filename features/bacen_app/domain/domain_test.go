@@ -229,3 +229,16 @@ func TestDigestSince(t *testing.T) {
 	_, due = DigestSince(FreqImediato, at("2026-12-09 10:00"), time.Time{})
 	assert.False(t, due)
 }
+
+// §12, L-D8: duplicate detection ignores order and nil versus empty lists.
+func TestSameRules(t *testing.T) {
+	a := Rules{Institutions: []InstRule{{Raiz: "2"}, {Raiz: "1", Conglomerado: true}},
+		Include: Include{Mentions: true, DOUTipos: []string{"b", "a"}}, Keywords: []string{}}
+	b := Rules{Institutions: []InstRule{{Raiz: "1", Conglomerado: true}, {Raiz: "2"}},
+		Include: Include{Mentions: true, DOUTipos: []string{"a", "b"}}}
+	assert.True(t, SameRules(a, b))
+	b.Institutions[0].Conglomerado = false
+	assert.False(t, SameRules(a, b))
+	assert.False(t, SameRules(Rules{Include: Include{Mentions: true}}, Rules{Include: Include{DOU: true}}))
+	assert.False(t, SameRules(Rules{Keywords: []string{"x"}}, Rules{}))
+}

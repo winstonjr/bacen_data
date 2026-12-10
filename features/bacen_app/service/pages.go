@@ -492,6 +492,9 @@ func (s *Service) Institution(ctx context.Context, raiz, tab string) (input.Inst
 		return p, false, nil
 	}
 	p.Inst = *in
+	if p.HasConglomerado, err = s.hasConglomerado(ctx, raiz); err != nil {
+		return p, false, err
+	}
 	if p.Banner, err = s.banner(ctx, raiz); err != nil {
 		return p, false, err
 	}

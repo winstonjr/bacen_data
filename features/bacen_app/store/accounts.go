@@ -9,13 +9,13 @@ import (
 	"bacen/features/bacen_app/domain"
 )
 
-const accountCols = `account_id, email, name, company_raiz, active, created_at, COALESCE(last_login_at, ''),
+const accountCols = `account_id, email, name, active, created_at, COALESCE(last_login_at, ''),
   failed_logins, COALESCE(locked_until, ''), bko`
 
 func scanAccount(sc interface{ Scan(...any) error }, extra ...any) (domain.Account, error) {
 	var a domain.Account
 	var created, last, locked string
-	dest := append([]any{&a.ID, &a.Email, &a.Name, &a.CompanyRaiz, &a.Active, &created, &last, &a.FailedLogins, &locked, &a.Bko}, extra...)
+	dest := append([]any{&a.ID, &a.Email, &a.Name, &a.Active, &created, &last, &a.FailedLogins, &locked, &a.Bko}, extra...)
 	if err := sc.Scan(dest...); err != nil {
 		return a, err
 	}
@@ -25,8 +25,8 @@ func scanAccount(sc interface{ Scan(...any) error }, extra ...any) (domain.Accou
 
 // CreateAccount implements output.AccountRepo.
 func (s *Store) CreateAccount(ctx context.Context, a domain.Account, now time.Time) (int64, error) {
-	res, err := s.w.ExecContext(ctx, `INSERT INTO app_accounts (email, name, company_raiz, active, created_at)
-VALUES (?, ?, ?, 1, ?)`, a.Email, a.Name, a.CompanyRaiz, ts(now))
+	res, err := s.w.ExecContext(ctx, `INSERT INTO app_accounts (email, name, active, created_at)
+VALUES (?, ?, 1, ?)`, a.Email, a.Name, ts(now))
 	if err != nil {
 		return 0, err
 	}

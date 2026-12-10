@@ -1,6 +1,8 @@
 package view
 
 import (
+	"net/url"
+
 	"bacen/features/bacen_app/domain"
 	"bacen/features/bacen_app/port/input"
 	common "bacen/features/common/view"
@@ -293,7 +295,7 @@ templ InstitutionRows(p input.InstitutionsPage) {
 	}
 }
 
-templ Institution(p input.InstitutionPage) {
+templ Institution(p input.InstitutionPage, flash FollowFlash) {
 	@common.AppLayout(display(p.Inst.Nome), common.AppInstituicoes, "", menu(p.Shell), "", user(p.Shell)) {
 		if p.Banner != nil {
 			<div class="alert" role="alert" id="banner">
@@ -327,6 +329,7 @@ templ Institution(p input.InstitutionPage) {
 				<span class="badge cadastro">Provedora de BaaS</span>
 			}
 		</div>
+		@follow(p, flash)
 		<div class="kpis">
 			<div class="kpi"><div class="v">{ monthText(p.Inst.UnicadPrimeiro) }</div><div class="l">no Unicad desde</div></div>
 			if p.Inst.CreditoTrabalhador {
@@ -445,4 +448,46 @@ templ Search(p input.SearchPage) {
 			</div>
 		}
 	}
+}
+
+// follow is the "Acompanhar" card (docs/specs/bacen_app_alertas.md §12).
+templ follow(p input.InstitutionPage, flash FollowFlash) {
+	<div class="card" id="acompanhar">
+		<h2>Acompanhar</h2>
+		switch flash.Result {
+			case "criado":
+				<div class="flash">
+					Alerta criado.
+					<a href={ templ.SafeURL("/app/alertas/" + i64(flash.AlertID)) }>Editar alerta</a> ·
+					<a href="/app/alertas">Ver alertas</a>
+				</div>
+			case "existe":
+				<div class="flash">
+					Você já acompanha esta instituição desta forma.
+					<a href={ templ.SafeURL("/app/alertas/" + i64(flash.AlertID)) }>Ver o alerta</a>
+				</div>
+		}
+		if p.Shell.Viewer == nil {
+			<p class="muted">Receba avisos de publicações, eventos do cadastro e decisões do BCB sobre esta instituição.</p>
+			<a class="btn" href={ templ.SafeURL("/app/entrar?next=" + url.QueryEscape("/app/instituicoes/"+p.Inst.Raiz)) }><i class="fas fa-bell"></i> Entrar para acompanhar</a>
+		} else {
+			<div class="filters">
+				@followButton(p, domain.FollowInstituicao, "Esta instituição", "Publicações que a citam, eventos do cadastro e decisões do BCB no DOU.")
+				if p.HasConglomerado {
+					@followButton(p, domain.FollowConglomerado, "Com o conglomerado", "O mesmo, incluindo o conglomerado prudencial.")
+				}
+				if p.Inst.Segmento != "" {
+					@followButton(p, domain.FollowSegmento, "Mesmo segmento e porte", "Decisões do BCB e eventos do cadastro de instituições do mesmo segmento e porte.")
+				}
+			</div>
+		}
+	</div>
+}
+
+templ followButton(p input.InstitutionPage, kind, label, title string) {
+	<form method="post" action={ templ.SafeURL("/app/instituicoes/" + p.Inst.Raiz + "/acompanhar") } title={ title }>
+		@csrf(p.Shell)
+		<input type="hidden" name="tipo" value={ kind }/>
+		<button class="chip" type="submit"><i class="fas fa-plus"></i> { label }</button>
+	</form>
 }
