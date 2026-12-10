@@ -1,7 +1,7 @@
 # Idea: team accounts and shared views in `/app`
 
-Status: draft 2026-12-09, for discussion. Nothing here is decided. Comes from the discussion that led to the
-"no company" amendment of `docs/specs/bacen_app_alertas.md` (§12).
+Status: draft 2026-12-09; **questions answered 2026-12-10; spec in `docs/specs/bacen_app_equipes.md`**. Comes from the
+discussion that led to the "no company" amendment of `docs/specs/bacen_app_alertas.md` (§12).
 
 ## 1. Why
 
@@ -64,22 +64,23 @@ Starting point I'd suggest: **A**, then **B**. **C** comes almost free once A ex
   for team alerts.
 - Team feeds (option B): `team_id` on the custom feed tables, with `NULL` meaning global, as today.
 
-## 6. Questions for the user
+## 6. Questions for the user (answered 2026-12-10)
 
-1. Which shared thing matters first: team alerts (A) or team feeds (B)?
-2. Can a `membro` create and edit team alerts, or only the `admin`?
-3. One team per account is enough? (Recommended.)
-4. Should team admins invite members themselves from `/app`, or does the back office create every account for now?
-5. Is the team the billing unit, and does a seat limit matter soon?
-6. Any need for a client inside a team (e.g. a law firm grouping alerts by client)? That would argue for tags on alerts
-   rather than more teams.
+1. Which shared thing matters first? **Both team alerts (A) and team feeds (B), in the first phase.**
+2. Can a `membro` create and edit team alerts? **Yes, any member.**
+3. One team per account is enough? **Yes: one team per account, or none.**
+4. Who creates member accounts? **The back office creates teams, admins and members, for now.**
+5. Is the team the billing unit? **Yes, but no seat limit and no billing code yet.**
+6. Group alerts by client? **Yes: free-text tags on alerts (e.g. a client name), with a tag filter on
+   `/app/alertas`.**
+7. (Asked with the others.) Who edits team feeds? **Any member.**
 
 ## 7. Possible phases
 
-1. **T1:** teams and members, managed in `/bko`; team alerts with per-member read state and e-mail opt-in;
-   `/app/alertas` in two sections.
+1. **T1** (now `docs/specs/bacen_app_equipes.md`): teams and members, managed in `/bko`; team alerts with per-member
+   read state and e-mail opt-in; team feeds; tags on alerts; `/app/alertas` in two sections.
 2. **T2:** `/app/equipe` for team admins (members, roles, invites).
-3. **T3:** team feeds in the Feed tab; "Minhas instituições" derived from team and personal alerts.
+3. **T3:** "Minhas instituições" derived from team and personal alerts.
 4. **T4:** billing hooks (seats), if and when needed.
 
 Each phase gets a spec with Gherkin before any plan, as usual.
