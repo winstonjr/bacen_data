@@ -59,7 +59,7 @@ func CadastroPage(h Header, rows []SourceRow, runs []RunRow, l Lookup) templ.Com
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<form class=\"w-full flex items-center mb-2\" action=\"/bko/cadastro\" method=\"get\" hx-get=\"/bko/cadastro/lookup\" hx-target=\"#cadastro-lookup\" hx-swap=\"outerHTML\" hx-push-url=\"false\"><input class=\"bg-grey-200 appearance-none border-1 border-grey-200 rounded w-64 py-2 px-4 mr-2 text-grey-darker leading-tight focus:outline-none focus:bg-white focus:border-purple-light\" type=\"search\" name=\"cnpj\" value=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<form class=\"w-full flex items-center mb-2\" action=\"/bko/cadastro\" method=\"get\" hx-get=\"/bko/cadastro/lookup\" hx-target=\"#cadastro-lookup\" hx-swap=\"outerHTML\" hx-push-url=\"false\"><input class=\"bg-gray-200 appearance-none border-1 border-gray-200 rounded w-64 py-2 px-4 mr-2 text-grey-darker leading-tight focus:outline-none focus:bg-white focus:border-purple-light\" type=\"search\" name=\"cnpj\" value=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

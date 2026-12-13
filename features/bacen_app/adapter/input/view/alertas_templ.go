@@ -1367,7 +1367,7 @@ func BkoAccounts(list []domain.Account, emails []output.Email, audit []domain.Au
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 142, "</div></div><button class=\"bg-blue text-white py-2 px-4 rounded\" type=\"submit\">Criar e gerar link</button></form><table class=\"w-full text-sm bg-white border mb-6\"><thead><tr class=\"bg-grey-lighter text-left\"><th class=\"p-2\">E-mail</th><th class=\"p-2\">Nome</th><th class=\"p-2\">Situação</th><th class=\"p-2\">Back-office</th><th class=\"p-2\">Último acesso</th><th class=\"p-2\">Alertas</th><th class=\"p-2\"></th></tr></thead> <tbody>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 142, "</div></div><button class=\"bg-blue-500 hover:bg-blue-700 text-white py-2 px-4 rounded\" type=\"submit\">Criar e gerar link</button></form><table class=\"w-full text-sm bg-white border mb-6\"><thead><tr class=\"bg-grey-lighter text-left\"><th class=\"p-2\">E-mail</th><th class=\"p-2\">Nome</th><th class=\"p-2\">Situação</th><th class=\"p-2\">Back-office</th><th class=\"p-2\">Último acesso</th><th class=\"p-2\">Alertas</th><th class=\"p-2\"></th></tr></thead> <tbody>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1440,13 +1440,13 @@ func BkoAccounts(list []domain.Account, emails []output.Email, audit []domain.Au
 						return templ_7745c5c3_Err
 					}
 					if !isSelf(ctx, a.ID) {
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 151, "<button class=\"text-red ml-1\" type=\"submit\">remover acesso</button>")
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 151, "<button class=\"text-red-dark ml-1\" type=\"submit\">remover acesso</button>")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
 					}
 				} else {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 152, "<input type=\"hidden\" name=\"bko\" value=\"1\"> <button class=\"text-blue\" type=\"submit\">dar acesso</button>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 152, "<input type=\"hidden\" name=\"bko\" value=\"1\"> <button class=\"text-blue-500 hover:text-blue-700\" type=\"submit\">dar acesso</button>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -1505,7 +1505,7 @@ func BkoAccounts(list []domain.Account, emails []output.Email, audit []domain.Au
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 158, "<button class=\"text-blue\" type=\"submit\">link de senha</button></form><form method=\"post\" action=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 158, "<button class=\"text-blue-500 hover:text-blue-700\" type=\"submit\">link de senha</button></form><form method=\"post\" action=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -1527,7 +1527,7 @@ func BkoAccounts(list []domain.Account, emails []output.Email, audit []domain.Au
 					return templ_7745c5c3_Err
 				}
 				if a.Active {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 160, "<input type=\"hidden\" name=\"active\" value=\"0\"> <button class=\"text-red\" type=\"submit\">desativar</button>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 160, "<input type=\"hidden\" name=\"active\" value=\"0\"> <button class=\"text-red-dark\" type=\"submit\">desativar</button>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}

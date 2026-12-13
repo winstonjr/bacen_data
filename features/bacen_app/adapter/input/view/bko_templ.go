@@ -58,7 +58,7 @@ func BkoFeeds(list []input.FeedSummary) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"flex justify-between items-center mb-4\"><h2 class=\"text-xl\">Feeds personalizados</h2><a href=\"/bko/feeds-personalizados/novo\" class=\"bg-blue hover:bg-blue-dark text-white py-2 px-4 rounded no-underline\">Novo feed</a></div><table class=\"w-full text-sm bg-white border\"><thead><tr class=\"bg-grey-lighter text-left\"><th class=\"p-2\">Nome</th><th class=\"p-2\">Endereço</th><th class=\"p-2\">Situação</th><th class=\"p-2\">Instituições</th><th class=\"p-2\">Versões</th><th class=\"p-2\">Posição</th></tr></thead> <tbody>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"flex justify-between items-center mb-4\"><h2 class=\"text-xl\">Feeds personalizados</h2><a href=\"/bko/feeds-personalizados/novo\" class=\"bg-blue-500 hover:bg-blue-700 text-white py-2 px-4 rounded no-underline\">Novo feed</a></div><table class=\"w-full text-sm bg-white border\"><thead><tr class=\"bg-grey-lighter text-left\"><th class=\"p-2\">Nome</th><th class=\"p-2\">Endereço</th><th class=\"p-2\">Situação</th><th class=\"p-2\">Instituições</th><th class=\"p-2\">Versões</th><th class=\"p-2\">Posição</th></tr></thead> <tbody>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -201,14 +201,14 @@ func fieldErr(errs domain.FieldErrors, key string) templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 		if errs[key] != "" {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<div class=\"text-red text-sm mt-1\" data-error=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<div class=\"text-red-dark text-sm mt-1\" data-error=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var11 string
 			templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs(key)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `features/bacen_app/adapter/input/view/bko.templ`, Line: 49, Col: 53}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `features/bacen_app/adapter/input/view/bko.templ`, Line: 49, Col: 58}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var11))
 			if templ_7745c5c3_Err != nil {
@@ -221,7 +221,7 @@ func fieldErr(errs domain.FieldErrors, key string) templ.Component {
 			var templ_7745c5c3_Var12 string
 			templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.JoinStringErrs(errs[key])
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `features/bacen_app/adapter/input/view/bko.templ`, Line: 49, Col: 67}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `features/bacen_app/adapter/input/view/bko.templ`, Line: 49, Col: 72}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var12))
 			if templ_7745c5c3_Err != nil {
@@ -730,7 +730,7 @@ func BkoFeedEdit(f FeedForm) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 72, "</textarea></fieldset><div class=\"flex flex-wrap items-center\"><button class=\"bg-white border border-blue text-blue py-2 px-4 rounded mr-2 mb-2\" type=\"submit\" name=\"acao\" value=\"rascunho\">Salvar rascunho</button> <button class=\"bg-blue text-white py-2 px-4 rounded mr-2 mb-2\" type=\"submit\" name=\"acao\" value=\"publicar\">Salvar e publicar</button> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 72, "</textarea></fieldset><div class=\"flex flex-wrap items-center\"><button class=\"bg-white border border-blue-500 text-blue-500 hover:bg-blue-100 py-2 px-4 rounded mr-2 mb-2\" type=\"submit\" name=\"acao\" value=\"rascunho\">Salvar rascunho</button> <button class=\"bg-blue-500 hover:bg-blue-700 text-white py-2 px-4 rounded mr-2 mb-2\" type=\"submit\" name=\"acao\" value=\"publicar\">Salvar e publicar</button> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -837,7 +837,7 @@ func InstChip(raiz, name string, congl bool) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 81, "> com o conglomerado prudencial</label> <button type=\"button\" class=\"ml-2 text-red\" title=\"Remover\" hx-get=\"/bko/feeds-personalizados/vazio\" hx-target=\"closest .chipbox\" hx-swap=\"outerHTML\">×</button></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 81, "> com o conglomerado prudencial</label> <button type=\"button\" class=\"ml-2 text-red-dark\" title=\"Remover\" hx-get=\"/bko/feeds-personalizados/vazio\" hx-target=\"closest .chipbox\" hx-swap=\"outerHTML\">×</button></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -884,7 +884,7 @@ func PickerResults(list []input.PickerResult) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 84, "\"><button type=\"button\" class=\"bg-blue text-white text-xs py-1 px-2 rounded mr-2\" hx-get=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 84, "\"><button type=\"button\" class=\"bg-blue-500 hover:bg-blue-700 text-white text-xs py-1 px-2 rounded mr-2\" hx-get=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1004,7 +1004,7 @@ func PreviewBox(p input.Preview, errs domain.FieldErrors) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if len(errs) > 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 95, "<div class=\"text-red\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 95, "<div class=\"text-red-dark\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

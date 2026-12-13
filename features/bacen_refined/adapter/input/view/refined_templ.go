@@ -150,7 +150,7 @@ func Refined(p Page) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "\" placeholder=\"Ato do Presidente 1396 ou atosecomunicados:136844\"> <button class=\"bg-blue text-white py-2 px-4 rounded mb-2\" type=\"submit\">Consultar documento</button></form>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "\" placeholder=\"Ato do Presidente 1396 ou atosecomunicados:136844\"> <button class=\"bg-blue-500 hover:bg-blue-700 text-white py-2 px-4 rounded mb-2\" type=\"submit\">Consultar documento</button></form>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

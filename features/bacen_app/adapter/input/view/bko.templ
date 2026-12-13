@@ -21,7 +21,7 @@ templ BkoFeeds(list []input.FeedSummary) {
 	@common.Layout("Feeds personalizados", common.Nav(common.SectionAppFeeds)) {
 		<div class="flex justify-between items-center mb-4">
 			<h2 class="text-xl">Feeds personalizados</h2>
-			<a href="/bko/feeds-personalizados/novo" class="bg-blue hover:bg-blue-dark text-white py-2 px-4 rounded no-underline">Novo feed</a>
+			<a href="/bko/feeds-personalizados/novo" class="bg-blue-500 hover:bg-blue-700 text-white py-2 px-4 rounded no-underline">Novo feed</a>
 		</div>
 		<table class="w-full text-sm bg-white border">
 			<thead><tr class="bg-grey-lighter text-left"><th class="p-2">Nome</th><th class="p-2">Endereço</th><th class="p-2">Situação</th><th class="p-2">Instituições</th><th class="p-2">Versões</th><th class="p-2">Posição</th></tr></thead>
@@ -46,7 +46,7 @@ templ BkoFeeds(list []input.FeedSummary) {
 
 templ fieldErr(errs domain.FieldErrors, key string) {
 	if errs[key] != "" {
-		<div class="text-red text-sm mt-1" data-error={ key }>{ errs[key] }</div>
+		<div class="text-red-dark text-sm mt-1" data-error={ key }>{ errs[key] }</div>
 	}
 }
 
@@ -148,8 +148,8 @@ templ BkoFeedEdit(f FeedForm) {
 				<textarea name="keywords" rows="3" class="border rounded w-full p-2">{ joinLines(f.Feed.Rules.Keywords) }</textarea>
 			</fieldset>
 			<div class="flex flex-wrap items-center">
-				<button class="bg-white border border-blue text-blue py-2 px-4 rounded mr-2 mb-2" type="submit" name="acao" value="rascunho">Salvar rascunho</button>
-				<button class="bg-blue text-white py-2 px-4 rounded mr-2 mb-2" type="submit" name="acao" value="publicar">Salvar e publicar</button>
+				<button class="bg-white border border-blue-500 text-blue-500 hover:bg-blue-100 py-2 px-4 rounded mr-2 mb-2" type="submit" name="acao" value="rascunho">Salvar rascunho</button>
+				<button class="bg-blue-500 hover:bg-blue-700 text-white py-2 px-4 rounded mr-2 mb-2" type="submit" name="acao" value="publicar">Salvar e publicar</button>
 				if !f.IsNew {
 					<button class="bg-white border border-grey text-grey-darker py-2 px-4 rounded mr-2 mb-2" type="submit" name="acao" value="ocultar">Ocultar</button>
 				}
@@ -165,7 +165,7 @@ templ InstChip(raiz, name string, congl bool) {
 		<input type="hidden" name="inst" value={ raiz }/>
 		{ name } <span class="text-grey-dark">{ domain.FormatRaiz(raiz) }</span>
 		<label class="ml-2"><input type="checkbox" name={ "congl_" + raiz } value="1" checked?={ congl }/> com o conglomerado prudencial</label>
-		<button type="button" class="ml-2 text-red" title="Remover" hx-get="/bko/feeds-personalizados/vazio" hx-target="closest .chipbox" hx-swap="outerHTML">×</button>
+		<button type="button" class="ml-2 text-red-dark" title="Remover" hx-get="/bko/feeds-personalizados/vazio" hx-target="closest .chipbox" hx-swap="outerHTML">×</button>
 	</div>
 }
 
@@ -173,7 +173,7 @@ templ PickerResults(list []input.PickerResult) {
 	<div class="border rounded bg-white" style="max-height:280px;overflow-y:auto">
 		for _, r := range list {
 			<div class="p-2 border-b" data-raiz={ r.Raiz }>
-				<button type="button" class="bg-blue text-white text-xs py-1 px-2 rounded mr-2"
+				<button type="button" class="bg-blue-500 hover:bg-blue-700 text-white text-xs py-1 px-2 rounded mr-2"
 					hx-get={ "/bko/feeds-personalizados/chip?raiz=" + r.Raiz } hx-target="#inst-chips" hx-swap="beforeend">Adicionar</button>
 				<strong>{ r.Nome }</strong> <span class="text-grey-dark">{ domain.FormatRaiz(r.Raiz) } · { r.Segmento }</span>
 				if len(r.OldNames) > 0 {
@@ -190,7 +190,7 @@ templ PickerResults(list []input.PickerResult) {
 templ PreviewBox(p input.Preview, errs domain.FieldErrors) {
 	<div class="bg-white border rounded p-3">
 		if len(errs) > 0 {
-			<div class="text-red">
+			<div class="text-red-dark">
 				for _, e := range errs {
 					<div>{ e }</div>
 				}
