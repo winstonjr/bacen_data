@@ -32,7 +32,7 @@ templ Refined(p Page) {
 		}
 		<form method="get" action="/bko/refined" class="mb-4 flex flex-wrap items-center">
 			<input class="border rounded p-2 mr-2 mb-2" style="min-width:280px" type="text" name="doc" value={ p.Q } placeholder="Ato do Presidente 1396 ou atosecomunicados:136844"/>
-			<button class="bg-blue text-white py-2 px-4 rounded mb-2" type="submit">Consultar documento</button>
+			<button class="bg-blue-500 hover:bg-blue-700 text-white py-2 px-4 rounded mb-2" type="submit">Consultar documento</button>
 		</form>
 		if p.NotFound {
 			<div class="bg-red-lightest border border-red-light p-2 mb-3 rounded">Documento não encontrado.</div>

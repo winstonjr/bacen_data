@@ -47,7 +47,7 @@ func Painel(d domain.Dashboard) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"flex flex-wrap items-center justify-between mb-2\"><h2 class=\"text-xl\">Painel</h2><button id=\"painel-atualizar\" type=\"button\" class=\"bg-blue text-white py-2 px-4 rounded\" hx-get=\"/bko/painel\" hx-target=\"#painel-cards\" hx-swap=\"outerHTML\"><i class=\"fas fa-sync-alt pr-1\"></i> <span id=\"painel-atualizar-label\">Atualizar</span></button></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"flex flex-wrap items-center justify-between mb-2\"><h2 class=\"text-xl\">Painel</h2><button id=\"painel-atualizar\" type=\"button\" class=\"bg-blue-500 hover:bg-blue-700 text-white py-2 px-4 rounded\" hx-get=\"/bko/painel\" hx-target=\"#painel-cards\" hx-swap=\"outerHTML\"><i class=\"fas fa-sync-alt pr-1\"></i> <span id=\"painel-atualizar-label\">Atualizar</span></button></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

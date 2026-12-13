@@ -10,7 +10,7 @@ templ Painel(d domain.Dashboard) {
 	@common.Layout("Painel", common.Nav(common.SectionPainel)) {
 		<div class="flex flex-wrap items-center justify-between mb-2">
 			<h2 class="text-xl">Painel</h2>
-			<button id="painel-atualizar" type="button" class="bg-blue text-white py-2 px-4 rounded"
+			<button id="painel-atualizar" type="button" class="bg-blue-500 hover:bg-blue-700 text-white py-2 px-4 rounded"
 				hx-get="/bko/painel" hx-target="#painel-cards" hx-swap="outerHTML">
 				<i class="fas fa-sync-alt pr-1"></i> <span id="painel-atualizar-label">Atualizar</span>
 			</button>

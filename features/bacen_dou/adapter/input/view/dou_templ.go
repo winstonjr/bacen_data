@@ -59,7 +59,7 @@ func DouPage(h Header, years []YearRow, runs []RunRow, l Lookup) templ.Component
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<form class=\"w-full flex items-center mb-2\" action=\"/bko/dou\" method=\"get\" hx-get=\"/bko/dou/lookup\" hx-target=\"#dou-lookup\" hx-swap=\"outerHTML\" hx-push-url=\"false\"><input class=\"bg-grey-200 appearance-none border-1 border-grey-200 rounded w-64 py-2 px-4 mr-2 text-grey-darker leading-tight focus:outline-none focus:bg-white\" type=\"search\" name=\"cnpj\" value=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<form class=\"w-full flex items-center mb-2\" action=\"/bko/dou\" method=\"get\" hx-get=\"/bko/dou/lookup\" hx-target=\"#dou-lookup\" hx-swap=\"outerHTML\" hx-push-url=\"false\"><input class=\"bg-gray-200 appearance-none border-1 border-gray-200 rounded w-64 py-2 px-4 mr-2 text-grey-darker leading-tight focus:outline-none focus:bg-white\" type=\"search\" name=\"cnpj\" value=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
