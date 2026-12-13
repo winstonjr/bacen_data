@@ -94,9 +94,8 @@ func TestLatestRunSummary(t *testing.T) { // S15, S32
 	assert.Equal(t, http.StatusNotFound, serve(t, fixture(), "/bko/feeds/nope/runs/latest").Code)
 }
 
-func TestRootRedirectsAndErrors(t *testing.T) {
-	rec := serve(t, fixture(), "/")
-	assert.Equal(t, http.StatusFound, rec.Code)
-	assert.Equal(t, "/bko/feeds", rec.Header().Get("Location"))
+func TestErrors(t *testing.T) {
+	// "/" moved to cmd/web (bko_painel P-D2); this slice no longer owns it.
+	assert.Equal(t, http.StatusNotFound, serve(t, fixture(), "/").Code)
 	assert.Equal(t, http.StatusInternalServerError, serve(t, fakeStatus{err: errors.New("db")}, "/bko/feeds").Code)
 }

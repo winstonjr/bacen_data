@@ -38,6 +38,15 @@ FROM app_index_state WHERE name = ?`, stateName).Scan(&st.Version, &last, &st.Do
 	return st, true, nil
 }
 
+// LastIndexedAt implements output.IndexHealthReader.
+func (s *Store) LastIndexedAt(ctx context.Context) (time.Time, error) {
+	var last sql.NullString
+	if err := s.r.QueryRowContext(ctx, `SELECT MAX(indexed_at) FROM app_docs`).Scan(&last); err != nil {
+		return time.Time{}, err
+	}
+	return parseTS(last.String), nil
+}
+
 // SaveIndexState implements output.IndexRepo.
 func (s *Store) SaveIndexState(ctx context.Context, st output.IndexState) error {
 	_, err := s.w.ExecContext(ctx, `INSERT INTO app_index_state (name, version, last_run_at, docs, mentions, names, last_error)

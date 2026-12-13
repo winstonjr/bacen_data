@@ -166,6 +166,17 @@ func (s *Service) Snapshot(ctx context.Context) (input.Snapshot, error) {
 	return snap, nil
 }
 
+// Health implements input.Status.
+func (s *Service) Health(ctx context.Context) (input.Health, error) {
+	h := input.Health{CodeVersion: domain.RulesVersion}
+	var err error
+	if h.State, h.Found, err = s.d.Status.State(ctx); err != nil {
+		return h, err
+	}
+	h.LastClassifiedAt, err = s.d.Status.LastClassifiedAt(ctx)
+	return h, err
+}
+
 // Samples implements input.Status (the latest 20 documents of a label).
 func (s *Service) Samples(ctx context.Context, evento string) ([]output.DocLabel, error) {
 	if _, ok := domain.EventoByCode(evento); !ok {

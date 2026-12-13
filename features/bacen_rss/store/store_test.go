@@ -400,4 +400,12 @@ func TestListStatus(t *testing.T) { // S32
 	assert.Equal(t, 1, one.CurrentRows)
 	assert.Equal(t, domain.RunOK, one.LatestStatus)
 	assert.Contains(t, one.LatestSummary, `"item_key":"1"`)
+	assert.True(t, one.LastNewAt.Equal(now), "run that inserted items is the last new data (bko_painel)")
+
+	// A later run without inserts doesn't move LastNewAt.
+	empty := e.run(t, "noticias")
+	require.NoError(t, e.st.Finish(e.ctx, domain.RunResult{ID: empty, Status: domain.RunOK, FinishedAt: now.Add(time.Hour)}))
+	one, err = e.st.LatestSummary(e.ctx, "noticias")
+	require.NoError(t, err)
+	assert.True(t, one.LastNewAt.Equal(now))
 }

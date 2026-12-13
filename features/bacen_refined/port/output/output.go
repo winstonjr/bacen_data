@@ -99,6 +99,8 @@ type StatusReader interface {
 	Samples(ctx context.Context, evento string, limit int) ([]DocLabel, error)
 	Doc(ctx context.Context, key string) (DocDetail, bool, error)
 	DocKeyByNumber(ctx context.Context, tipo, numero string) (string, bool, error)
+	// LastClassifiedAt is the latest classified_at in ref_documents (zero when empty).
+	LastClassifiedAt(ctx context.Context) (time.Time, error)
 }
 
 // Clock tells the time.

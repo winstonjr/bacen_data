@@ -263,6 +263,20 @@ type Indexer interface {
 	WarmRegistry(ctx context.Context) error
 }
 
+// IndexHealth is the short index status the /bko dashboard reads
+// (docs/specs/bko_painel.md).
+type IndexHealth struct {
+	State         output.IndexState
+	Found         bool // a run has been recorded
+	CodeVersion   int  // service.IndexVersion of the running code
+	LastIndexedAt time.Time
+}
+
+// IndexStatus reads IndexHealth.
+type IndexStatus interface {
+	IndexHealth(ctx context.Context) (IndexHealth, error)
+}
+
 // Auth signs users in and out (bacen_app_alertas §3.2).
 type Auth interface {
 	// Viewer resolves a session cookie value; ok is false for unknown,

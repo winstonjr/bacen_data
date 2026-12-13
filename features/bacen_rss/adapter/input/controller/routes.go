@@ -24,9 +24,6 @@ const MaxSummaryItems = 50
 // RegisterRoutes mounts /bko/feeds, its table fragment and the run summary.
 func RegisterRoutes(mux *http.ServeMux, status input.Status) {
 	h := &handler{status: status}
-	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
-		http.Redirect(w, r, "/bko/feeds", http.StatusFound)
-	})
 	mux.HandleFunc("GET /bko/feeds", h.page)
 	mux.HandleFunc("GET /bko/feeds/table", h.table)
 	mux.HandleFunc("GET /bko/feeds/{slug}/runs/latest", h.latest)

@@ -2,6 +2,7 @@ package view
 
 // Section keys accepted by Nav.
 const (
+	SectionPainel   = "painel"
 	SectionFeeds    = "feeds"
 	SectionFullText = "fulltext"
 	SectionCadastro = "cadastro"
@@ -17,6 +18,7 @@ var navSections = []struct {
 	key string
 	NavItem
 }{
+	{SectionPainel, NavItem{Href: "/bko", Icon: "fa-tachometer-alt", Label: "Painel"}},
 	{SectionFeeds, NavItem{Href: "/bko/feeds", Icon: "fa-rss", Label: "Feeds"}},
 	{SectionFullText, NavItem{Href: "/bko/fulltext", Icon: "fa-file-alt", Label: "Texto integral"}},
 	{SectionCadastro, NavItem{Href: "/bko/cadastro", Icon: "fa-university", Label: "Cadastro"}},

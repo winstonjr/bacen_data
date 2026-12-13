@@ -115,7 +115,19 @@ func joinWarnings(ws []string) string {
 
 // ListStatus implements input.Status.
 func (s *Service) ListStatus(ctx context.Context) ([]domain.FeedStatus, error) {
-	return s.d.Status.ListStatus(ctx)
+	list, err := s.d.Status.ListStatus(ctx)
+	if err != nil {
+		return nil, err
+	}
+	kv, err := s.d.Settings.All(ctx)
+	if err != nil {
+		return nil, errf("load settings: %w", err)
+	}
+	settings, _ := domain.ParseSettings(kv) // invalid values keep defaults, as in SyncRegistry
+	for i := range list {
+		list[i].PollEvery = settings.EffectivePollInterval(list[i].Feed)
+	}
+	return list, nil
 }
 
 // LatestSummary implements input.Status.

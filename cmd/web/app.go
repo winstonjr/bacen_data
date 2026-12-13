@@ -46,24 +46,26 @@ import (
 	"bacen/features/bacen_rss/service"
 	"bacen/features/bacen_rss/store"
 	bsync "bacen/features/bacen_rss/sync"
+	painelservice "bacen/features/bko_painel/service"
 	"bacen/features/shared/sqlite"
 )
 
 // config holds everything main reads from the environment.
 type config struct {
-	Addr       string
-	DBPath     string
-	Tick       time.Duration    // bacen_rss scheduler tick (0 = default)
-	FTTick     time.Duration    // bacen_fulltext scheduler tick (0 = ft_settings.tick_sec)
-	CadTick    time.Duration    // bacen_cadastro scheduler tick (0 = cad_settings.tick_seconds)
-	DouTick    time.Duration    // bacen_dou scheduler tick (0 = dou_settings.tick_seconds)
-	DouNoWait  bool             // tests: no gap between DOU portal requests
-	AppTick    time.Duration    // bacen_app indexer tick (0 = default 5 min)
-	SMTP       appmailer.Config // bacen_app e-mail relay; empty Host = e-mail off
-	BaseURL    string           // absolute base for links in e-mails (APP_BASE_URL)
-	RefTick    time.Duration    // bacen_refined classifier tick (0 = default 5 min)
-	HTTPClient *http.Client     // nil = default; tests inject a redirecting transport
-	Log        *slog.Logger
+	Addr          string
+	DBPath        string
+	Tick          time.Duration    // bacen_rss scheduler tick (0 = default)
+	FTTick        time.Duration    // bacen_fulltext scheduler tick (0 = ft_settings.tick_sec)
+	CadTick       time.Duration    // bacen_cadastro scheduler tick (0 = cad_settings.tick_seconds)
+	DouTick       time.Duration    // bacen_dou scheduler tick (0 = dou_settings.tick_seconds)
+	DouNoWait     bool             // tests: no gap between DOU portal requests
+	AppTick       time.Duration    // bacen_app indexer tick (0 = default 5 min)
+	SMTP          appmailer.Config // bacen_app e-mail relay; empty Host = e-mail off
+	BaseURL       string           // absolute base for links in e-mails (APP_BASE_URL)
+	RefTick       time.Duration    // bacen_refined classifier tick (0 = default 5 min)
+	HTTPClient    *http.Client     // nil = default; tests inject a redirecting transport
+	PainelTimeout time.Duration    // per-source read limit on /bko (0 = 3 s)
+	Log           *slog.Logger
 }
 
 // app is the wired application.
@@ -211,7 +213,8 @@ func build(ctx context.Context, cfg config) (*app, error) {
 	// bacen_app: the /app frontend over the raw features' views.
 	// Accounts and alerts (phase 4): e-mail only through a configured relay.
 	appSvc := appservice.New(appservice.Deps{Index: apps, Reader: apps, Feeds: apps, Clock: realClock{}, Log: cfg.Log,
-		Accounts: apps, Alerts: apps, Outbox: apps, Mailer: appmailer.New(cfg.SMTP), BaseURL: cfg.BaseURL})
+		Accounts: apps, Alerts: apps, Outbox: apps, Mailer: appmailer.New(cfg.SMTP), BaseURL: cfg.BaseURL,
+		IndexHealth: apps})
 
 	// bacen_refined: rule-based events for atos and comunicados.
 	ref := refservice.New(refservice.Deps{Repo: refs, Status: refs, Clock: realClock{}, Log: cfg.Log})
@@ -230,7 +233,9 @@ func build(ctx context.Context, cfg config) (*app, error) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok"))
 	})
-	registerRoutes(mux, svc, ft, cad, dou, appSvc, ref, strings.HasPrefix(cfg.BaseURL, "https://"))
+	// bko_painel: the /bko dashboard over every feature's status port.
+	painel := painelservice.New(painelSources(svc, ft, cad, dou, ref, appSvc, time.Now), realClock{}, cfg.PainelTimeout, cfg.Log)
+	registerRoutes(mux, svc, ft, cad, dou, appSvc, ref, painel, strings.HasPrefix(cfg.BaseURL, "https://"))
 
 	return &app{db: db, store: st, svc: svc, sched: sched, ft: ft, ftSched: ftSched, cad: cad, cadSched: cadSched,
 		dou: dou, douSched: douSched, douPDF: douPDF, appSvc: appSvc, appSched: appSched, ref: ref, refSched: refSched, client: client, mux: mux,

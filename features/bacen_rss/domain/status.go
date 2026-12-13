@@ -11,4 +11,9 @@ type FeedStatus struct {
 	LatestRunKind RunKind
 	LatestStatus  RunStatus
 	LatestSummary string // JSON
+	// LastNewAt is when the latest run that inserted items or versions ended
+	// (the /bko dashboard's "Último dado novo").
+	LastNewAt time.Time
+	// PollEvery is the feed's effective poll interval, filled by the service.
+	PollEvery time.Duration
 }
