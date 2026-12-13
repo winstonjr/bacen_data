@@ -89,6 +89,16 @@ FROM ref_state WHERE name = ?`, stateName).Scan(&st.RulesVersion, &last, &st.Doc
 	return st, true, nil
 }
 
+// LastClassifiedAt implements output.StatusReader.
+func (s *Store) LastClassifiedAt(ctx context.Context) (time.Time, error) {
+	var last sql.NullString
+	if err := s.r.QueryRowContext(ctx, `SELECT MAX(classified_at) FROM ref_documents`).Scan(&last); err != nil {
+		return time.Time{}, err
+	}
+	t, _ := time.Parse(time.RFC3339, last.String)
+	return t, nil
+}
+
 // SaveState implements output.Repo.
 func (s *Store) SaveState(ctx context.Context, st output.State) error {
 	_, err := s.w.ExecContext(ctx, `INSERT INTO ref_state (name, rules_version, last_run_at, docs, labels, queued, last_error)

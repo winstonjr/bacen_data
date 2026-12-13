@@ -197,6 +197,25 @@ bootstrap, `bacen_cadastro` (migration 004) and `bacen_dou` (migration 002) defi
 `features/common` holds the base layout (`view/layout.templ`), the `/app` shell (`view/applayout.templ`, styles in
 `static/css/app.css`) and the shared sidebar (`view/nav.go`, `Nav(section)`) and the embedded static assets served at `/static/` (Tailwind CSS from `docs/base_template`, Font Awesome, HTMX 2). `features/shared/sqlite` opens databases (WAL, single writer + read-only pool) and runs namespaced migrations.
 
+### `bko_painel`: the back-office dashboard at `/bko`
+
+Spec: `docs/specs/bko_painel.md`. Plan: `docs/plans/bko_painel.md`.
+
+```
+features/bko_painel/
+  domain/                   Report (facts per card), states in check order (indisponivel, pausado, erro, atrasado,
+                            em_carga, em_dia), worst line, summary line
+  port/input/               Dashboard
+  port/output/              Source (one per card), Clock
+  service/                  reads every source in parallel with a 3 s timeout each; a failing source is indisponivel
+  adapter/input/            GET /bko, /bko/ (page), /bko/painel (cards fragment, polled every 30 s; "Atualizar"
+                            button locks for 2 min in the page)
+```
+
+It imports no other slice and has no tables. `cmd/web/painel.go` builds one `Source` per card from each feature's
+status port (`bacen_rss` `ListStatus`, `bacen_fulltext`/`bacen_cadastro`/`bacen_dou` `Snapshot`, `bacen_refined`
+`Health`, `bacen_app` `IndexHealth`) and holds the tolerances of spec §3.2. `/` redirects to `/app` (`cmd/web/routes.go`).
+
 ## Composition Root
 
 `cmd/web/main.go` is the only place where things are wired together:

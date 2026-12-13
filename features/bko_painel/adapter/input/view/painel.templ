@@ -1,0 +1,128 @@
+package view
+
+import (
+	"bacen/features/bko_painel/domain"
+	common "bacen/features/common/view"
+)
+
+// Painel is the /bko page (P1).
+templ Painel(d domain.Dashboard) {
+	@common.Layout("Painel", common.Nav(common.SectionPainel)) {
+		<div class="flex flex-wrap items-center justify-between mb-2">
+			<h2 class="text-xl">Painel</h2>
+			<button id="painel-atualizar" type="button" class="bg-blue text-white py-2 px-4 rounded"
+				hx-get="/bko/painel" hx-target="#painel-cards" hx-swap="outerHTML">
+				<i class="fas fa-sync-alt pr-1"></i> <span id="painel-atualizar-label">Atualizar</span>
+			</button>
+		</div>
+		@Cards(d)
+		<script>
+			// "Atualizar" locks for 2 minutes after a click (P13, P-D7). The lock
+			// lives in the page only; the click just re-reads the status.
+			(function () {
+				var btn = document.getElementById("painel-atualizar");
+				var label = document.getElementById("painel-atualizar-label");
+				var LOCK = 120;
+				btn.addEventListener("click", function () {
+					if (btn.disabled) { return; }
+					var left = LOCK;
+					function tick() {
+						if (left <= 0) {
+							btn.disabled = false;
+							btn.classList.remove("opacity-50", "cursor-not-allowed");
+							label.textContent = "Atualizar";
+							return;
+						}
+						var m = Math.floor(left / 60), s = left % 60;
+						label.textContent = "Atualizar (" + m + ":" + (s < 10 ? "0" : "") + s + ")";
+						left--;
+						setTimeout(tick, 1000);
+					}
+					// let HTMX send the request before the button is disabled
+					setTimeout(function () {
+						btn.disabled = true;
+						btn.classList.add("opacity-50", "cursor-not-allowed");
+						tick();
+					}, 0);
+				});
+			})();
+		</script>
+	}
+}
+
+// Cards is the fragment GET /bko/painel returns; it polls itself every 30 s (P11).
+templ Cards(d domain.Dashboard) {
+	<div id="painel-cards" hx-get="/bko/painel" hx-trigger="every 30s" hx-swap="outerHTML">
+		<div id="painel-resumo" class={ summaryClass(d.Summary) }>
+			<strong>{ d.Summary.Text() }</strong>
+			<span class="text-sm pl-2">· lido às { clock(d.At) }</span>
+		</div>
+		<div class="flex flex-wrap -mx-2">
+			for _, c := range d.Cards {
+				@card(c, d)
+			}
+		</div>
+	</div>
+}
+
+templ card(c domain.Card, d domain.Dashboard) {
+	<div class="w-full md:w-1/2 lg:w-1/3 px-2 mb-4">
+		<a id={ "card-" + c.Key } href={ templ.SafeURL(c.Href) } data-state={ string(c.State) }
+			class="block bg-white border rounded p-4 h-full no-underline text-black hover:shadow">
+			<div class="flex justify-between items-center mb-3">
+				<h3 class="text-lg">{ c.Title }</h3>
+				<span class={ badge(c.State) }>{ c.State.Label() }</span>
+			</div>
+			if c.State == domain.Indisponivel {
+				<p class="text-sm text-grey-darker">{ c.Unavailable }</p>
+			} else {
+				@facts(c.Report, c.State, d)
+				if len(c.Report.Lines) > 0 {
+					<table class="w-full text-sm mt-3">
+						<tbody>
+							for _, l := range c.Report.Lines {
+								<tr class="border-t">
+									<td class="py-1">{ l.Name }</td>
+									<td class="py-1 text-grey-darker">{ l.Detail }</td>
+									<td class="py-1" title={ full(l.Report.LastNew) }>{ ago(l.Report.LastNew, d.At) }</td>
+									<td class="py-1 text-right"><span class={ badge(l.State) }>{ l.State.Label() }</span></td>
+								</tr>
+								if l.Report.Error != "" {
+									<tr><td colspan="4" class="pb-1 text-xs text-red-dark">{ errText(l.Report.Error) }</td></tr>
+								}
+							}
+						</tbody>
+					</table>
+				}
+			}
+		</a>
+	</div>
+}
+
+templ facts(r domain.Report, s domain.State, d domain.Dashboard) {
+	if r.Error != "" {
+		<p class="text-sm text-red-dark mb-2">{ errText(r.Error) }</p>
+	}
+	if r.Late != "" {
+		<p class="text-sm text-orange-darker mb-2">{ r.Late }</p>
+	}
+	if r.Progress != "" && s == domain.EmCarga {
+		<p class="text-sm text-blue-dark mb-2">{ r.Progress }</p>
+	}
+	<dl class="text-sm">
+		<div class="flex justify-between py-1">
+			<dt class="text-grey-darker">Última verificação</dt>
+			<dd title={ full(r.LastCheck) }>{ ago(r.LastCheck, d.At) }</dd>
+		</div>
+		<div class="flex justify-between py-1">
+			<dt class="text-grey-darker">Último dado novo</dt>
+			<dd title={ full(r.LastNew) }>{ ago(r.LastNew, d.At) }</dd>
+		</div>
+		for _, n := range r.Counts {
+			<div class="flex justify-between py-1">
+				<dt class="text-grey-darker">{ n.Label }</dt>
+				<dd>{ n.Value }</dd>
+			</div>
+		}
+	</dl>
+}

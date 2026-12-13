@@ -71,5 +71,12 @@ func (s *Store) statusFor(ctx context.Context, f domain.Feed) (domain.FeedStatus
 	fs.LatestRunKind = domain.RunKind(kind.String)
 	fs.LatestStatus = domain.RunStatus(status.String)
 	fs.LatestSummary = summary.String
+
+	var lastNew sql.NullString
+	if err := s.r.QueryRowContext(ctx, `SELECT MAX(COALESCE(finished_at, started_at)) FROM sync_runs
+		WHERE slug = ? AND (items_inserted > 0 OR versions_inserted > 0)`, f.Slug).Scan(&lastNew); err != nil {
+		return fs, err
+	}
+	fs.LastNewAt = parseTS(lastNew)
 	return fs, nil
 }

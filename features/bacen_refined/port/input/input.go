@@ -41,8 +41,17 @@ type LabelRow struct {
 	Label string
 }
 
+// Health is the short status the /bko dashboard reads (docs/specs/bko_painel.md).
+type Health struct {
+	State            output.State
+	Found            bool // a run has been recorded
+	CodeVersion      int  // domain.RulesVersion of the running code
+	LastClassifiedAt time.Time
+}
+
 // Status serves /bko/refined (§4.7).
 type Status interface {
+	Health(ctx context.Context) (Health, error)
 	Snapshot(ctx context.Context) (Snapshot, error)
 	Samples(ctx context.Context, evento string) ([]output.DocLabel, error)
 	Lookup(ctx context.Context, q string) (output.DocDetail, bool, error)

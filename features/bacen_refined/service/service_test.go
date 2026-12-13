@@ -192,3 +192,22 @@ func TestNotReady(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, res.NotReady)
 }
+
+// bko_painel: the dashboard's short read.
+func TestHealth(t *testing.T) {
+	e := newEnv(t)
+	h, err := e.svc.Health(e.ctx)
+	require.NoError(t, err)
+	assert.False(t, h.Found)
+	assert.True(t, h.LastClassifiedAt.IsZero())
+	assert.Equal(t, domain.RulesVersion, h.CodeVersion)
+
+	_, err = e.svc.Run(e.ctx)
+	require.NoError(t, err)
+	h, err = e.svc.Health(e.ctx)
+	require.NoError(t, err)
+	assert.True(t, h.Found)
+	assert.Equal(t, 4, h.State.Docs)
+	assert.Equal(t, domain.RulesVersion, h.State.RulesVersion)
+	assert.False(t, h.LastClassifiedAt.IsZero())
+}

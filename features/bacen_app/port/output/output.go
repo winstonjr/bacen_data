@@ -53,6 +53,12 @@ type IndexState struct {
 	LastError string
 }
 
+// IndexHealthReader feeds the /bko dashboard (docs/specs/bko_painel.md).
+type IndexHealthReader interface {
+	// LastIndexedAt is the latest indexed_at in app_docs (zero when empty).
+	LastIndexedAt(ctx context.Context) (time.Time, error)
+}
+
 // IndexRepo is the indexer's persistence.
 type IndexRepo interface {
 	// SourcesReady reports whether the raw features have created the views

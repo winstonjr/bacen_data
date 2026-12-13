@@ -15,6 +15,19 @@ import (
 // rebuilds both indexes from scratch (§4.8).
 const IndexVersion = 1
 
+// IndexHealth implements input.IndexStatus.
+func (s *Service) IndexHealth(ctx context.Context) (input.IndexHealth, error) {
+	h := input.IndexHealth{CodeVersion: IndexVersion}
+	var err error
+	if h.State, h.Found, err = s.d.Index.IndexState(ctx); err != nil {
+		return h, err
+	}
+	if s.d.IndexHealth != nil {
+		h.LastIndexedAt, err = s.d.IndexHealth.LastIndexedAt(ctx)
+	}
+	return h, err
+}
+
 // IndexBatch is how many documents are written per transaction.
 const IndexBatch = 500
 

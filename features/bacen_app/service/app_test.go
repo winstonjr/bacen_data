@@ -709,3 +709,21 @@ func TestRegistryServedStaleUntilWarm(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 10, p.KPIs.Total)
 }
+
+// bko_painel: the dashboard's short read of the index.
+func TestIndexHealth(t *testing.T) {
+	e := newEnv(t)
+	h, err := e.svc.IndexHealth(e.ctx)
+	require.NoError(t, err)
+	assert.True(t, h.Found)
+	assert.Equal(t, service.IndexVersion, h.CodeVersion)
+	assert.True(t, h.LastIndexedAt.IsZero(), "no IndexHealth reader wired")
+
+	svc := service.New(service.Deps{Index: e.st, Reader: e.st, Feeds: e.st, IndexHealth: e.st,
+		Clock: clock{time.Date(2026, 12, 7, 15, 0, 0, 0, time.UTC)}})
+	h, err = svc.IndexHealth(e.ctx)
+	require.NoError(t, err)
+	assert.Equal(t, service.IndexVersion, h.State.Version)
+	assert.Equal(t, time.Date(2026, 12, 7, 15, 0, 0, 0, time.UTC), h.LastIndexedAt.UTC())
+	assert.Greater(t, h.State.Docs, 0)
+}

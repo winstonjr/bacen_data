@@ -29,6 +29,8 @@ type Deps struct {
 	// BaseURL makes e-mail links absolute ("https://…"); empty keeps them relative.
 	BaseURL string
 	Log     *slog.Logger
+	// IndexHealth feeds the /bko dashboard; nil leaves LastIndexedAt zero.
+	IndexHealth output.IndexHealthReader
 	// RegistryTTL is how long the cached registry is reused (default 5 min).
 	RegistryTTL time.Duration
 }
