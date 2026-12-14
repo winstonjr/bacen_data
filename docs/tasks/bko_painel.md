@@ -8,4 +8,4 @@
 - [x] 4. Read methods in `bacen_rss`, `bacen_refined`, `bacen_app`; adapters and wiring in `cmd/web` (P2)
 - [x] 5. Docs, full test run
 - [x] 6. Live check on the real DB: every card "Em dia", page in ~110 ms (a copy from before the restart showed every card "Atrasado", as expected)
-- [ ] 7. PR
+- [x] 7. PR (#25, merged 2026-12-13)

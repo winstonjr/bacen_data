@@ -7,4 +7,5 @@
 - [x] 3. `Follow` with duplicate detection (L8, L18–L20, L22)
 - [x] 4. Route, "Acompanhar" card and flash on the institution page (L21)
 - [x] 5. Docs, full test run, PR
-- [ ] 6. Live run after merge: restart and check `/app/alertas` and an institution page
+- [x] 6. Live run after merge: restart and check `/app/alertas` and an institution page (2026-12-13: "Acompanhar"
+  created an alert on the live DB; the path from the alerts search is confusing, see `docs/ideas/follow_from_alerts.md`)
