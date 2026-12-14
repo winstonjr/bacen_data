@@ -39,7 +39,11 @@ templ itemRow(it domain.Item, showWhy bool) {
 			<div class="title">{ it.Title }</div>
 		}
 		if it.Detail != "" {
-			<div class="detail">{ it.Detail }</div>
+			if before, after, ok := splitChange(it); ok {
+				<div class="detail">{ before }<span class={ "capital-change", templ.KV("destaque", it.ChangeHighlight) }>{ it.Change }</span>{ after }</div>
+			} else {
+				<div class="detail">{ it.Detail }</div>
+			}
 		}
 		if it.Kind != domain.KindDOU && it.Kind != domain.KindCadastro && len(it.Institutions) > 0 {
 			<div class="insts">

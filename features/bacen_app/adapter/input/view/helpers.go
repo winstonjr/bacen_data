@@ -289,3 +289,12 @@ type FollowFlash struct {
 	Result  string
 	AlertID int64
 }
+
+// splitChange cuts the detail line around the capital change so the view can
+// highlight it (§12, A41).
+func splitChange(it domain.Item) (before, after string, ok bool) {
+	if it.Change == "" {
+		return "", "", false
+	}
+	return strings.Cut(it.Detail, it.Change)
+}

@@ -2,6 +2,7 @@ package domain
 
 import (
 	"fmt"
+	"math"
 	"sort"
 	"strings"
 	"time"
@@ -161,7 +162,8 @@ func (d Decision) Labels() []string {
 	return out
 }
 
-// CapitalText is "de R$ 1.000.000,00 para R$ 7.000.000,00", or empty.
+// CapitalText is "de R$ 1.000.000,00 para R$ 7.000.000,00 · +R$ 6.000.000,00
+// (+600,00%)", or empty (§12).
 func (d Decision) CapitalText() string {
 	if d.CapitalPara == nil {
 		return ""
@@ -169,7 +171,47 @@ func (d Decision) CapitalText() string {
 	if d.CapitalDe == nil {
 		return "para " + FormatBRL(*d.CapitalPara)
 	}
-	return "de " + FormatBRL(*d.CapitalDe) + " para " + FormatBRL(*d.CapitalPara)
+	t := "de " + FormatBRL(*d.CapitalDe) + " para " + FormatBRL(*d.CapitalPara)
+	if c, _ := d.CapitalChange(); c != "" {
+		t += " · " + c
+	}
+	return t
+}
+
+// CapitalChange is the change and its percentage of the previous capital,
+// "+R$ 6.000.000,00 (+600,00%)" or "−R$ 6.000.000,00 (−60,00%)" (§12, C-D1–C-D3).
+// It is empty when an amount is missing or both are equal (A40). highlight is
+// true for increases above 100,00% (C-D6, A41).
+func (d Decision) CapitalChange() (text string, highlight bool) {
+	if d.CapitalDe == nil || d.CapitalPara == nil {
+		return "", false
+	}
+	de, para := *d.CapitalDe, *d.CapitalPara
+	delta := para - de
+	if math.Round(delta*100) == 0 {
+		return "", false
+	}
+	sign := "+"
+	if delta < 0 {
+		sign = "−" // U+2212
+	}
+	text = sign + FormatBRL(math.Abs(delta))
+	if de <= 0 {
+		return text, false
+	}
+	p := math.Abs(delta) / de * 100
+	text += " (" + sign + FormatPercent(p) + ")"
+	return text, delta > 0 && math.Round(p*100) > 10000
+}
+
+// FormatPercent prints a non-negative percentage with two decimals and
+// thousands separators, "92.500,00%"; a non-zero value under 0,005 is "<0,01%".
+func FormatPercent(p float64) string {
+	hundredths := int64(math.Round(p * 100))
+	if hundredths == 0 && p > 0 {
+		return "<0,01%"
+	}
+	return Thousands(fmt.Sprint(hundredths/100)) + fmt.Sprintf(",%02d%%", hundredths%100)
 }
 
 // OrgaoLabel names the deciding body.
@@ -183,6 +225,7 @@ func (d Decision) OrgaoLabel() string {
 // Item turns the decision into a feed row.
 func (d Decision) Item(inst InstRef) Item {
 	labels := d.Labels()
+	change, highlight := d.CapitalChange()
 	detail := d.CapitalText()
 	if o := d.OrgaoLabel(); o != "" {
 		if detail != "" {
@@ -192,7 +235,8 @@ func (d Decision) Item(inst InstRef) Item {
 	}
 	return Item{
 		Kind: KindDOU, Key: d.Key(), Date: d.Publicacao, Label: strings.Join(labels, " · "), Labels: labels,
-		Title: strings.Join(d.Assuntos, "; "), Detail: detail, Link: d.Link, External: true,
+		Title: strings.Join(d.Assuntos, "; "), Detail: detail, Change: change, ChangeHighlight: highlight,
+		Link: d.Link, External: true,
 		Institutions: []InstRef{inst},
 	}
 }
