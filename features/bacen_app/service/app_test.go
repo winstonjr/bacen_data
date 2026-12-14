@@ -258,7 +258,11 @@ func TestFeed(t *testing.T) {
 	qi, ok := find(items, func(it domain.Item) bool { return len(it.Institutions) > 0 && it.Institutions[0].Raiz == "32402502" })
 	require.True(t, ok)
 	assert.Equal(t, []string{"Aumento de capital", "Outros assuntos"}, qi.Labels)
-	assert.Contains(t, qi.Detail, "de R$ 50.000.000,00 para R$ 100.000.000,00")
+	assert.Contains(t, qi.Detail, "de R$ 50.000.000,00 para R$ 100.000.000,00 · +R$ 50.000.000,00 (+100,00%)")
+	assert.False(t, qi.ChangeHighlight) // A41: exactly 100% is not highlighted
+	digio, ok := find(items, func(it domain.Item) bool { return len(it.Institutions) > 0 && it.Institutions[0].Raiz == "27098060" })
+	require.True(t, ok)
+	assert.Equal(t, "+R$ 1.150.000.000,00 (+75,48%)", digio.Change) // A37
 	assert.Equal(t, "21/10/2024", domain.FormatDate(qi.Date))
 	assert.Equal(t, "https://dou/1", qi.Link)
 
@@ -495,7 +499,8 @@ func TestInstitutionPage(t *testing.T) {
 	})
 	require.True(t, ok)
 	assert.Equal(t, "09/03/2022", domain.FormatDate(capital.Date))
-	assert.Contains(t, capital.Detail, "de R$ 1.000.000,00 para R$ 7.000.000,00")
+	assert.Contains(t, capital.Detail, "de R$ 1.000.000,00 para R$ 7.000.000,00 · +R$ 6.000.000,00 (+600,00%)") // A37 timeline
+	assert.True(t, capital.ChangeHighlight)                                                                     // A41
 	den, ok := find(all, func(it domain.Item) bool { return it.Kind == domain.KindDOU && it.Label == "Mudança de denominação" })
 	require.True(t, ok)
 	assert.Equal(t, "08/09/2022", domain.FormatDate(den.Date))

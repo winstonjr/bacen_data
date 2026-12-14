@@ -82,18 +82,20 @@ type InstRef struct {
 // Item is one row of a feed: a document, an RSS item, a registry event or a
 // BCB decision.
 type Item struct {
-	Kind         string
-	Key          string    // doc_key, or a stable key for events and decisions
-	Date         time.Time // in BRT
-	Label        string    // "Comunicado nº 46.437", "Aumento de capital"…
-	Labels       []string  // decision tipos (DOU)
-	Title        string    // ementa, title or event text
-	Detail       string    // capital change, deciding body…
-	Link         string    // reader link for documents, BCB/DOU link otherwise
-	External     bool      // Link leaves the app
-	Institutions []InstRef
-	Reasons      []string   // custom feeds only
-	Events       []EventTag // classified events (bacen_refined)
+	Kind            string
+	Key             string    // doc_key, or a stable key for events and decisions
+	Date            time.Time // in BRT
+	Label           string    // "Comunicado nº 46.437", "Aumento de capital"…
+	Labels          []string  // decision tipos (DOU)
+	Title           string    // ementa, title or event text
+	Detail          string    // capital change, deciding body…
+	Change          string    // DOU capital change inside Detail, "+R$ 6.000.000,00 (+600,00%)" (§12)
+	ChangeHighlight bool      // increase above 100% (A41)
+	Link            string    // reader link for documents, BCB/DOU link otherwise
+	External        bool      // Link leaves the app
+	Institutions    []InstRef
+	Reasons         []string   // custom feeds only
+	Events          []EventTag // classified events (bacen_refined)
 }
 
 // Day groups a day's items.

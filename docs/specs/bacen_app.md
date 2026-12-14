@@ -2,7 +2,9 @@
 
 Status: approved 2026-12-06; **amendment approved 2026-12-07: BCB decisions from the DOU Seção 3**. **Second amendment approved 2026-12-08
 (written 2026-12-07 overnight and implemented before review; approved as written): classified events from
-`bacen_refined`** (§3, §4.3–§4.5, §4.7, §4.9, A31–A36, marked *Eventos*). (§2–§4, §6–§8,
+`bacen_refined`** (§3, §4.3–§4.5, §4.7, §4.9, A31–A36, marked *Eventos*). **Third amendment, approved 2026-12-14 (C-D2 and
+C-D6 changed in review): the amount and percentage of each capital change** (§4.4, §4.7, §7 F8, §12, A37–A41,
+marked *Capital*). (§2–§4, §6–§8,
 A25–A30, marked *DOU*). Idea and decisions: `docs/ideas/app_frontend.md` (F1–F5). Wireframes:
 https://claude.ai/artifact/FmBgrJwvbgCEGZKz3hkN53. IDs here use the prefix **A**.
 
@@ -79,7 +81,8 @@ empty placeholders shown to users), except the Alertas menu entry, which is not 
 - *DOU*: each BCB decision is **one row** dated by its DOU publication (all its tipos as labels): label(s) such as
   "Aumento de capital", "Redução de capital", "Transferência de controle", "Autorização", "Cancelamento",
   "Mudança de denominação", "Mudança de sede", "Incorporação", "Outros assuntos"; the institution (linked to its page
-  when the CNPJ raiz is in the registry, as printed otherwise); for capital, "de R$ X para R$ Y"; the deciding body;
+  when the CNPJ raiz is in the registry, as printed otherwise); for capital, "de R$ X para R$ Y" (*Capital*: followed
+  by the change and its percentage of the previous capital, §12); the deciding body;
   and a link to the DOU page. A decision whose subject could not be read (`parse_error`) still appears, labelled
   "Outros assuntos".
 - *Eventos*: every document row shows its classified events as labels (adverse ones highlighted). An event filter
@@ -121,7 +124,7 @@ over the mention index, so editing a feed changes it at once, history included.
 ### 4.7 Instituição (`/app/instituicoes/<cnpj_raiz>`)
 - Header: name, CNPJ raiz, segment, size, city/UF, badges (status in the registry and its month, Crédito do
   Trabalhador, BaaS provider). KPIs: first Unicad month, Crédito do Trabalhador date, BaaS clients, documents citing it,
-  *DOU* BCB decisions about it and its latest capital in the DOU ("R$ Y em dd/mm/aaaa").
+  *DOU* BCB decisions about it and its latest capital in the DOU ("R$ Y em dd/mm/aaaa"; *Capital*: see C-D5).
 - Tabs: **Linha do tempo** (default), **Documentos**, **Clientes BaaS** (when a provider), **Nomes**.
 - The timeline, newest first, grouped by year, merges: documents citing the institution (type, number, ementa,
   link to the reader); Crédito do Trabalhador events; name changes (from `cad_nome_historico`, dated by the first
@@ -180,6 +183,9 @@ F7 (*Eventos*, 2026-12-07, approved 2026-12-08): `bacen_app` reads classified ev
 are shown as found by the rules (confidence and span stay in `/bko/refined`).
 F6 (*DOU*, 2026-12-07): `bacen_dou` shipped first (PR #8), so its decisions are part of phase 1 through the
 `dou_eventos` view; DOU decisions are not full-text indexed (their institution and tipo are structured already).
+
+F8 (*Capital*, approved 2026-12-14): the change is computed when the page is built, from `capital_de` and
+`capital_para` that `bacen_dou` already stores; nothing new is collected or stored (§12).
 
 ## 8. Open questions
 None blocking. To confirm in the plan: FTS5 on modernc; how many name mentions the 3-word rule misses or adds
@@ -420,6 +426,45 @@ Feature: bacen_app, the end-user frontend at /app
   Scenario: Back-office classified events
     When I edit a custom feed and tick "Eventos classificados" with only "M&A (todos)"
     Then it is saved, and the preview counts only items with an ma.* event
+
+  @A37 @Capital
+  Scenario: Capital increase shows the amount added and its percentage
+    When I open /app/feed?tipo=dou&decisao=capital
+    Then Bmp Money Plus SCD S.A. on 09/03/2022 shows
+      "de R$ 1.000.000,00 para R$ 7.000.000,00 · +R$ 6.000.000,00 (+600,00%)"
+    And QI Sociedade de Crédito Direto S.A. on 21/10/2024 shows
+      "de R$ 50.000.000,00 para R$ 100.000.000,00 · +R$ 50.000.000,00 (+100,00%)"
+    And Banco Digio S.A. on 17/11/2026 shows
+      "de R$ 1.523.489.590,81 para R$ 2.673.489.590,81 · +R$ 1.150.000.000,00 (+75,48%)"
+    And the same text appears for those decisions in the institution timeline, custom feeds and the home page
+
+  @A38 @Capital
+  Scenario: Capital reduction shows a negative change
+    Given a capital decision "de R$ 10.000.000,00 para R$ 4.000.000,00"
+    Then it is labelled "Redução de capital"
+    And it shows "de R$ 10.000.000,00 para R$ 4.000.000,00 · −R$ 6.000.000,00 (−60,00%)"
+
+  @A39 @Capital
+  Scenario: Percentages are rounded as in §12
+    Given capital decisions from R$ 3.000.000,00 to R$ 3.010.000,00, from R$ 4.000.000,00 to R$ 3.704.000.000,00,
+      and from R$ 1.000.000.000,00 to R$ 1.000.000.050,00
+    Then the first shows "+R$ 10.000,00 (+0,33%)"
+    And the second shows "+R$ 3.700.000.000,00 (+92.500,00%)"
+    And the third shows "+R$ 50,00 (+<0,01%)"
+
+  @A40 @Capital
+  Scenario: No change shown when an amount is missing
+    Given a capital decision with only "para R$ 7.000.000,00"
+    Then it shows "para R$ 7.000.000,00" with no change or percentage
+    And a capital decision with no amounts shows no capital text, as today
+    And a decision whose amounts are equal shows "de R$ X para R$ X" with no change or percentage
+
+  @A41 @Capital
+  Scenario: Increases above 100% are highlighted
+    When I open /app/feed?tipo=dou&decisao=capital
+    Then the change "+R$ 6.000.000,00 (+600,00%)" of Bmp Money Plus SCD S.A. is highlighted
+    And the change "+R$ 50.000.000,00 (+100,00%)" of QI Sociedade de Crédito Direto S.A. is not
+    And no capital reduction is highlighted
 ```
 
 ## 10. Plan outline (detailed in `docs/plans/` once this spec is approved)
@@ -499,3 +544,39 @@ With `bacen_refined` rules v1 on the copy:
 - Destaques opens with the 04/12/2026 liquidations (Conta Pronta, BMP SCD, BMP SCMEPP).
 - Market and rates codes (`divulgacao_taxa`, auctions, Copom) are not shown as row labels: they would label half the
   corpus without saying anything about an institution.
+
+## 12. Capital change (third amendment, approved 2026-12-14)
+
+**Why.** "de R$ 1.000.000,00 para R$ 7.000.000,00" makes the reader compute how much was added and how large that is.
+The two amounts are already in `dou_eventos` for 2,221 of 2,254 capital decisions (98.5%, live DB 2026-12-14); 33 have
+none and keep today's text.
+
+**Behaviour.**
+- Wherever a capital decision is shown (feed, custom feeds, Início, institution timeline, search), when both amounts
+  are present and differ, the capital text becomes
+  `de R$ X para R$ Y · +R$ Δ (+P%)`, with Δ = Y − X and P = Δ / X × 100.
+- A reduction uses the minus sign: `· −R$ Δ (−P%)`. Its label stays "Redução de capital".
+- Rounding: P always has two decimals, with thousands separators (`+75,48%`, `+100,00%`, `+92.500,00%`). A non-zero
+  change that rounds to 0,00 shows `+<0,01%` (or `−<0,01%`).
+- Increases above 100% (strictly: `+100,00%` is not) have the change and percentage highlighted (bold, green). The
+  rest of the line keeps the muted style; reductions are never highlighted.
+- Only `para R$ Y`, no amounts, or equal amounts: no change or percentage (A40). No capital decision on the live DB
+  starts from R$ 0, but if one does, the change shows without a percentage.
+- Nothing is stored: `bacen_dou`, `bacen_refined` and the indexes are unchanged; no reindex.
+
+**Decisions (approved 2026-12-14).**
+
+| # | Question | Proposal |
+|---|---|---|
+| C-D1 | Format of the line | `de R$ X para R$ Y · +R$ Δ (+P%)`, after the amounts and before "decidido por …" |
+| C-D2 | Rounding of P | **Changed:** always two decimals (biggest on the live DB: +92.500,00%, Redecard SCD 2022) |
+| C-D3 | Reductions | Same format with "−" (127 reductions on the live DB) |
+| C-D4 | Amounts in full or abbreviated ("R$ 6 mi", "R$ 1,15 bi") | In full, like the amounts already shown |
+| C-D5 | Institution page KPI "último capital no DOU" | Unchanged ("R$ Y em dd/mm/aaaa"); the change is on the timeline row |
+| C-D6 | Highlight large increases | **Changed:** increases above 100% are highlighted (A41) |
+| C-D7 | Filter or custom-feed rule by size ("aumentos acima de X%") | Out of scope; a later amendment if wanted |
+
+**Live results (live DB, 2026-12-14).** `/app/feed?tipo=dou&decisao=capital` in 10 ms; Banco Digimais reads
+"de R$ 1.040.000.000,00 para R$ 2.254.266.048,00 · +R$ 1.214.266.048,00 (+116,76%)", highlighted. Bmp Money Plus's
+timeline shows "+R$ 6.000.000,00 (+600,00%)", highlighted; a reduction on 28080769 shows "−R$ 4.590.000,00 (−4,99%)";
+the custom feed `credito-trabalhador-capital` shows the same text.

@@ -165,7 +165,7 @@ func TestGroupDecisions(t *testing.T) {
 	ds := GroupDecisions(rows)
 	require.Len(t, ds, 3)
 	assert.Equal(t, []string{"Aumento de capital", "Outros assuntos"}, ds[0].Labels())
-	assert.Equal(t, "de R$ 50.000.000,00 para R$ 100.000.000,00", ds[0].CapitalText())
+	assert.Equal(t, "de R$ 50.000.000,00 para R$ 100.000.000,00 · +R$ 50.000.000,00 (+100,00%)", ds[0].CapitalText())
 	it := ds[0].Item(InstRef{Raiz: "32402502"})
 	assert.Equal(t, "dou:1:2", it.Key)
 	assert.Equal(t, "21/10/2024", FormatDate(it.Date))
@@ -176,6 +176,55 @@ func TestGroupDecisions(t *testing.T) {
 	assert.Equal(t, []string{"Outros assuntos"}, ds[2].Labels())
 	assert.Equal(t, "R$ 1.040.000.000,00", FormatBRL(1040000000))
 	assert.Equal(t, "R$ 0,50", FormatBRL(0.5))
+}
+
+// A37–A41: change and percentage of a capital decision (§12).
+func TestCapitalChange(t *testing.T) {
+	cases := []struct {
+		name      string
+		de, para  *float64
+		text      string
+		highlight bool
+	}{
+		{"A37 increase", f(1000000), f(7000000),
+			"de R$ 1.000.000,00 para R$ 7.000.000,00 · +R$ 6.000.000,00 (+600,00%)", true},
+		{"A37 exactly 100% is not highlighted", f(50000000), f(100000000),
+			"de R$ 50.000.000,00 para R$ 100.000.000,00 · +R$ 50.000.000,00 (+100,00%)", false},
+		{"A41 just above 100%", f(10000), f(20001),
+			"de R$ 10.000,00 para R$ 20.001,00 · +R$ 10.001,00 (+100,01%)", true},
+		{"A37 cents and two decimals", f(1523489590.81), f(2673489590.81),
+			"de R$ 1.523.489.590,81 para R$ 2.673.489.590,81 · +R$ 1.150.000.000,00 (+75,48%)", false},
+		{"A38 reduction", f(10000000), f(4000000),
+			"de R$ 10.000.000,00 para R$ 4.000.000,00 · −R$ 6.000.000,00 (−60,00%)", false},
+		{"A38 big reduction is never highlighted", f(10000000), f(1000000),
+			"de R$ 10.000.000,00 para R$ 1.000.000,00 · −R$ 9.000.000,00 (−90,00%)", false},
+		{"A39 small", f(3000000), f(3010000),
+			"de R$ 3.000.000,00 para R$ 3.010.000,00 · +R$ 10.000,00 (+0,33%)", false},
+		{"A39 thousands", f(4000000), f(3704000000),
+			"de R$ 4.000.000,00 para R$ 3.704.000.000,00 · +R$ 3.700.000.000,00 (+92.500,00%)", true},
+		{"A39 under 0,01%", f(1000000000), f(1000000050),
+			"de R$ 1.000.000.000,00 para R$ 1.000.000.050,00 · +R$ 50,00 (+<0,01%)", false},
+		{"A40 only para", nil, f(7000000), "para R$ 7.000.000,00", false},
+		{"A40 none", nil, nil, "", false},
+		{"A40 equal", f(5000000), f(5000000), "de R$ 5.000.000,00 para R$ 5.000.000,00", false},
+		{"previous capital 0: no percentage", f(0), f(1000), "de R$ 0,00 para R$ 1.000,00 · +R$ 1.000,00", false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			d := Decision{Tipos: []string{"capital"}, CapitalDe: c.de, CapitalPara: c.para, Orgao: "deorf"}
+			assert.Equal(t, c.text, d.CapitalText())
+			change, hl := d.CapitalChange()
+			assert.Equal(t, c.highlight, hl)
+			it := d.Item(InstRef{})
+			assert.Equal(t, change, it.Change)
+			assert.Equal(t, hl, it.ChangeHighlight)
+			if change != "" {
+				assert.Contains(t, it.Detail, change+" · decidido por Deorf")
+			}
+		})
+	}
+	assert.Equal(t, "0,00%", FormatPercent(0))
+	assert.Equal(t, "1.234.567,89%", FormatPercent(1234567.891))
 }
 
 func TestRegistryTextsAndShortName(t *testing.T) {

@@ -94,6 +94,8 @@ func TestEndToEndApp(t *testing.T) {
 	assert.Contains(t, dou, "Aumento de capital")
 	assert.Contains(t, dou, "R$ 1.040.000.000,00")
 	assert.Contains(t, dou, "pesquisa.in.gov.br")
+	// A37, A41: change and percentage, highlighted above 100%.
+	assert.Contains(t, dou, `<span class="capital-change destaque">+R$ 1.214.266.048,00 (+116,76%)</span>`)
 
 	// A31: event filter (the DOU fixture decision is a capital increase).
 	ev := get(t, a, "/app/feed?evento=aumento_capital")
