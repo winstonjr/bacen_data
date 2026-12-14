@@ -1,6 +1,7 @@
 # Spec: `bacen_dou`, BCB corporate decisions from the DOU Seção 3 (since 2020)
 
-Status: draft for review (2026-12-06). Spike: `docs/ideas/dou_secao3.md`. IDs here use the prefix **D**.
+Status: draft for review (2026-12-06). **Amendment, approved 2026-12-14 (C-D2, C-D4 and C-D6 changed in
+review): tolerant reading of capital amounts (parser v6)** (§4.3, §12, D17–D23). Spike: `docs/ideas/dou_secao3.md`. IDs here use the prefix **D**.
 
 ## 1. Goal
 
@@ -57,7 +58,8 @@ normativos); persons as entities (names in the decisions are kept as text; `bace
   (digits), assuntos (list, split on `;`), decisão (who decided, when present), data da decisão, heading (the deciding
   body: DEORF, Diretor, Diretoria Colegiada), data and edição da publicação, página, and the raw decision text.
 - Each assunto gets a **tipo**: `capital` ("alteração do capital"; with `capital_de` and `capital_para` in reais when
-  present), `controle` (transferência/alteração do controle, ingresso de controladores), `denominacao`,
+  present; *v6*: amounts with typos are read as in §12), `controle` (transferência/alteração do controle, ingresso
+  de controladores), `denominacao`,
   `autorizacao` (autorização para funcionamento, constituição), `cancelamento` (cancelamento da autorização),
   `incorporacao` / `fusao` / `cisao`, `transformacao`, `objeto_social`, `sede`, `arquivamento`, `indeferimento`,
   `outro` (anything else, text kept).
@@ -225,6 +227,58 @@ Feature: bacen_dou, BCB corporate decisions from the DOU Seção 3
     When I open /bko/dou
     Then I see months done, partial and pending per year, decisions by tipo, parse errors and the latest runs
     And a CNPJ lookup lists that institution's decisions
+
+  @D17
+  Scenario: Repeated or incomplete currency sign
+    Given the assunto "alteração do capital de R$ R$5.100.000,00 para R$7.834.214,25 (AGE de 15.6.2026)"
+    Then capital_de is 5100000.00 and capital_para is 7834214.25
+    And the same holds for "R$R$", "R$$", "R$$ ", "para R$ R$" and "para $6.770.000,00"
+
+  @D18
+  Scenario: Missing space before "para"
+    Given the assunto "alteração do capital de R$25.714.222,51para R$32.514.222,51 (AGE de 15.9.2026)"
+    Then capital_de is 25714222.51 and capital_para is 32514222.51
+
+  @D19
+  Scenario: Point or comma typed in the wrong place
+    Given the assunto "alteração do capital de R$3.000.000,00 para R$8.000.000.00"
+    Then capital_para is 8000000.00
+    And "R$1.557.409.574.27" reads 1557409574.27
+    And "R$1.305.000,000,00" reads 1305000000.00 and "R$ 11.627,290,00" reads 11627290.00, flagged capital_ajustado
+    And "R$1.069.967.757, 00" reads 1069967757.00
+    And "R$84.056.072,000" reads 84056072.00, flagged capital_ajustado
+    And the decisions read with only a repeated sign, a missing space or a point for the decimal comma are not flagged
+
+  @D20
+  Scenario: Only the new capital
+    Given the assunto "alteração do capital para R$3.950.000,00"
+    Then capital_de is empty and capital_para is 3950000.00
+
+  @D21
+  Scenario: Unreadable amounts stay empty
+    Given the assunto "alteração do capital de R$40.102.774,00 para" (text cut by the page)
+    Then capital_de and capital_para are empty, the decision keeps tipo capital and is flagged capital_incompleto
+    And an amount with letters or with more than one decimal separator that the §12 rules don't cover stays empty,
+      flagged capital_incompleto
+
+  @D21b
+  Scenario: Implausible corrected amounts
+    Given a capital assunto whose amounts needed a correction and differ by more than 1,000×
+    Then capital_de and capital_para are empty and the decision is flagged capital_suspeito
+
+  @D22
+  Scenario: A control change that mentions a capital reduction
+    Given the assunto "alteração do controle direto para a N7 Holding S.A. (CNPJ 41.667.329), decorrente da redução de
+      capital do Banco C6 S.A., com transferência das ações detidas à nova controladora"
+    Then its tipo is controle, not capital
+    And "alteração do capital e transferência do controle" keeps tipo capital
+
+  @D23
+  Scenario: Stored pages are re-parsed
+    Given parser version 6 is deployed over pages parsed by version 5
+    Then the stored pages are re-parsed without downloading
+    And the Credifit SCD decision published on 02/10/2026 has capital from 5100000.00 to 7834214.25
+    And /app shows it as "de R$ 5.100.000,00 para R$ 7.834.214,25 · +R$ 2.734.214,25 (+53,61%)"
 ```
 
 ## 10. Plan outline (detailed in `docs/plans/` once this spec is approved)
@@ -268,3 +322,56 @@ dropped (§4.1, D2): the loose term alone returned every relevant page and halve
   letters to tolerate typos), and a control character printed in place of a hyphen.
 
 Each bump re-parsed the stored pages from their text, without new downloads (D8).
+
+## 12. Tolerant capital amounts (amendment, approved 2026-12-14, parser v6)
+
+**Why.** 33 of 2,254 capital decisions (live DB, 2026-12-14) have no `capital_de`/`capital_para`, so `/app` can't show
+the change and its percentage (`docs/specs/bacen_app.md` §12). Almost all are typos in the DOU text; the parser only
+accepts `R$` plus at most one space and the exact form `1.234,56`.
+
+| Case | Example (as published) | Decisions | v6 |
+|---|---|---|---|
+| Repeated or partial currency sign | `R$ R$5.100.000,00`, `R$R$8.002…`, `R$$4.610…`, `para R$ R$4.725…`, `para $6.770…` | 17 | read |
+| No space before "para" | `R$ 699.704.845,26para R$…` | 2 | read |
+| Point instead of the decimal comma | `R$8.000.000.00`, `R$1.557.409.574.27` | 5 | read |
+| Comma as thousands separator | `R$1.305.000,000,00`, `R$ 11.627,290,00`, `R$1.069.967.757, 00` | 3 | read |
+| Three decimal digits | `R$84.056.072,000` | 1 | read (C-D3) |
+| Only the new capital | `alteração do capital para R$3.950.000,00` | 2 | `capital_para` only |
+| Text cut by the page | `…de R$40.102.774,00 para` | 1 | stays empty |
+| Control change citing a capital reduction (C6) | `alteração do controle direto …, decorrente da redução de capital …` | 2 | tipo `controle` (C-D5) |
+
+**Reading rules (v6).**
+- Currency: any run of `R`, `$` and spaces before the number counts as the sign (`R$ R$`, `R$$`, `$`).
+- "para" may follow the first amount with no space.
+- The number is digits with `.`, `,` and at most one space right after the last separator. The **last** separator
+  followed by exactly two digits is the decimal one (comma or point); every other separator is a thousands
+  separator. A last group of three digits after a comma that ends in `0` (`,000`) is read as `,00` (C-D3). Anything
+  else (letters, a last group of 1 or 4+ digits) leaves the amount empty.
+- `para R$ Y` without `de R$ X` stores only `capital_para` (`/app` shows "para R$ Y").
+- **Plausibility guard (C-D4):** when an amount needed one of these corrections and the two amounts differ by more than
+  1,000×, both stay empty, so a misread typo is never shown as a giant change.
+- **Flags** (in `dou_decisoes.flags`, next to `parse_error` and `cnpj_unknown`; exposed by `dou_eventos.flags`):
+  - `capital_ajustado`: an amount was read with the ambiguous-separator or three-decimal rule (C-D2, C-D3).
+  - `capital_suspeito`: the plausibility guard emptied the amounts (C-D4).
+  - `capital_incompleto`: a capital assunto has "de R$" or "para R$" but an amount couldn't be read (C-D6).
+  A repeated sign, a missing space or a point for the decimal comma is a safe correction and is not flagged.
+- `/app` shows these flags on the card (`docs/specs/bacen_app.md` §12, A42).
+- `ParserVersion` goes from 5 to 6; stored pages are re-parsed without downloading (D-D3). Nothing changes for the
+  2,221 decisions read today (checked by comparing v5 and v6 on the live DB before the PR).
+
+**Decisions (approved 2026-12-14).**
+
+| # | Question | Decision |
+|---|---|---|
+| C-D1 | Scope | The cases above; no change to how pages are found or fetched |
+| C-D2 | Ambiguous separators (`11.627,290,00`) | Read (every separator but the decimal one is thousands); **changed:** flagged `capital_ajustado` and the card warns that the value may be wrong |
+| C-D3 | `R$84.056.072,000` | Read as R$ 84.056.072,00; flagged `capital_ajustado` like C-D2 |
+| C-D4 | Plausibility guard | **Changed:** amounts stay empty, flagged `capital_suspeito`; the card shows the amounts as published (the assunto) and warns that they may be wrong |
+| C-D5 | C6 decisions (control change mentioning a capital reduction of another company) | Tipo `controle`: an assunto that starts with a control change is `controle` even when it mentions capital |
+| C-D6 | Cut texts (Stonex 2021) | Stay empty; **changed:** flagged `capital_incompleto` and the card warns that the information may be wrong |
+
+**Live results (live DB, 2026-12-14).** The v6 re-parse ran from the stored pages in about 2 minutes, with no download.
+Compared with v5: 2,221 decisions unchanged, 30 gained amounts (28 both, 2 only `capital_para`), 4 flagged
+`capital_ajustado` (Super Pagamentos, Adiq, John Deere, Badesul), Stonex 2021 flagged `capital_incompleto`, and the two
+C6 decisions retyped `controle`. Capital decisions: 2,252, of which 2,251 have amounts. Credifit SCD (02/10/2026) reads
+5100000.00 → 7834214.25.

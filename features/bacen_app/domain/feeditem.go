@@ -91,6 +91,7 @@ type Item struct {
 	Detail          string    // capital change, deciding body…
 	Change          string    // DOU capital change inside Detail, "+R$ 6.000.000,00 (+600,00%)" (§12)
 	ChangeHighlight bool      // increase above 100% (A41)
+	Warning         string    // possibly wrong information (A42)
 	Link            string    // reader link for documents, BCB/DOU link otherwise
 	External        bool      // Link leaves the app
 	Institutions    []InstRef

@@ -75,6 +75,23 @@ type Decision struct {
 	Link        string
 	CNPJUnknown bool
 	ParseError  bool
+	Aviso       string // reason the capital information may be wrong (A42), empty otherwise
+}
+
+// capitalAvisos are the bacen_dou parser v6 flags shown on the card (A42).
+var capitalAvisos = []struct{ flag, reason string }{
+	{"capital_ajustado", "valor lido com correção dos separadores do DOU; confira a publicação"},
+	{"capital_suspeito", "valores do DOU incoerentes; confira a publicação"},
+	{"capital_incompleto", "texto do capital incompleto no DOU; confira a publicação"},
+}
+
+func aviso(flags string) string {
+	for _, a := range capitalAvisos {
+		if strings.Contains(flags, a.flag) {
+			return "Possível informação equivocada: " + a.reason
+		}
+	}
+	return ""
 }
 
 // Key is a stable key of the decision.
@@ -96,6 +113,7 @@ func GroupDecisions(rows []DOURow) []Decision {
 				Orgao: r.Orgao, Processo: r.Processo, Publicacao: pub, DataDecisao: dec, Link: r.Link,
 				CNPJUnknown: strings.Contains(r.Flags, "cnpj_unknown"),
 				ParseError:  strings.Contains(r.Flags, "parse_error"),
+				Aviso:       aviso(r.Flags),
 			})
 			i = len(out) - 1
 			idx[k] = i
@@ -226,6 +244,9 @@ func (d Decision) OrgaoLabel() string {
 func (d Decision) Item(inst InstRef) Item {
 	labels := d.Labels()
 	change, highlight := d.CapitalChange()
+	if d.Aviso != "" {
+		highlight = false // A42: a possibly wrong change is never highlighted
+	}
 	detail := d.CapitalText()
 	if o := d.OrgaoLabel(); o != "" {
 		if detail != "" {
@@ -236,7 +257,8 @@ func (d Decision) Item(inst InstRef) Item {
 	return Item{
 		Kind: KindDOU, Key: d.Key(), Date: d.Publicacao, Label: strings.Join(labels, " · "), Labels: labels,
 		Title: strings.Join(d.Assuntos, "; "), Detail: detail, Change: change, ChangeHighlight: highlight,
-		Link: d.Link, External: true,
+		Warning: d.Aviso,
+		Link:    d.Link, External: true,
 		Institutions: []InstRef{inst},
 	}
 }

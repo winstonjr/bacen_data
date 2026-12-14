@@ -45,6 +45,9 @@ templ itemRow(it domain.Item, showWhy bool) {
 				<div class="detail">{ it.Detail }</div>
 			}
 		}
+		if it.Warning != "" {
+			<div class="aviso"><i class="fas fa-exclamation-triangle"></i> { it.Warning }</div>
+		}
 		if it.Kind != domain.KindDOU && it.Kind != domain.KindCadastro && len(it.Institutions) > 0 {
 			<div class="insts">
 				for _, r := range it.Institutions {

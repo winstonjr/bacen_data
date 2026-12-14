@@ -8,7 +8,7 @@ import (
 
 // ParserVersion is the version of the decision parser. Raise it when a change
 // should re-parse stored pages (D8).
-const ParserVersion = 5
+const ParserVersion = 6 // v6: tolerant capital amounts and their flags (§12)
 
 // Deciding bodies (the heading above a group of decisions).
 const (
@@ -21,6 +21,11 @@ const (
 const (
 	FlagParseError  = "parse_error"  // no "Data: d.m.aaaa." nor "Em d de mês de aaaa" in the decision
 	FlagCNPJUnknown = "cnpj_unknown" // CNPJ raiz not in cad_instituicao (set by the store)
+
+	// Capital amounts that may be wrong (§12, C-D2–C-D6).
+	FlagCapitalAjustado   = "capital_ajustado"   // read with the ambiguous-separator or three-decimal rule
+	FlagCapitalSuspeito   = "capital_suspeito"   // corrected amounts differ by more than 1,000×: left empty
+	FlagCapitalIncompleto = "capital_incompleto" // "de R$"/"para R$" present but an amount couldn't be read
 )
 
 // Decision is one BCB decision published in the DOU Seção 3 (spec §4.3).
@@ -240,6 +245,11 @@ func parseDecision(text string) (Decision, bool) {
 	} else {
 		d.Assuntos = SplitAssuntos(rest)
 		d.Flags = append(d.Flags, FlagParseError)
+	}
+	for _, a := range d.Assuntos {
+		if a.Flag != "" && !d.HasFlag(a.Flag) {
+			d.Flags = append(d.Flags, a.Flag)
+		}
 	}
 	return d, true
 }
