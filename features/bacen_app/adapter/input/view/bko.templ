@@ -128,17 +128,19 @@ templ BkoFeedEdit(f FeedForm) {
 				@fieldErr(f.Errors, "include")
 				<div class="mt-2 text-sm">
 					Tipos de decisão (nenhum marcado = todos):
-					for _, t := range domain.DOUTipoOrder {
-						<label class="mr-2 whitespace-no-wrap"><input type="checkbox" name="dou_tipo" value={ t } checked?={ has(f.Feed.Rules.Include.DOUTipos, t) }/> { domain.DOUTipoLabels[t] }</label>
-					}
-					@fieldErr(f.Errors, "dou_tipos")
 				</div>
+				<div id="dou-tipos" class="flex flex-wrap text-sm">
+					for _, t := range domain.DOUTipoOrder {
+						<label class="mr-3 whitespace-no-wrap"><input type="checkbox" name="dou_tipo" value={ t } checked?={ has(f.Feed.Rules.Include.DOUTipos, t) }/> { domain.DOUTipoLabels[t] }</label>
+					}
+				</div>
+				@fieldErr(f.Errors, "dou_tipos")
 			</fieldset>
 			<fieldset class="border rounded p-3 mb-3">
 				<legend class="font-bold px-1">3b. Eventos classificados <span class="font-normal text-grey-dark">(nenhum marcado = desligado)</span></legend>
-				<div class="text-sm">
+				<div id="eventos" class="flex flex-wrap text-sm">
 					for _, e := range domain.EventoFilterOrder {
-						<label class="mr-2 whitespace-no-wrap"><input type="checkbox" name="evento" value={ e } checked?={ has(f.Feed.Rules.Include.Eventos, e) }/> { domain.EventoLabel(e) }</label>
+						<label class="mr-3 whitespace-no-wrap"><input type="checkbox" name="evento" value={ e } checked?={ has(f.Feed.Rules.Include.Eventos, e) }/> { domain.EventoLabel(e) }</label>
 					}
 				</div>
 				@fieldErr(f.Errors, "eventos")

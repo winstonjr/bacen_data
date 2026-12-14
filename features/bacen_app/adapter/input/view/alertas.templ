@@ -253,17 +253,18 @@ templ AlertEdit(f input.AlertForm) {
 				<label style="font-weight:normal"><input type="checkbox" name="inc_cadastro" value="1" checked?={ f.Alert.Rules.Include.Registry }/> eventos do cadastro</label>
 				<label style="font-weight:normal"><input type="checkbox" name="inc_dou" value="1" checked?={ f.Alert.Rules.Include.DOU }/> decisões do BCB no DOU</label>
 				@fieldErr(f.Errors, "include")
-				<div style="font-size:13px;margin-top:6px">Tipos de decisão (nenhum marcado = todos):
+				<div style="font-size:13px;margin-top:6px">Tipos de decisão (nenhum marcado = todos):</div>
+				<div id="dou-tipos" class="checks">
 					for _, t := range domain.DOUTipoOrder {
-						<label style="display:inline;font-weight:normal;margin-right:8px;white-space:nowrap"><input type="checkbox" name="dou_tipo" value={ t } checked?={ has(f.Alert.Rules.Include.DOUTipos, t) }/> { domain.DOUTipoLabels[t] }</label>
+						<label><input type="checkbox" name="dou_tipo" value={ t } checked?={ has(f.Alert.Rules.Include.DOUTipos, t) }/> { domain.DOUTipoLabels[t] }</label>
 					}
 				</div>
 			</fieldset>
 			<fieldset>
 				<legend>3b. Eventos classificados (nenhum marcado = desligado)</legend>
-				<div style="font-size:13px">
+				<div id="eventos" class="checks">
 					for _, e := range domain.EventoFilterOrder {
-						<label style="display:inline;font-weight:normal;margin-right:8px;white-space:nowrap"><input type="checkbox" name="evento" value={ e } checked?={ has(f.Alert.Rules.Include.Eventos, e) }/> { domain.EventoLabel(e) }</label>
+						<label><input type="checkbox" name="evento" value={ e } checked?={ has(f.Alert.Rules.Include.Eventos, e) }/> { domain.EventoLabel(e) }</label>
 					}
 				</div>
 				@fieldErr(f.Errors, "eventos")
