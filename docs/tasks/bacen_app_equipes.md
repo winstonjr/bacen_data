@@ -12,15 +12,15 @@ Spec: `docs/specs/bacen_app_equipes.md` (E1–E23) · Plan: `docs/plans/bacen_ap
 - [x] 1.4 `/bko/equipes` list, new, team page, members, roles, deactivate/reactivate; `/bko/contas` team and role (E1–E3)
 - [x] 1.5 `/app/equipe` and the menu entry; remove, role, leave; team audit (E4–E6)
 - [x] 1.6 Route sweep and CSRF (E23); unread count timing on a live DB copy
-- [ ] 1.7 Docs (`architecture.md`, `CLAUDE.md`), PR
+- [x] 1.7 Docs (`architecture.md`, `CLAUDE.md`), PR
 
 ## PR 2: team alerts (`feat/equipes-alertas`)
-- [ ] 2.1 Migration 006: `app_alerts.team_id`, `app_alert_email_optin`
-- [ ] 2.2 Visibility fragment, 404 scoping, delete rights (E10, E11)
-- [ ] 2.3 Editor "Dono", share, "Duplicar como pessoal", "Acompanhar" flash (E7, E13)
-- [ ] 2.4 Per-member read, new-member cutoff, creator exception (E8, E12, E-D13)
-- [ ] 2.5 Alert job: one evaluation, per-member e-mail and digests, inactive teams, `active_since` window (E7, E9, E21)
-- [ ] 2.6 Leaving cleans opt-ins and deliveries (E14)
+- [x] 2.1 Migration 006: `app_alerts.team_id`, `app_alert_email_optin`
+- [x] 2.2 Visibility fragment, 404 scoping, delete rights (E10, E11)
+- [x] 2.3 Editor "Dono", share, "Duplicar como pessoal", "Acompanhar" flash (E7, E13)
+- [x] 2.4 Per-member read, new-member cutoff, creator exception (E8, E12, E-D13)
+- [x] 2.5 Alert job: one evaluation, per-member e-mail and digests, inactive teams, `active_since` window (E7, E9, E21)
+- [x] 2.6 Leaving cleans opt-ins and deliveries (E14)
 - [ ] 2.7 `/app/alertas` two sections; two-team isolation e2e; PR
 
 ## PR 3: team feeds (`feat/equipes-feeds`)

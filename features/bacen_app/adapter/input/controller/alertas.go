@@ -37,6 +37,8 @@ func (h *handlers) registerAlertas(mux *http.ServeMux, app func(string, http.Han
 	app("POST /app/instituicoes/{raiz}/acompanhar", h.signed(h.follow))
 	app("POST /app/alertas/previa", h.signed(h.previewAlert))
 	app("POST /app/alertas/{id}/excluir", h.signed(h.deleteAlert))
+	app("POST /app/alertas/{id}/compartilhar", h.signed(h.shareAlert))
+	app("POST /app/alertas/{id}/duplicar", h.signed(h.duplicateAlert))
 	app("POST /app/alertas/notificacoes/lidas", h.signed(h.readAll))
 	app("POST /app/alertas/notificacoes/{id}/lida", h.signed(h.readOne))
 	mux.HandleFunc("GET /bko/contas", h.bkoAccounts)
@@ -219,6 +221,27 @@ func (h *handlers) newAlert(w http.ResponseWriter, r *http.Request, v *input.Vie
 	render(w, r, http.StatusOK, view.AlertEdit(f))
 }
 
+var alertFlashes = map[string]string{
+	"compartilhado": "Alerta compartilhado com a equipe. As notificações dele continuam suas.",
+	"duplicado":     "Cópia pessoal criada, sem notificações anteriores.",
+}
+
+// alertDone answers an alert action that failed: 404 outside the viewer's
+// scope (E11), 403 when they may not delete it (E10).
+func alertDone(w http.ResponseWriter, r *http.Request, err error) bool {
+	switch {
+	case err == nil:
+		return false
+	case errors.Is(err, domain.ErrAlertNotFound):
+		http.NotFound(w, r)
+	case errors.Is(err, domain.ErrCannotDelete):
+		http.Error(w, err.Error(), http.StatusForbidden)
+	default:
+		fail(w, r, err)
+	}
+	return true
+}
+
 func pathID(r *http.Request) (int64, bool) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	return id, err == nil && id > 0
@@ -239,6 +262,7 @@ func (h *handlers) editAlert(w http.ResponseWriter, r *http.Request, v *input.Vi
 		http.NotFound(w, r)
 		return
 	}
+	f.Flash = alertFlashes[r.URL.Query().Get("ok")]
 	render(w, r, http.StatusOK, view.AlertEdit(f))
 }
 
@@ -251,21 +275,29 @@ func parseAlert(r *http.Request) domain.Alert {
 
 func (h *handlers) saveAlert(w http.ResponseWriter, r *http.Request, v *input.Viewer) {
 	a := parseAlert(r)
+	if r.PostForm.Get("owner") == "equipe" {
+		a.TeamID = v.Team.TeamID // "Dono: Equipe" (equipes §3.3)
+	}
 	_, errs, err := h.alerts.SaveAlert(r.Context(), v, a)
-	if err != nil {
-		fail(w, r, err)
+	if alertDone(w, r, err) {
 		return
 	}
 	if len(errs) > 0 {
 		var f input.AlertForm
 		if a.ID != 0 {
-			f, _, err = h.alerts.AlertForm(r.Context(), v, a.ID)
+			var found bool
+			f, found, err = h.alerts.AlertForm(r.Context(), v, a.ID)
+			if err == nil && !found {
+				err = domain.ErrAlertNotFound
+			}
 		} else {
 			f, err = h.alerts.NewAlertForm(r.Context(), v)
 		}
-		if err != nil {
-			fail(w, r, err)
+		if alertDone(w, r, err) {
 			return
+		}
+		if a.ID != 0 {
+			a.TeamID, a.AccountID, a.CreatedBy = f.Alert.TeamID, f.Alert.AccountID, f.Alert.CreatedBy
 		}
 		f.Alert, f.Errors = a, errs
 		f.Names = h.admin.InstitutionNames(r.Context(), roots(a.Rules))
@@ -335,11 +367,37 @@ func (h *handlers) deleteAlert(w http.ResponseWriter, r *http.Request, v *input.
 		http.NotFound(w, r)
 		return
 	}
-	if err := h.alerts.DeleteAlert(r.Context(), v, id); err != nil {
-		fail(w, r, err)
+	if alertDone(w, r, h.alerts.DeleteAlert(r.Context(), v, id)) {
 		return
 	}
 	http.Redirect(w, r, "/app/alertas?ok=excluido", http.StatusSeeOther)
+}
+
+// shareAlert is "Compartilhar com a equipe" (E13).
+func (h *handlers) shareAlert(w http.ResponseWriter, r *http.Request, v *input.Viewer) {
+	id, ok := pathID(r)
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	if alertDone(w, r, h.alerts.ShareAlert(r.Context(), v, id)) {
+		return
+	}
+	http.Redirect(w, r, "/app/alertas/"+strconv.FormatInt(id, 10)+"?ok=compartilhado", http.StatusSeeOther)
+}
+
+// duplicateAlert is "Duplicar como pessoal" (E-D7).
+func (h *handlers) duplicateAlert(w http.ResponseWriter, r *http.Request, v *input.Viewer) {
+	id, ok := pathID(r)
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	cp, err := h.alerts.DuplicateAlert(r.Context(), v, id)
+	if alertDone(w, r, err) {
+		return
+	}
+	http.Redirect(w, r, "/app/alertas/"+strconv.FormatInt(cp, 10)+"?ok=duplicado", http.StatusSeeOther)
 }
 
 func (h *handlers) readOne(w http.ResponseWriter, r *http.Request, v *input.Viewer) {

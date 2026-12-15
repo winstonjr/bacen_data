@@ -17,12 +17,11 @@ import (
 
 var setPasswordRx = regexp.MustCompile(`(/app/definir-senha\?token=[A-Za-z0-9_-]+)`)
 
-// TestTeams: docs/specs/bacen_app_equipes.md E1–E6 and E23 through the real
-// handler (the /bko guard, CSRF and audit included).
-func TestTeams(t *testing.T) {
+// withOperator starts the app with a signed-in /bko operator.
+func withOperator(t *testing.T) (*app, *browser) {
+	t.Helper()
 	appservice.BcryptCost = 4
 	a, _, ctx := setup(t)
-
 	var dbPath string
 	require.NoError(t, a.db.Read.QueryRow(`SELECT file FROM pragma_database_list WHERE name = 'main'`).Scan(&dbPath))
 	var out bytes.Buffer
@@ -32,6 +31,13 @@ func TestTeams(t *testing.T) {
 	require.NotNil(t, opLink, out.String())
 	op := guardedBrowser(t, a)
 	op.setPassword(opLink[1])
+	return a, op
+}
+
+// TestTeams: docs/specs/bacen_app_equipes.md E1–E6 and E23 through the real
+// handler (the /bko guard, CSRF and audit included).
+func TestTeams(t *testing.T) {
+	a, op := withOperator(t)
 
 	// E23: the new routes sit behind the guard.
 	anon := guardedBrowser(t, a)
@@ -152,4 +158,137 @@ func TestTeams(t *testing.T) {
 	require.Equal(t, http.StatusSeeOther, code)
 	code, _, _ = ana.do("GET", "/app/equipe", nil)
 	assert.Equal(t, http.StatusOK, code)
+}
+
+// teamMember creates an account in the team (by id, "" = none) and signs it in.
+func teamMember(t *testing.T, a *app, op *browser, token, email, teamID, role string) *browser {
+	t.Helper()
+	code, body, _ := op.do("POST", "/bko/contas/criar", url.Values{"csrf": {token}, "email": {email}, "name": {email[:3]},
+		"team": {teamID}, "role": {role}})
+	require.Equal(t, http.StatusOK, code)
+	m := setPasswordRx.FindStringSubmatch(body)
+	require.NotNil(t, m)
+	b := guardedBrowser(t, a)
+	b.setPassword(m[1])
+	return b
+}
+
+func newTeam(t *testing.T, a *app, op *browser, token, name string) string {
+	t.Helper()
+	code, _, _ := op.do("POST", "/bko/equipes/criar", url.Values{"csrf": {token}, "name": {name}})
+	require.Equal(t, http.StatusSeeOther, code)
+	return str(t, a.db.Read, `SELECT team_id FROM app_teams WHERE name = ?`, name)
+}
+
+// TestTeamAlertsIsolation: E7, E10, E11, E13 and §5 isolation through the
+// real handlers, with two teams.
+func TestTeamAlertsIsolation(t *testing.T) {
+	a, op := withOperator(t)
+	token := op.csrf("/bko/equipes")
+	team1 := newTeam(t, a, op, token, "Escritório Exemplo")
+	team2 := newTeam(t, a, op, token, "Gestora Exemplo")
+	ana := teamMember(t, a, op, token, "ana@example.com", team1, "admin")
+	bia := teamMember(t, a, op, token, "bia@example.com", team1, "membro")
+	caio := teamMember(t, a, op, token, "caio@example.com", team2, "admin")
+	davi := teamMember(t, a, op, token, "davi@example.com", "", "")
+
+	// E7: "Dono" is offered to members only; Ana saves a team alert.
+	_, body, _ := ana.do("GET", "/app/alertas/nova", nil)
+	assert.Contains(t, body, `name="owner" value="equipe"`)
+	assert.Contains(t, body, "Equipe Escritório Exemplo")
+	_, body, _ = davi.do("GET", "/app/alertas/nova", nil)
+	assert.NotContains(t, body, `name="owner"`)
+	anaTok := ana.csrf("/app/alertas")
+	alert := url.Values{"csrf": {anaTok}, "name": {"BMP"}, "frequency": {"imediato"}, "active": {"1"}, "inst": {"34337707"},
+		"inc_mencoes": {"1"}, "owner": {"equipe"}}
+	code, _, _ := ana.do("POST", "/app/alertas/salvar", alert)
+	require.Equal(t, http.StatusSeeOther, code)
+	id := str(t, a.db.Read, `SELECT alert_id FROM app_alerts WHERE name = 'BMP'`)
+	assert.Equal(t, team1, str(t, a.db.Read, `SELECT team_id FROM app_alerts WHERE alert_id = ?`, id))
+	_, err := a.db.Write.Exec(`INSERT INTO app_alert_hits (alert_id, item_key, kind, item_date, label, created_at)
+VALUES (?, 'x:1', 'atos', '2026-12-01T00:00:00Z', 'Comunicado secreto', '2099-01-01T00:00:00Z')`, id)
+	require.NoError(t, err)
+	hit := str(t, a.db.Read, `SELECT hit_id FROM app_alert_hits WHERE item_key = 'x:1'`)
+
+	// E10: Bia sees and edits it, but has no "Excluir" and the delete is 403.
+	code, body, _ = bia.do("GET", "/app/alertas", nil)
+	require.Equal(t, http.StatusOK, code)
+	assert.Contains(t, body, "Alertas da equipe Escritório Exemplo")
+	assert.Contains(t, body, "BMP")
+	assert.Contains(t, body, "Comunicado secreto")
+	assert.NotContains(t, body, "/app/alertas/"+id+"/excluir")
+	biaTok := bia.csrf("/app/alertas")
+	code, _, _ = bia.do("POST", "/app/alertas/"+id+"/excluir", url.Values{"csrf": {biaTok}})
+	assert.Equal(t, http.StatusForbidden, code)
+	edit := url.Values{}
+	for k, v := range alert {
+		edit[k] = v
+	}
+	edit.Set("csrf", biaTok)
+	edit.Set("id", id)
+	edit.Set("frequency", "diario")
+	code, _, _ = bia.do("POST", "/app/alertas/salvar", edit)
+	require.Equal(t, http.StatusSeeOther, code)
+	assert.Equal(t, "diario", str(t, a.db.Read, `SELECT frequency FROM app_alerts WHERE alert_id = ?`, id))
+	_, body, _ = bia.do("GET", "/app/alertas/"+id, nil)
+	assert.Contains(t, body, "também por e-mail para mim")
+	assert.Contains(t, body, "Duplicar como pessoal")
+	assert.NotContains(t, body, "Compartilhar com a equipe")
+
+	// E11 and §5: the other team and accounts without a team see nothing.
+	for _, other := range []*browser{caio, davi} {
+		tok := other.csrf("/app/alertas")
+		code, _, _ = other.do("GET", "/app/alertas/"+id, nil)
+		assert.Equal(t, http.StatusNotFound, code)
+		edit.Set("csrf", tok)
+		for _, post := range []struct {
+			path string
+			form url.Values
+		}{
+			{"/app/alertas/salvar", edit},
+			{"/app/alertas/" + id + "/excluir", url.Values{"csrf": {tok}}},
+			{"/app/alertas/" + id + "/duplicar", url.Values{"csrf": {tok}}},
+			{"/app/alertas/" + id + "/compartilhar", url.Values{"csrf": {tok}}},
+		} {
+			code, _, _ = other.do("POST", post.path, post.form)
+			assert.Equal(t, http.StatusNotFound, code, post.path)
+		}
+		code, _, _ = other.do("POST", "/app/alertas/notificacoes/"+hit+"/lida", url.Values{"csrf": {tok}})
+		assert.Equal(t, http.StatusSeeOther, code)
+		code, _, _ = other.do("POST", "/app/alertas/notificacoes/lidas", url.Values{"csrf": {tok}})
+		assert.Equal(t, http.StatusSeeOther, code)
+		_, body, _ = other.do("GET", "/app/alertas", nil)
+		assert.NotContains(t, body, "BMP")
+		assert.NotContains(t, body, "Comunicado secreto")
+	}
+	assert.Equal(t, "0", str(t, a.db.Read, `SELECT COUNT(*) FROM app_alert_deliveries`))
+	assert.Equal(t, "diario", str(t, a.db.Read, `SELECT frequency FROM app_alerts WHERE alert_id = ?`, id))
+	_, body, _ = caio.do("GET", "/app/alertas", nil)
+	assert.Contains(t, body, "Alertas da equipe Gestora Exemplo")
+
+	// E13: Ana shares a personal alert; Bia duplicates it as personal.
+	alert.Set("name", "Concorrentes")
+	alert.Set("owner", "eu")
+	code, _, _ = ana.do("POST", "/app/alertas/salvar", alert)
+	require.Equal(t, http.StatusSeeOther, code)
+	mine := str(t, a.db.Read, `SELECT alert_id FROM app_alerts WHERE name = 'Concorrentes'`)
+	_, body, _ = ana.do("GET", "/app/alertas/"+mine, nil)
+	assert.Contains(t, body, "Compartilhar com a equipe")
+	code, _, hdr := ana.do("POST", "/app/alertas/"+mine+"/compartilhar", url.Values{"csrf": {anaTok}})
+	require.Equal(t, http.StatusSeeOther, code)
+	assert.Equal(t, "/app/alertas/"+mine+"?ok=compartilhado", hdr.Get("Location"))
+	_, body, _ = ana.do("GET", hdr.Get("Location"), nil)
+	assert.Contains(t, body, "Alerta compartilhado com a equipe")
+	assert.NotContains(t, body, `action="/app/alertas/`+mine+`/compartilhar"`)
+	code, _, hdr = bia.do("POST", "/app/alertas/"+mine+"/duplicar", url.Values{"csrf": {biaTok}})
+	require.Equal(t, http.StatusSeeOther, code)
+	_, body, _ = bia.do("GET", hdr.Get("Location"), nil)
+	assert.Contains(t, body, "Concorrentes (pessoal)")
+	assert.Contains(t, body, "Cópia pessoal criada")
+
+	// E10: Ana, the creator, deletes the team alert for everyone.
+	code, _, _ = ana.do("POST", "/app/alertas/"+id+"/excluir", url.Values{"csrf": {anaTok}})
+	require.Equal(t, http.StatusSeeOther, code)
+	_, body, _ = bia.do("GET", "/app/alertas", nil)
+	assert.NotContains(t, body, ">BMP<")
 }

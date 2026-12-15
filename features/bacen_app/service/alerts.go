@@ -7,9 +7,16 @@ import (
 
 	"bacen/features/bacen_app/domain"
 	"bacen/features/bacen_app/port/input"
+	"bacen/features/bacen_app/port/output"
 )
 
 var errNoAlerts = errors.New("bacen_app: alerts are not configured")
+
+// scope is what the viewer may read: their alerts and their active team's
+// (docs/specs/bacen_app_equipes.md §5).
+func scope(v *input.Viewer) output.Scope {
+	return output.Scope{AccountID: v.AccountID, TeamID: v.Team.TeamID, AddedAt: v.Team.AddedAt}
+}
 
 func (s *Service) emailOn() bool { return s.d.Mailer != nil && s.d.Mailer.Enabled() }
 
@@ -45,10 +52,10 @@ func (s *Service) AlertsPage(ctx context.Context, v *input.Viewer, pg int) (inpu
 	if p.Suggestions, err = s.suggestions(ctx); err != nil {
 		return p, err
 	}
-	if p.Alerts, err = s.d.Alerts.Alerts(ctx, v.AccountID); err != nil {
+	if p.Alerts, err = s.d.Alerts.Alerts(ctx, scope(v)); err != nil {
 		return p, err
 	}
-	hits, err := s.d.Alerts.Hits(ctx, v.AccountID, PageSize+1, (pg-1)*PageSize)
+	hits, err := s.d.Alerts.Hits(ctx, scope(v), PageSize+1, (pg-1)*PageSize)
 	if err != nil {
 		return p, err
 	}
@@ -80,12 +87,12 @@ func (s *Service) NewAlertForm(ctx context.Context, v *input.Viewer) (input.Aler
 	return s.alertForm(ctx, a)
 }
 
-// AlertForm implements input.Alerts (L9: only the owner's).
+// AlertForm implements input.Alerts (L9, E11: only the viewer's and their team's).
 func (s *Service) AlertForm(ctx context.Context, v *input.Viewer, id int64) (input.AlertForm, bool, error) {
 	if s.d.Alerts == nil {
 		return input.AlertForm{}, false, errNoAlerts
 	}
-	a, ok, err := s.d.Alerts.Alert(ctx, v.AccountID, id)
+	a, ok, err := s.d.Alerts.Alert(ctx, scope(v), id)
 	if err != nil || !ok {
 		return input.AlertForm{}, ok, err
 	}
@@ -105,25 +112,33 @@ func cleanAlert(a domain.Alert) domain.Alert {
 	return a
 }
 
-// SaveAlert implements input.Alerts (L8).
+// SaveAlert implements input.Alerts (L8). A new alert is the team's when
+// a.TeamID is set and the viewer is in that team (equipes §3.3); an existing
+// one keeps its owner and creator, and any member may edit a team alert (E10).
 func (s *Service) SaveAlert(ctx context.Context, v *input.Viewer, a domain.Alert) (int64, domain.FieldErrors, error) {
 	if s.d.Alerts == nil {
 		return 0, nil, errNoAlerts
 	}
 	a = cleanAlert(a)
-	a.AccountID = v.AccountID
 	if errs := domain.ValidateAlert(a); len(errs) > 0 {
 		return 0, errs, nil
 	}
 	if a.ID != 0 {
-		if _, ok, err := s.d.Alerts.Alert(ctx, v.AccountID, a.ID); err != nil || !ok {
-			if err == nil {
-				err = errors.New("alerta não encontrado")
-			}
+		old, ok, err := s.d.Alerts.Alert(ctx, scope(v), a.ID)
+		if err != nil {
 			return 0, nil, err
 		}
+		if !ok {
+			return 0, nil, domain.ErrAlertNotFound
+		}
+		a.AccountID, a.TeamID = old.AccountID, old.TeamID
+	} else {
+		a.AccountID = v.AccountID
+		if a.TeamID != 0 && a.TeamID != v.Team.TeamID {
+			a.TeamID = 0
+		}
 	}
-	id, err := s.d.Alerts.SaveAlert(ctx, a, s.d.Clock.Now())
+	id, err := s.d.Alerts.SaveAlert(ctx, scope(v), a, s.d.Clock.Now())
 	return id, nil, err
 }
 
@@ -146,15 +161,57 @@ func (s *Service) CreateSuggested(ctx context.Context, v *input.Viewer, key stri
 	}
 	a := domain.Alert{AccountID: v.AccountID, Name: "Seguir " + f.Name, Rules: f.Rules,
 		Frequency: domain.FreqImediato, Active: true}
-	return s.d.Alerts.SaveAlert(ctx, a, s.d.Clock.Now())
+	return s.d.Alerts.SaveAlert(ctx, scope(v), a, s.d.Clock.Now())
 }
 
-// DeleteAlert implements input.Alerts.
+// DeleteAlert implements input.Alerts: domain.ErrAlertNotFound outside the
+// viewer's scope (E11), domain.ErrCannotDelete for a team alert the viewer
+// neither created nor administers (E10).
 func (s *Service) DeleteAlert(ctx context.Context, v *input.Viewer, id int64) error {
 	if s.d.Alerts == nil {
 		return errNoAlerts
 	}
-	return s.d.Alerts.DeleteAlert(ctx, v.AccountID, id, s.d.Clock.Now())
+	a, ok, err := s.d.Alerts.Alert(ctx, scope(v), id)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return domain.ErrAlertNotFound
+	}
+	if !domain.CanDeleteAlert(a, v.AccountID, v.Team) {
+		return domain.ErrCannotDelete
+	}
+	return s.d.Alerts.DeleteAlert(ctx, scope(v), id, s.d.Clock.Now())
+}
+
+// ShareAlert implements input.Alerts (E13): the creator moves a personal
+// alert to their team; there is no way back (E-D7).
+func (s *Service) ShareAlert(ctx context.Context, v *input.Viewer, id int64) error {
+	if s.d.Alerts == nil {
+		return errNoAlerts
+	}
+	if v.Team.TeamID == 0 {
+		return domain.ErrAlertNotFound
+	}
+	return s.d.Alerts.ShareAlert(ctx, scope(v), id, s.d.Clock.Now())
+}
+
+// DuplicateAlert implements input.Alerts: "Duplicar como pessoal" copies a
+// team alert's rules into a new personal alert with no notifications (E-D7).
+func (s *Service) DuplicateAlert(ctx context.Context, v *input.Viewer, id int64) (int64, error) {
+	if s.d.Alerts == nil {
+		return 0, errNoAlerts
+	}
+	a, ok, err := s.d.Alerts.Alert(ctx, scope(v), id)
+	if err != nil {
+		return 0, err
+	}
+	if !ok || a.TeamID == 0 {
+		return 0, domain.ErrAlertNotFound
+	}
+	cp := domain.Alert{AccountID: v.AccountID, Name: domain.CopyName(a.Name), Rules: a.Rules, Frequency: a.Frequency,
+		Email: a.Email, Active: true}
+	return s.d.Alerts.SaveAlert(ctx, scope(v), cp, s.d.Clock.Now())
 }
 
 // PreviewAlert implements input.Alerts (L11): the last 6 months, as custom feeds.
@@ -167,7 +224,7 @@ func (s *Service) MarkRead(ctx context.Context, v *input.Viewer, hitID int64) er
 	if s.d.Alerts == nil {
 		return errNoAlerts
 	}
-	return s.d.Alerts.MarkRead(ctx, v.AccountID, hitID, s.d.Clock.Now())
+	return s.d.Alerts.MarkRead(ctx, scope(v), hitID, s.d.Clock.Now())
 }
 
 // MarkAllRead implements input.Alerts.
@@ -175,5 +232,5 @@ func (s *Service) MarkAllRead(ctx context.Context, v *input.Viewer) error {
 	if s.d.Alerts == nil {
 		return errNoAlerts
 	}
-	return s.d.Alerts.MarkAllRead(ctx, v.AccountID, s.d.Clock.Now())
+	return s.d.Alerts.MarkAllRead(ctx, scope(v), s.d.Clock.Now())
 }

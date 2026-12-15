@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"bacen/features/bacen_app/domain"
+	"bacen/features/bacen_app/port/output"
 	"bacen/features/shared/sqlite"
 )
 
@@ -65,14 +66,14 @@ VALUES (1, ?, 'atos', ?, 'x', ?, ?, ?)`, "k"+strconv.Itoa(i), at, at, read, emai
 	s := New(db)
 	require.NoError(t, s.Migrate(ctx))
 
-	unread, err := s.Unread(ctx, 1)
+	unread, err := s.Unread(ctx, output.Scope{AccountID: 1})
 	require.NoError(t, err)
 	assert.Equal(t, 6, unread)
-	alerts, err := s.Alerts(ctx, 1)
+	alerts, err := s.Alerts(ctx, output.Scope{AccountID: 1})
 	require.NoError(t, err)
 	require.Len(t, alerts, 1)
 	assert.Equal(t, 6, alerts[0].Unread)
-	digest, err := s.HitsForDigest(ctx, 1, domain.FreqDiario, now.Add(-time.Hour))
+	digest, err := s.HitsForDigest(ctx, output.Scope{AccountID: 1}, domain.FreqDiario, now.Add(-time.Hour))
 	require.NoError(t, err)
 	assert.Len(t, digest, 8, "the 2 e-mailed hits are not sent again")
 
@@ -124,7 +125,7 @@ VALUES (1, 'Minha empresa', '{"Institutions":[{"Raiz":"34337707","Conglomerado":
 	require.NoError(t, err)
 	require.True(t, ok)
 	assert.Equal(t, "ana@example.com", acc.Email)
-	alerts, err := s.Alerts(ctx, 1)
+	alerts, err := s.Alerts(ctx, output.Scope{AccountID: 1})
 	require.NoError(t, err)
 	require.Len(t, alerts, 1)
 	assert.Equal(t, "Minha empresa", alerts[0].Name)

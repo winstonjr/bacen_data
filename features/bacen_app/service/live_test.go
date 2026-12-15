@@ -11,6 +11,7 @@ import (
 
 	"bacen/features/bacen_app/domain"
 	"bacen/features/bacen_app/port/input"
+	"bacen/features/bacen_app/port/output"
 	"bacen/features/bacen_app/service"
 	"bacen/features/bacen_app/store"
 	"bacen/features/shared/sqlite"
@@ -90,7 +91,7 @@ SELECT hit_id, ?, ? FROM app_alert_hits WHERE hit_id % 2 = 0`, v.AccountID, time
 	start = time.Now()
 	var unread int
 	for i := 0; i < rounds; i++ {
-		unread, err = st.Unread(ctx, v.AccountID)
+		unread, err = st.Unread(ctx, output.Scope{AccountID: v.AccountID})
 		require.NoError(t, err)
 	}
 	per := time.Since(start) / rounds

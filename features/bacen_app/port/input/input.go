@@ -381,6 +381,7 @@ type AlertForm struct {
 	Segments []string
 	Preview  *Preview
 	EmailOn  bool
+	Flash    string
 }
 
 // Alerts is the signed-in user's alerts (§3.3–§3.5).
@@ -393,7 +394,13 @@ type Alerts interface {
 	// Follow creates an alert on one institution (kind domain.Follow*), or
 	// returns the viewer's alert with the same rules and existing=true.
 	Follow(ctx context.Context, v *Viewer, raiz, kind string) (alertID int64, existing bool, err error)
+	// DeleteAlert answers domain.ErrAlertNotFound outside the viewer's scope
+	// and domain.ErrCannotDelete when the viewer may not delete it.
 	DeleteAlert(ctx context.Context, v *Viewer, alertID int64) error
+	// ShareAlert moves the viewer's personal alert to their team (E13).
+	ShareAlert(ctx context.Context, v *Viewer, alertID int64) error
+	// DuplicateAlert copies a team alert as a new personal alert.
+	DuplicateAlert(ctx context.Context, v *Viewer, alertID int64) (int64, error)
 	PreviewAlert(ctx context.Context, v *Viewer, a domain.Alert) (Preview, error)
 	MarkRead(ctx context.Context, v *Viewer, hitID int64) error
 	MarkAllRead(ctx context.Context, v *Viewer) error

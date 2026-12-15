@@ -188,7 +188,16 @@ custom-feed rules and evaluation; the alert job runs after every index run.
 Teams (`docs/specs/bacen_app_equipes.md`, delivered in four PRs): a team is created at `/bko/equipes` with members
 (one team per account, roles `admin` | `membro`); members see it at `/app/equipe`, where admins remove members and change
 roles and anyone can leave (the last admin can't). `/app` actions go to `app_team_audit`. Read and e-mail state of a
-notification lives per account in `app_alert_deliveries`, so team alerts (next PR) share hits but not read state.
+notification lives per account in `app_alert_deliveries`, so team alerts share hits but not read state.
+
+Team alerts (PR 2): an alert with `team_id` set belongs to the team, and `account_id` is its creator. Every alert read
+in the store takes an `output.Scope` (account, active team, joined at) and goes through two SQL fragments in
+`store/alerts.go`: `visibleAlert` (personal alerts, plus the team's while the team is active) and `visibleHit` (a team
+alert's hits from when the member joined, all of them for the creator). Any member edits a team alert; only its creator
+or a team admin deletes it (403 otherwise, 404 outside the team). E-mail for a team alert is a per-member opt-in in
+`app_alert_email_optin`. The job evaluates each team alert once, from `max(created_at, team active_since) − 1 day`, and
+queues one message per opted-in member; digests run per recipient with that recipient's scope. Leaving a team deletes
+the account's opt-ins and delivery rows for the team's alerts.
 
 `/bko` access (`docs/specs/bko_acesso.md`): operators are `/app` accounts with `app_accounts.bko = 1` (migration 003,
 plus the audit table `app_bko_audit`). The session cookie has `Path=/`, so one sign-in covers `/app` and `/bko`.
@@ -295,6 +304,7 @@ Tables in `raw_bc_rss.db`: `settings` (runtime knobs), `feeds` (registry, seeded
 - Migration 005: `app_teams` (with `active_since`, set on creation and reactivation), `app_team_members` (primary key
   on the account), `app_team_audit`, and `app_alert_deliveries` (per-account `read_at`/`emailed_at`, moved out of
   `app_alert_hits`; no row = unread).
+- Migration 006: `app_alerts.team_id` (null = personal) and `app_alert_email_optin (alert_id, account_id)`.
 
 Read-only views the raw features expose for it: `rss_publicacoes` (`bacen_rss`), `ft_documentos` (`bacen_fulltext`,
 with `pdf_url`), `cad_baas_current` (`bacen_cadastro`).

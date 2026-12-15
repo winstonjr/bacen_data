@@ -73,7 +73,8 @@ func (s *Store) SetTeamActive(ctx context.Context, id int64, active bool, now ti
 // Teams implements output.TeamRepo: every team with its member count.
 func (s *Store) Teams(ctx context.Context) ([]domain.Team, error) {
 	rows, err := s.r.QueryContext(ctx, `SELECT `+teamCols+`,
-  (SELECT COUNT(*) FROM app_team_members m WHERE m.team_id = t.team_id)
+  (SELECT COUNT(*) FROM app_team_members m WHERE m.team_id = t.team_id),
+  (SELECT COUNT(*) FROM app_alerts al WHERE al.team_id = t.team_id AND al.deleted_at IS NULL)
 FROM app_teams t ORDER BY t.name COLLATE NOCASE`)
 	if err != nil {
 		return nil, err
@@ -81,12 +82,12 @@ FROM app_teams t ORDER BY t.name COLLATE NOCASE`)
 	defer rows.Close()
 	var out []domain.Team
 	for rows.Next() {
-		var n int
-		t, err := scanTeam(rows, &n)
+		var n, alerts int
+		t, err := scanTeam(rows, &n, &alerts)
 		if err != nil {
 			return nil, err
 		}
-		t.Members = n
+		t.Members, t.Alerts = n, alerts
 		out = append(out, t)
 	}
 	return out, rows.Err()
@@ -145,10 +146,26 @@ func (s *Store) AddMember(ctx context.Context, teamID, accountID int64, role str
 	return err
 }
 
-// RemoveMember implements output.TeamRepo.
+// RemoveMember implements output.TeamRepo. In the same transaction it drops
+// the account's e-mail opt-ins and read state for the team's alerts (E14).
 func (s *Store) RemoveMember(ctx context.Context, teamID, accountID int64) error {
-	_, err := s.w.ExecContext(ctx, `DELETE FROM app_team_members WHERE team_id = ? AND account_id = ?`, teamID, accountID)
-	return err
+	tx, err := s.w.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	const teamAlerts = `SELECT alert_id FROM app_alerts WHERE team_id = ?`
+	for _, q := range []string{
+		`DELETE FROM app_team_members WHERE account_id = ? AND team_id = ?`,
+		`DELETE FROM app_alert_email_optin WHERE account_id = ? AND alert_id IN (` + teamAlerts + `)`,
+		`DELETE FROM app_alert_deliveries WHERE account_id = ? AND hit_id IN
+  (SELECT hit_id FROM app_alert_hits WHERE alert_id IN (` + teamAlerts + `))`,
+	} {
+		if _, err := tx.ExecContext(ctx, q, accountID, teamID); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
 }
 
 // SetRole implements output.TeamRepo.

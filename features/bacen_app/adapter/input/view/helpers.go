@@ -305,3 +305,32 @@ func firstNonEmpty(a, b string) string {
 	}
 	return b
 }
+
+// team is the viewer's active team (zero TeamID = none).
+func team(sh input.Shell) domain.Membership {
+	if sh.Viewer == nil {
+		return domain.Membership{}
+	}
+	return sh.Viewer.Team
+}
+
+// canDelete shows "Excluir" only to who may delete (equipes E10).
+func canDelete(sh input.Shell, a domain.Alert) bool {
+	return sh.Viewer != nil && domain.CanDeleteAlert(a, sh.Viewer.AccountID, sh.Viewer.Team)
+}
+
+// canShare: the creator of a personal alert, while in a team (E13).
+func canShare(sh input.Shell, a domain.Alert) bool {
+	return a.ID != 0 && a.TeamID == 0 && sh.Viewer != nil && sh.Viewer.Team.TeamID != 0 && a.AccountID == sh.Viewer.AccountID
+}
+
+// ownedBy splits the alerts list: personal (team false) or the team's.
+func ownedBy(list []domain.Alert, team bool) []domain.Alert {
+	var out []domain.Alert
+	for _, a := range list {
+		if (a.TeamID != 0) == team {
+			out = append(out, a)
+		}
+	}
+	return out
+}

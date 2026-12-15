@@ -52,7 +52,21 @@ var (
 	ErrNotAdmin    = errors.New("Só administradores da equipe podem fazer isso")
 	ErrNotInTeam   = errors.New("Esta conta não é da equipe")
 	ErrInvalidRole = errors.New("Papel inválido")
+	// ErrAlertNotFound: not the viewer's alert nor their team's (404, E11).
+	ErrAlertNotFound = errors.New("alerta não encontrado")
+	// ErrCannotDelete: a team alert deleted by someone who is neither its
+	// creator nor a team admin (403, E10).
+	ErrCannotDelete = errors.New("Só quem criou o alerta ou um administrador da equipe pode excluí-lo")
 )
+
+// CanDeleteAlert reports whether the account may delete the alert (E-D3):
+// personal alerts are only ever seen by their owner.
+func CanDeleteAlert(a Alert, accountID int64, m Membership) bool {
+	if a.TeamID == 0 || a.AccountID == accountID {
+		return true
+	}
+	return m.TeamID == a.TeamID && m.IsAdmin()
+}
 
 // ValidRole reports whether r is a team role.
 func ValidRole(r string) bool { return r == RoleAdmin || r == RoleMembro }
@@ -91,4 +105,15 @@ func CheckKeepsAdmin(members []Member, accountID int64, newRole string) error {
 		return ErrLastAdmin
 	}
 	return nil
+}
+
+// CopyName names the personal copy of a team alert ("Duplicar como pessoal"),
+// within the 60-character limit of alert names.
+func CopyName(name string) string {
+	const suffix = " (pessoal)"
+	r := []rune(strings.TrimSpace(name))
+	if max := 60 - utf8.RuneCountInString(suffix); len(r) > max {
+		r = []rune(strings.TrimSpace(string(r[:max])))
+	}
+	return string(r) + suffix
 }
