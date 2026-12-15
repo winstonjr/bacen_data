@@ -213,7 +213,7 @@ func build(ctx context.Context, cfg config) (*app, error) {
 	// bacen_app: the /app frontend over the raw features' views.
 	// Accounts and alerts (phase 4): e-mail only through a configured relay.
 	appSvc := appservice.New(appservice.Deps{Index: apps, Reader: apps, Feeds: apps, Clock: realClock{}, Log: cfg.Log,
-		Accounts: apps, Alerts: apps, Outbox: apps, Mailer: appmailer.New(cfg.SMTP), BaseURL: cfg.BaseURL,
+		Accounts: apps, Alerts: apps, Outbox: apps, Teams: apps, Mailer: appmailer.New(cfg.SMTP), BaseURL: cfg.BaseURL,
 		IndexHealth: apps})
 
 	// bacen_refined: rule-based events for atos and comunicados.

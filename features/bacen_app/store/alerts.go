@@ -62,8 +62,8 @@ WHERE alert_id = ? AND account_id = ? AND deleted_at IS NULL`, alertID, accountI
 // Alerts implements output.AlertRepo (with unread counts).
 func (s *Store) Alerts(ctx context.Context, accountID int64) ([]domain.Alert, error) {
 	rows, err := s.r.QueryContext(ctx, `SELECT `+alertCols+`,
-  (SELECT COUNT(*) FROM app_alert_hits h WHERE h.alert_id = al.alert_id AND h.read_at IS NULL)
-FROM app_alerts al WHERE account_id = ? AND deleted_at IS NULL ORDER BY name`, accountID)
+  (SELECT COUNT(*) FROM app_alert_hits h `+deliveryJoin+` WHERE h.alert_id = al.alert_id AND d.read_at IS NULL)
+FROM app_alerts al WHERE account_id = ? AND deleted_at IS NULL ORDER BY name`, accountID, accountID)
 	if err != nil {
 		return nil, err
 	}
@@ -153,7 +153,11 @@ func (s *Store) MarkAlertRun(ctx context.Context, alertID int64, now time.Time) 
 }
 
 const hitCols = `h.hit_id, h.alert_id, al.name, h.item_key, h.kind, h.item_date, h.label, h.title, h.link, h.reasons,
-  h.created_at, h.read_at IS NOT NULL`
+  h.created_at, d.read_at IS NOT NULL`
+
+// deliveryJoin attaches the viewer's read and e-mail state (E-D5); its one
+// placeholder is the account id.
+const deliveryJoin = `LEFT JOIN app_alert_deliveries d ON d.hit_id = h.hit_id AND d.account_id = ?`
 
 func scanHits(rows *sql.Rows) ([]output.Hit, error) {
 	defer rows.Close()
@@ -174,7 +178,8 @@ func scanHits(rows *sql.Rows) ([]output.Hit, error) {
 // Hits implements output.AlertRepo: unread first, then newest.
 func (s *Store) Hits(ctx context.Context, accountID int64, limit, offset int) ([]output.Hit, error) {
 	rows, err := s.r.QueryContext(ctx, `SELECT `+hitCols+` FROM app_alert_hits h JOIN app_alerts al ON al.alert_id = h.alert_id
-WHERE al.account_id = ? ORDER BY h.read_at IS NOT NULL, h.item_date DESC, h.hit_id DESC LIMIT ? OFFSET ?`, accountID, limit, offset)
+`+deliveryJoin+`
+WHERE al.account_id = ? ORDER BY d.read_at IS NOT NULL, h.item_date DESC, h.hit_id DESC LIMIT ? OFFSET ?`, accountID, accountID, limit, offset)
 	if err != nil {
 		return nil, err
 	}
@@ -185,44 +190,52 @@ WHERE al.account_id = ? ORDER BY h.read_at IS NOT NULL, h.item_date DESC, h.hit_
 func (s *Store) Unread(ctx context.Context, accountID int64) (int, error) {
 	var n int
 	err := s.r.QueryRowContext(ctx, `SELECT COUNT(*) FROM app_alert_hits h JOIN app_alerts al ON al.alert_id = h.alert_id
-WHERE al.account_id = ? AND al.deleted_at IS NULL AND h.read_at IS NULL`, accountID).Scan(&n)
+`+deliveryJoin+`
+WHERE al.account_id = ? AND al.deleted_at IS NULL AND d.read_at IS NULL`, accountID, accountID).Scan(&n)
 	return n, err
 }
 
 // MarkRead implements output.AlertRepo.
 func (s *Store) MarkRead(ctx context.Context, accountID, hitID int64, now time.Time) error {
-	_, err := s.w.ExecContext(ctx, `UPDATE app_alert_hits SET read_at = ? WHERE hit_id = ? AND read_at IS NULL
-AND alert_id IN (SELECT alert_id FROM app_alerts WHERE account_id = ?)`, ts(now), hitID, accountID)
+	_, err := s.w.ExecContext(ctx, `INSERT INTO app_alert_deliveries (hit_id, account_id, read_at)
+SELECT hit_id, ?, ? FROM app_alert_hits WHERE hit_id = ?
+  AND alert_id IN (SELECT alert_id FROM app_alerts WHERE account_id = ?)
+ON CONFLICT (hit_id, account_id) DO UPDATE SET read_at = COALESCE(read_at, excluded.read_at)`,
+		accountID, ts(now), hitID, accountID)
 	return err
 }
 
 // MarkAllRead implements output.AlertRepo.
 func (s *Store) MarkAllRead(ctx context.Context, accountID int64, now time.Time) error {
-	_, err := s.w.ExecContext(ctx, `UPDATE app_alert_hits SET read_at = ? WHERE read_at IS NULL
-AND alert_id IN (SELECT alert_id FROM app_alerts WHERE account_id = ?)`, ts(now), accountID)
+	_, err := s.w.ExecContext(ctx, `INSERT INTO app_alert_deliveries (hit_id, account_id, read_at)
+SELECT hit_id, ?, ? FROM app_alert_hits WHERE alert_id IN (SELECT alert_id FROM app_alerts WHERE account_id = ?)
+ON CONFLICT (hit_id, account_id) DO UPDATE SET read_at = COALESCE(read_at, excluded.read_at)`,
+		accountID, ts(now), accountID)
 	return err
 }
 
 // HitsForDigest implements output.AlertRepo.
 func (s *Store) HitsForDigest(ctx context.Context, accountID int64, freq string, since time.Time) ([]output.Hit, error) {
 	rows, err := s.r.QueryContext(ctx, `SELECT `+hitCols+` FROM app_alert_hits h JOIN app_alerts al ON al.alert_id = h.alert_id
-WHERE al.account_id = ? AND al.frequency = ? AND al.email = 1 AND al.deleted_at IS NULL AND h.emailed_at IS NULL
-  AND h.created_at >= ? ORDER BY al.name, h.item_date DESC`, accountID, freq, ts(since))
+`+deliveryJoin+`
+WHERE al.account_id = ? AND al.frequency = ? AND al.email = 1 AND al.deleted_at IS NULL AND d.emailed_at IS NULL
+  AND h.created_at >= ? ORDER BY al.name, h.item_date DESC`, accountID, accountID, freq, ts(since))
 	if err != nil {
 		return nil, err
 	}
 	return scanHits(rows)
 }
 
-// MarkEmailed implements output.AlertRepo.
-func (s *Store) MarkEmailed(ctx context.Context, hitIDs []int64, now time.Time) error {
+// MarkEmailed implements output.AlertRepo: the hits were e-mailed to the account.
+func (s *Store) MarkEmailed(ctx context.Context, accountID int64, hitIDs []int64, now time.Time) error {
 	tx, err := s.w.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
 	for _, id := range hitIDs {
-		if _, err := tx.ExecContext(ctx, `UPDATE app_alert_hits SET emailed_at = ? WHERE hit_id = ?`, ts(now), id); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO app_alert_deliveries (hit_id, account_id, emailed_at) VALUES (?, ?, ?)
+ON CONFLICT (hit_id, account_id) DO UPDATE SET emailed_at = excluded.emailed_at`, id, accountID, ts(now)); err != nil {
 			return err
 		}
 	}

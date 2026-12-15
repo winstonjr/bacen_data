@@ -26,6 +26,7 @@ type Deps struct {
 	Alerts   output.AlertRepo
 	Outbox   output.OutboxRepo
 	Mailer   output.Mailer
+	Teams    output.TeamRepo // nil disables teams
 	// BaseURL makes e-mail links absolute ("https://…"); empty keeps them relative.
 	BaseURL string
 	Log     *slog.Logger
@@ -46,9 +47,11 @@ type Service struct {
 }
 
 var (
-	_ input.Pages     = (*Service)(nil)
-	_ input.FeedAdmin = (*Service)(nil)
-	_ input.Indexer   = (*Service)(nil)
+	_ input.Pages      = (*Service)(nil)
+	_ input.FeedAdmin  = (*Service)(nil)
+	_ input.Indexer    = (*Service)(nil)
+	_ input.TeamsAdmin = (*Service)(nil)
+	_ input.MyTeam     = (*Service)(nil)
 )
 
 // New builds the service.

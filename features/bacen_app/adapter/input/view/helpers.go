@@ -261,7 +261,7 @@ func user(sh input.Shell) *common.AppUser {
 	if sh.Viewer == nil {
 		return nil
 	}
-	return &common.AppUser{Name: sh.Viewer.Name, Unread: sh.Viewer.Unread}
+	return &common.AppUser{Name: sh.Viewer.Name, Unread: sh.Viewer.Unread, Team: sh.Viewer.Team.TeamID != 0}
 }
 
 func i64(n int64) string { return strconv.FormatInt(n, 10) }
@@ -297,4 +297,11 @@ func splitChange(it domain.Item) (before, after string, ok bool) {
 		return "", "", false
 	}
 	return strings.Cut(it.Detail, it.Change)
+}
+
+func firstNonEmpty(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
 }

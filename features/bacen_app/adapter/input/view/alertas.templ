@@ -282,7 +282,15 @@ templ AlertEdit(f input.AlertForm) {
 	}
 }
 
-templ BkoAccounts(list []domain.Account, emails []output.Email, audit []domain.AuditEntry, link, flash string, errs domain.FieldErrors, email, name string) {
+// AccountForm is the "Nova conta" form state on /bko/contas.
+type AccountForm struct {
+	Email, Name string
+	TeamID      string // "" = no team
+	Role        string
+	Teams       []domain.Team
+}
+
+templ BkoAccounts(list []domain.Account, emails []output.Email, audit []domain.AuditEntry, link, flash string, errs domain.FieldErrors, f AccountForm) {
 	@common.Layout("Contas", common.Nav(common.SectionAccounts)) {
 		<h2 class="text-xl mb-3">Contas do /app</h2>
 		if link != "" {
@@ -299,14 +307,36 @@ templ BkoAccounts(list []domain.Account, emails []output.Email, audit []domain.A
 			<div class="flex flex-wrap -mx-2">
 				<div class="w-full md:w-1/3 px-2 mb-2">
 					<label class="block text-sm font-bold">E-mail</label>
-					<input class="border rounded w-full p-2" type="text" name="email" value={ email }/>
+					<input class="border rounded w-full p-2" type="text" name="email" value={ f.Email }/>
 					@fieldErr(errs, "email")
 				</div>
 				<div class="w-full md:w-1/3 px-2 mb-2">
 					<label class="block text-sm font-bold">Nome</label>
-					<input class="border rounded w-full p-2" type="text" name="name" value={ name }/>
+					<input class="border rounded w-full p-2" type="text" name="name" value={ f.Name }/>
 					@fieldErr(errs, "name")
 				</div>
+				if len(f.Teams) > 0 {
+					<div class="w-full md:w-1/6 px-2 mb-2">
+						<label class="block text-sm font-bold">Equipe</label>
+						<select name="team" class="border rounded w-full p-2">
+							<option value="">nenhuma</option>
+							for _, t := range f.Teams {
+								if t.Active {
+									<option value={ i64(t.ID) } selected?={ f.TeamID == i64(t.ID) }>{ t.Name }</option>
+								}
+							}
+						</select>
+						@fieldErr(errs, "team")
+					</div>
+					<div class="w-full md:w-1/6 px-2 mb-2">
+						<label class="block text-sm font-bold">Papel</label>
+						<select name="role" class="border rounded w-full p-2">
+							<option value="membro" selected?={ f.Role != "admin" }>membro</option>
+							<option value="admin" selected?={ f.Role == "admin" }>admin</option>
+						</select>
+						@fieldErr(errs, "role")
+					</div>
+				}
 			</div>
 			<button class="bg-blue-500 hover:bg-blue-700 text-white py-2 px-4 rounded" type="submit">Criar e gerar link</button>
 		</form>

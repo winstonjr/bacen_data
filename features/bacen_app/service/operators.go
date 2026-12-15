@@ -68,7 +68,7 @@ func (s *Service) EnsureOperator(ctx context.Context, email, name string) (strin
 		return "", false, nil, err
 	}
 	if !found {
-		a, link, errs, err := s.CreateAccount(ctx, email, name)
+		a, link, errs, err := s.CreateAccount(ctx, email, name, 0, "")
 		if err != nil || len(errs) > 0 {
 			return "", false, errs, err
 		}

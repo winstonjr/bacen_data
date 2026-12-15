@@ -71,6 +71,15 @@ func (s *Service) Viewer(ctx context.Context, token string) (*input.Viewer, bool
 		return nil, false, err
 	}
 	v := &input.Viewer{AccountID: acc.ID, Name: acc.Name, Email: acc.Email, CSRF: csrf, Bko: acc.Bko}
+	if s.d.Teams != nil {
+		m, ok, err := s.d.Teams.Membership(ctx, acc.ID)
+		if err != nil {
+			return nil, false, err
+		}
+		if ok && m.TeamActive {
+			v.Team = m
+		}
+	}
 	if s.d.Alerts != nil {
 		if v.Unread, err = s.d.Alerts.Unread(ctx, acc.ID); err != nil {
 			return nil, false, err
@@ -189,7 +198,7 @@ func (s *Service) link(token string) string {
 
 // CreateAccount implements input.AccountsAdmin (L1, L2): it returns the
 // one-time link that sets the password. Accounts have no company (§12).
-func (s *Service) CreateAccount(ctx context.Context, email, name string) (domain.Account, string, domain.FieldErrors, error) {
+func (s *Service) CreateAccount(ctx context.Context, email, name string, teamID int64, role string) (domain.Account, string, domain.FieldErrors, error) {
 	repo, err := s.accounts()
 	if err != nil {
 		return domain.Account{}, "", nil, err
@@ -206,11 +215,30 @@ func (s *Service) CreateAccount(ctx context.Context, email, name string) (domain
 	if a.Name == "" {
 		errs["name"] = "Informe o nome."
 	}
+	if teamID != 0 {
+		if s.d.Teams == nil {
+			return a, "", nil, errNoTeams
+		}
+		if !domain.ValidRole(role) {
+			errs["role"] = domain.ErrInvalidRole.Error() + "."
+		}
+		if _, ok, err := s.d.Teams.Team(ctx, teamID); err != nil {
+			return a, "", nil, err
+		} else if !ok {
+			errs["team"] = "Equipe não encontrada."
+		}
+	}
 	if len(errs) > 0 {
 		return a, "", errs, nil
 	}
-	if a.ID, err = repo.CreateAccount(ctx, a, s.d.Clock.Now()); err != nil {
+	now := s.d.Clock.Now()
+	if a.ID, err = repo.CreateAccount(ctx, a, now); err != nil {
 		return a, "", nil, err
+	}
+	if teamID != 0 {
+		if err := s.d.Teams.AddMember(ctx, teamID, a.ID, role, now); err != nil {
+			return a, "", nil, err
+		}
 	}
 	a.Active = true
 	link, err := s.issueToken(ctx, a.ID, domain.TokenConvite)

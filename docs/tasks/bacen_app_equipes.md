@@ -6,12 +6,12 @@ Spec: `docs/specs/bacen_app_equipes.md` (E1–E23) · Plan: `docs/plans/bacen_ap
 - [x] 0b. Confirm E-D13 (creator keeps a shared alert's history) and E-D14 (`active_since`), then add them to the spec
 
 ## PR 1: teams and per-account delivery state (`feat/equipes-base`)
-- [ ] 1.1 Migration 005: `app_teams` (with `active_since`), `app_team_members`, `app_team_audit`, `app_alert_deliveries` with the copy, drop `read_at`/`emailed_at` (E22)
-- [ ] 1.2 Domain: team name, roles, last-admin rule (E2, E6)
-- [ ] 1.3 Alert reads through `Viewer`; read and e-mail state via deliveries; L1–L20 still pass
-- [ ] 1.4 `/bko/equipes` list, new, team page, members, roles, deactivate/reactivate; `/bko/contas` team and role (E1–E3)
-- [ ] 1.5 `/app/equipe` and the menu entry; remove, role, leave; team audit (E4–E6)
-- [ ] 1.6 Route sweep and CSRF (E23); unread count timing on a live DB copy
+- [x] 1.1 Migration 005: `app_teams` (with `active_since`), `app_team_members`, `app_team_audit`, `app_alert_deliveries` with the copy, drop `read_at`/`emailed_at` (E22)
+- [x] 1.2 Domain: team name, roles, last-admin rule (E2, E6)
+- [x] 1.3 Read and e-mail state via deliveries; L1–L20 still pass (alert reads move to a `Viewer` scope in PR 2, where team alerts need it)
+- [x] 1.4 `/bko/equipes` list, new, team page, members, roles, deactivate/reactivate; `/bko/contas` team and role (E1–E3)
+- [x] 1.5 `/app/equipe` and the menu entry; remove, role, leave; team audit (E4–E6)
+- [x] 1.6 Route sweep and CSRF (E23); unread count timing on a live DB copy
 - [ ] 1.7 Docs (`architecture.md`, `CLAUDE.md`), PR
 
 ## PR 2: team alerts (`feat/equipes-alertas`)

@@ -204,6 +204,8 @@ func (h *handlers) alertsPage(w http.ResponseWriter, r *http.Request, v *input.V
 		flash = "Alerta salvo. Novos itens aparecem como notificações a partir de agora."
 	case "excluido":
 		flash = "Alerta excluído."
+	case "saiu":
+		flash = "Você saiu da equipe. Seus alertas pessoais continuam."
 	}
 	render(w, r, http.StatusOK, view.AlertsPage(p, flash))
 }
@@ -386,13 +388,21 @@ func (h *handlers) renderAccounts(w http.ResponseWriter, r *http.Request, status
 		fail(w, r, err)
 		return
 	}
-	render(w, r, status, view.BkoAccounts(list, emails, audit, link, flash, errs, email, name))
+	f := view.AccountForm{Email: email, Name: name, TeamID: r.PostForm.Get("team"), Role: r.PostForm.Get("role")}
+	if h.teams != nil {
+		if f.Teams, err = h.teams.ListTeams(r.Context()); err != nil {
+			fail(w, r, err)
+			return
+		}
+	}
+	render(w, r, status, view.BkoAccounts(list, emails, audit, link, flash, errs, f))
 }
 
 func (h *handlers) bkoCreateAccount(w http.ResponseWriter, r *http.Request) {
 	_ = r.ParseForm()
 	email, name := r.PostForm.Get("email"), r.PostForm.Get("name")
-	a, link, errs, err := h.accounts.CreateAccount(r.Context(), email, name)
+	teamID, _ := strconv.ParseInt(r.PostForm.Get("team"), 10, 64)
+	a, link, errs, err := h.accounts.CreateAccount(r.Context(), email, name, teamID, r.PostForm.Get("role"))
 	if err != nil {
 		fail(w, r, err)
 		return

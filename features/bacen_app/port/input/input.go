@@ -29,6 +29,9 @@ type Viewer struct {
 	CSRF      string
 	Unread    int
 	Bko       bool // back-office operator
+	// Team is the viewer's team while it is active (zero TeamID = none);
+	// docs/specs/bacen_app_equipes.md.
+	Team domain.Membership
 }
 
 type viewerKey struct{}
@@ -293,7 +296,9 @@ type Auth interface {
 // AccountsAdmin is the back office of accounts (§3.1).
 type AccountsAdmin interface {
 	ListAccounts(ctx context.Context) ([]domain.Account, error)
-	CreateAccount(ctx context.Context, email, name string) (domain.Account, string, domain.FieldErrors, error)
+	// CreateAccount creates the account and, with teamID ≠ 0, adds it to that
+	// team with role (bacen_app_equipes §3.1).
+	CreateAccount(ctx context.Context, email, name string, teamID int64, role string) (domain.Account, string, domain.FieldErrors, error)
 	ResetLink(ctx context.Context, accountID int64) (string, error)
 	SetAccountActive(ctx context.Context, accountID int64, active bool) error
 	RecentEmails(ctx context.Context) ([]output.Email, error)
@@ -301,6 +306,44 @@ type AccountsAdmin interface {
 	// cannot revoke their own (bko_acesso K5).
 	SetOperator(ctx context.Context, actorID, accountID int64, on bool) error
 	RecentAudit(ctx context.Context) ([]domain.AuditEntry, error)
+}
+
+// TeamAdminPage is /bko/equipes/<id>.
+type TeamAdminPage struct {
+	Team    domain.Team
+	Members []domain.Member
+	Audit   []domain.AuditEntry // the last 50 /app actions
+}
+
+// TeamsAdmin is the back office of teams (docs/specs/bacen_app_equipes.md §3.1).
+type TeamsAdmin interface {
+	ListTeams(ctx context.Context) ([]domain.Team, error)
+	CreateTeam(ctx context.Context, name string) (domain.Team, domain.FieldErrors, error)
+	RenameTeam(ctx context.Context, id int64, name string) (domain.FieldErrors, error)
+	TeamAdmin(ctx context.Context, id int64) (TeamAdminPage, bool, error)
+	// AddMember adds an existing account by e-mail; errors are keyed "email" or "role".
+	AddMember(ctx context.Context, teamID int64, email, role string) (int64, domain.FieldErrors, error)
+	// RemoveMember and SetMemberRole skip the last-admin rule (E-D12).
+	RemoveMember(ctx context.Context, teamID, accountID int64) error
+	SetMemberRole(ctx context.Context, teamID, accountID int64, role string) error
+	SetTeamActive(ctx context.Context, id int64, active bool) error
+}
+
+// TeamPage is /app/equipe: members carry no e-mail (§5).
+type TeamPage struct {
+	Shell
+	Team    domain.Membership
+	Members []domain.Member
+}
+
+// MyTeam is the viewer's team in /app (§3.2). Errors meant for the user are
+// domain.ErrLastAdmin, ErrNotAdmin, ErrNotInTeam and ErrInvalidRole.
+type MyTeam interface {
+	// TeamPage is false when the viewer has no active team (404, E-D9).
+	TeamPage(ctx context.Context, v *Viewer) (TeamPage, bool, error)
+	RemoveTeamMember(ctx context.Context, v *Viewer, accountID int64) error
+	SetTeamRole(ctx context.Context, v *Viewer, accountID int64, role string) error
+	LeaveTeam(ctx context.Context, v *Viewer) error
 }
 
 // Operators is what the /bko guard and the bko-operador command need
