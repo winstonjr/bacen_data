@@ -1,6 +1,7 @@
 # Spec: `bacen_app` teams: team alerts, team feeds and tags
 
-Status: **draft 2026-12-10, awaiting review** (E-D1–E-D12 in §6 have an empty Review column).
+Status: **approved 2026-12-15** (E-D1–E-D12). E-D13 and E-D14 were added during planning and approved the same day.
+Plan: `docs/plans/bacen_app_equipes.md`.
 Idea: `docs/ideas/team_accounts.md` (questions answered 2026-12-10). Builds on `docs/specs/bacen_app_alertas.md`,
 including its §12 amendment (accounts have no company; migration 004), and on `docs/specs/bko_acesso.md` (the `/bko`
 guard and audit log). IDs here use the prefix **E**.
@@ -138,7 +139,7 @@ Out:
 
 ## 4. Data model (`bacen_app` migration 005)
 
-- `app_teams(team_id, name, active, created_at, deactivated_at)`, unique `name COLLATE NOCASE`.
+- `app_teams(team_id, name, active, created_at, deactivated_at, active_since)` (E-D14), unique `name COLLATE NOCASE`.
 - `app_team_members(account_id PRIMARY KEY, team_id, role CHECK (role IN ('admin','membro')), added_at)`. The primary
   key on `account_id` is the "one team per account" rule.
 - `app_team_audit(audit_id, team_id, account_id, action, object, created_at)`.
@@ -171,18 +172,20 @@ Out:
 
 | # | Decision | Review |
 |---|---|---|
-| E-D1 | One team per account, or none, enforced by the primary key of `app_team_members` (idea Q3). | |
-| E-D2 | Teams and memberships are created in `/bko` only. Admins in `/app` can remove members, change roles and leave, but not add (idea Q4). | |
-| E-D3 | Any member creates and edits team alerts and team feeds (idea Q2 and Q7). Deleting a team alert or hiding a team feed is limited to its creator or an admin. | |
-| E-D4 | Frequency belongs to the alert. E-mail is a per-member opt-in for team alerts. | |
-| E-D5 | Read and e-mail state move to one per-account table (`app_alert_deliveries`) for personal and team alerts alike, instead of a second path for team alerts only. Existing `read_at` and `emailed_at` are migrated. | |
-| E-D6 | New members see team notifications from the day they joined, not the team's whole history. | |
-| E-D7 | A personal alert can be shared with the team, keeping its notifications. A team alert can't go back to personal; "Duplicar como pessoal" copies it. | |
-| E-D8 | Team feeds live at `/app/feed/equipe/<slug>` and are edited at `/app/equipe/feeds` with the `/bko` editor reused. Slugs are unique per team. | |
-| E-D9 | Team pages answer 404, not 403, to non-members, so their existence doesn't leak. | |
-| E-D10 | Tags: up to 5 per alert, 1–40 characters, case-insensitive, shared on team alerts. `?tag=` filters both alerts and notifications (idea Q6). | |
-| E-D11 | Deactivating a team keeps all its data. Reactivation doesn't backfill notifications for the inactive period. | |
-| E-D12 | The last admin can't leave or be demoted from `/app`. Only the back office can remove them. | |
+| E-D1 | One team per account, or none, enforced by the primary key of `app_team_members` (idea Q3). | Ok |
+| E-D2 | Teams and memberships are created in `/bko` only. Admins in `/app` can remove members, change roles and leave, but not add (idea Q4). | Ok |
+| E-D3 | Any member creates and edits team alerts and team feeds (idea Q2 and Q7). Deleting a team alert or hiding a team feed is limited to its creator or an admin. | Ok |
+| E-D4 | Frequency belongs to the alert. E-mail is a per-member opt-in for team alerts. | Ok |
+| E-D5 | Read and e-mail state move to one per-account table (`app_alert_deliveries`) for personal and team alerts alike, instead of a second path for team alerts only. Existing `read_at` and `emailed_at` are migrated. | ok |
+| E-D6 | New members see team notifications from the day they joined, not the team's whole history. | Ok |
+| E-D7 | A personal alert can be shared with the team, keeping its notifications. A team alert can't go back to personal; "Duplicar como pessoal" copies it. | Ok |
+| E-D8 | Team feeds live at `/app/feed/equipe/<slug>` and are edited at `/app/equipe/feeds` with the `/bko` editor reused. Slugs are unique per team. | Ok |
+| E-D9 | Team pages answer 404, not 403, to non-members, so their existence doesn't leak. | Ok |
+| E-D10 | Tags: up to 5 per alert, 1–40 characters, case-insensitive, shared on team alerts. `?tag=` filters both alerts and notifications (idea Q6). | ok |
+| E-D11 | Deactivating a team keeps all its data. Reactivation doesn't backfill notifications for the inactive period. | ok |
+| E-D12 | The last admin can't leave or be demoted from `/app`. Only the back office can remove them. | ok |
+| E-D13 | The new-member cutoff (E-D6) doesn't apply to the alert's creator, so sharing a personal alert never hides its history from the creator (E13). | ok |
+| E-D14 | `app_teams.active_since` is set at creation and on reactivation. A team alert is evaluated from `max(alert created, active_since) − 1 day`, which implements E-D11. | ok |
 
 ## 7. Acceptance Tests
 
