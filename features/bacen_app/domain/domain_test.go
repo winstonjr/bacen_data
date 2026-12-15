@@ -227,6 +227,28 @@ func TestCapitalChange(t *testing.T) {
 	assert.Equal(t, "1.234.567,89%", FormatPercent(1234567.891))
 }
 
+// A42: bacen_dou v6 flags become a warning on the card.
+func TestCapitalAviso(t *testing.T) {
+	row := func(de, para *float64, flags string) Decision {
+		return GroupDecisions([]DOURow{{PageID: 1, Ordem: 1, Tipo: "capital", DataPublicacao: "2024-02-19",
+			CapitalDe: de, CapitalPara: para, Orgao: "deorf", Assunto: "alteração do capital", Flags: flags}})[0]
+	}
+	aj := row(f(1305000000), f(1421450000), "capital_ajustado").Item(InstRef{})
+	assert.Equal(t, "Possível informação equivocada: valor lido com correção dos separadores do DOU; confira a publicação", aj.Warning)
+	assert.Equal(t, "+R$ 116.450.000,00 (+8,92%)", aj.Change)
+
+	big := row(f(1000000), f(5000000), "capital_ajustado").Item(InstRef{})
+	assert.Equal(t, "+R$ 4.000.000,00 (+400,00%)", big.Change)
+	assert.False(t, big.ChangeHighlight, "a possibly wrong change is never highlighted")
+
+	sus := row(nil, nil, "capital_suspeito").Item(InstRef{})
+	assert.Contains(t, sus.Warning, "valores do DOU incoerentes")
+	assert.Empty(t, sus.Change)
+	inc := row(nil, nil, "cnpj_unknown,capital_incompleto").Item(InstRef{})
+	assert.Contains(t, inc.Warning, "texto do capital incompleto")
+	assert.Empty(t, row(f(1), f(2), "cnpj_unknown").Item(InstRef{}).Warning)
+}
+
 func TestRegistryTextsAndShortName(t *testing.T) {
 	assert.Equal(t, "Banco Pine voltou à lista do Crédito do Trabalhador",
 		RegistryEventText("credito_trabalhador.rehabilitacao", "Banco Pine", ""))

@@ -4,7 +4,7 @@ Status: approved 2026-12-06; **amendment approved 2026-12-07: BCB decisions from
 (written 2026-12-07 overnight and implemented before review; approved as written): classified events from
 `bacen_refined`** (§3, §4.3–§4.5, §4.7, §4.9, A31–A36, marked *Eventos*). **Third amendment, approved 2026-12-14 (C-D2 and
 C-D6 changed in review): the amount and percentage of each capital change** (§4.4, §4.7, §7 F8, §12, A37–A41,
-marked *Capital*). (§2–§4, §6–§8,
+marked *Capital*); A42 added 2026-12-14 with the DOU parser v6 flags (`docs/specs/bacen_dou.md` §12). (§2–§4, §6–§8,
 A25–A30, marked *DOU*). Idea and decisions: `docs/ideas/app_frontend.md` (F1–F5). Wireframes:
 https://claude.ai/artifact/FmBgrJwvbgCEGZKz3hkN53. IDs here use the prefix **A**.
 
@@ -465,6 +465,17 @@ Feature: bacen_app, the end-user frontend at /app
     Then the change "+R$ 6.000.000,00 (+600,00%)" of Bmp Money Plus SCD S.A. is highlighted
     And the change "+R$ 50.000.000,00 (+100,00%)" of QI Sociedade de Crédito Direto S.A. is not
     And no capital reduction is highlighted
+
+  @A42 @Capital
+  Scenario: Possibly wrong capital information is marked
+    Given a capital decision flagged capital_ajustado, capital_suspeito or capital_incompleto by bacen_dou
+    Then its card shows "⚠ Possível informação equivocada" with the reason:
+      | flag               | reason                                                              |
+      | capital_ajustado   | valor lido com correção dos separadores do DOU; confira a publicação |
+      | capital_suspeito   | valores do DOU incoerentes; confira a publicação                    |
+      | capital_incompleto | texto do capital incompleto no DOU; confira a publicação            |
+    And a capital_ajustado card still shows the change and percentage, never highlighted
+    And capital_suspeito and capital_incompleto cards show the subject as published, with no change or percentage
 ```
 
 ## 10. Plan outline (detailed in `docs/plans/` once this spec is approved)
@@ -580,3 +591,7 @@ none and keep today's text.
 "de R$ 1.040.000.000,00 para R$ 2.254.266.048,00 · +R$ 1.214.266.048,00 (+116,76%)", highlighted. Bmp Money Plus's
 timeline shows "+R$ 6.000.000,00 (+600,00%)", highlighted; a reduction on 28080769 shows "−R$ 4.590.000,00 (−4,99%)";
 the custom feed `credito-trabalhador-capital` shows the same text.
+
+**Possibly wrong information (A42, 2026-12-14).** A capital decision flagged by `bacen_dou` (parser v6) shows an amber
+line "⚠ Possível informação equivocada: <reason>" under the detail, on every card where the decision appears. A
+`capital_ajustado` change is never highlighted, even above 100%.

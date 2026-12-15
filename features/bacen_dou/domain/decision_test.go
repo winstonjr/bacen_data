@@ -254,3 +254,54 @@ func TestParseWithNext_KeepsCut(t *testing.T) {
 	notCut := ParseWithNext(first+" alteração. Data: 3.3.2021. FULANO DE TAL Chefe", next)
 	assert.False(t, notCut.Cut)
 }
+
+// D17–D22: tolerant capital amounts and their flags (§12, parser v6).
+func TestCapitalAmounts_V6(t *testing.T) {
+	cases := []struct {
+		name, assunto string
+		tipo          string
+		de, para      int64
+		flag          string
+	}{
+		{"D17 R$ R$", "alteração do capital de R$ R$5.100.000,00 para R$7.834.214,25 (AGE de 15.6.2026)", TipoCapital, 510000000, 783421425, ""},
+		{"D17 R$R$", "alteração do capital de R$R$8.002.691.441,85 para R$10.111.406.901,19 (AGE de 24.5.2024)", TipoCapital, 800269144185, 1011140690119, ""},
+		{"D17 R$$", "alteração do capital de R$$4.610.000,00 para R$6.410.000,00", TipoCapital, 461000000, 641000000, ""},
+		{"D17 R$$ space", "alteração do capital de R$$ 4.705.820.880,35 para R$4.812.907.342,28, dentro dos limites", TipoCapital, 470582088035, 481290734228, ""},
+		{"D17 para R$ R$", "alteração do capital de R$1.900.000,00 para R$ R$4.725.000,00", TipoCapital, 190000000, 472500000, ""},
+		{"D17 $ only", "alteração do capital de R$3.810.000,00 para $6.770.000,00 (AC de 17.12.2024)", TipoCapital, 381000000, 677000000, ""},
+		{"D18 glued para", "alteração do capital de R$25.714.222,51para R$32.514.222,51 (AGE de 15.9.2026)", TipoCapital, 2571422251, 3251422251, ""},
+		{"D19 point for comma", "alteração do capital de R$3.000.000,00 para R$8.000.000.00 (AGE de 9.7.2025)", TipoCapital, 300000000, 800000000, ""},
+		{"D19 point for comma, de", "alteração do capital de R$1.557.409.574.27 para R$2.087.259.570,92", TipoCapital, 155740957427, 208725957092, ""},
+		{"D19 comma as thousands", "alteração do capital de R$1.305.000,000,00 para R$1.421.450.000,00", TipoCapital, 130500000000, 142145000000, FlagCapitalAjustado},
+		{"D19 comma as thousands 2", "alteração do capital de R$ 11.627,290,00 para R$ 81.627.297,16", TipoCapital, 1162729000, 8162729716, FlagCapitalAjustado},
+		{"D19 space after comma", "alteração do capital social de R$1.067.294,279,00 para R$1.069.967.757, 00 (AGE de 19.8.2025)", TipoCapital, 106729427900, 106996775700, FlagCapitalAjustado},
+		{"D19 three decimals", "alteração do capital de R$84.056.072,000 para R$87.426.572,000 (AGE de 4.2.2021)", TipoCapital, 8405607200, 8742657200, FlagCapitalAjustado},
+		{"D20 only para", "alteração do capital para R$3.950.000,00", TipoCapital, 0, 395000000, ""},
+		{"D20 aumento para", "aumento de capital para R$4.500.468,90 (AGEs de 29.8", TipoCapital, 0, 450046890, ""},
+		{"D21 cut text", "alteração do capital de R$40.102.774,00 para", TipoCapital, 0, 0, FlagCapitalIncompleto},
+		{"D21 unreadable", "alteração do capital de R$ 1.0000,0 para R$ 2.000,00", TipoCapital, 0, 0, FlagCapitalIncompleto},
+		{"D21b implausible", "alteração do capital de R$ R$1.000,00 para R$ 5.000.000,00", TipoCapital, 0, 0, FlagCapitalSuspeito},
+		{"D21b plausible when well-formed", "alteração do capital de R$4.000.000,00 para R$3.704.000.000,00", TipoCapital, 400000000, 370400000000, ""},
+		{"D22 control citing capital", "alteração do controle direto para a N7 Holding S.A. (CNPJ 41.667.329), decorrente da redução de capital do Banco C6 S.A.", TipoControle, 0, 0, ""},
+		{"D22 capital then control", "alteração do capital e transferência do controle", TipoCapital, 0, 0, ""},
+		{"no amounts at all", "aumento de capital", TipoCapital, 0, 0, ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			as := SplitAssuntos(c.assunto)
+			require.Len(t, as, 1)
+			assert.Equal(t, c.tipo, as[0].Tipo)
+			assert.Equal(t, c.de, as[0].CapitalDe, "de")
+			assert.Equal(t, c.para, as[0].CapitalPara, "para")
+			assert.Equal(t, c.flag, as[0].Flag)
+		})
+	}
+}
+
+// The assunto flags reach the decision once.
+func TestCapitalFlagsOnDecision(t *testing.T) {
+	b := ParsePage("DEPARTAMENTO DE ORGANIZAÇÃO DO SISTEMA FINANCEIRO AVISOS PROCESSOS DECIDIDOS PELO DEPARTAMENTO DE ORGANIZAÇÃO DO SISTEMA FINANCEIRO " +
+		"123456 - Banco Exemplo S.A. (CNPJ 12.345.678). Assunto: alteração do capital de R$1.305.000,000,00 para R$1.421.450.000,00 (AGE de 11.12.2023). Data: 2.1.2024. FULANO Chefe")
+	require.Len(t, b.Decisions, 1)
+	assert.Equal(t, []string{FlagCapitalAjustado}, b.Decisions[0].Flags)
+}
