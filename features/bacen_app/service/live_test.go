@@ -34,7 +34,7 @@ func TestLiveAlertJob(t *testing.T) {
 		Outbox: st, Mailer: &fakeMailer{}})
 	_, err = svc.Index(ctx)
 	require.NoError(t, err)
-	_, link, errs, err := svc.CreateAccount(ctx, "perf@example.com", "Perf")
+	_, link, errs, err := svc.CreateAccount(ctx, "perf@example.com", "Perf", 0, "")
 	require.NoError(t, err)
 	require.Empty(t, errs)
 	session, _, err := svc.SetPassword(ctx, tokenOf(t, link), "senha muito boa")
@@ -72,6 +72,30 @@ func TestLiveAlertJob(t *testing.T) {
 	require.NoError(t, err)
 	t.Logf("second run: %+v in %s", run, time.Since(start))
 	_ = input.AlertRun{}
+
+	// bacen_app_equipes §5: the unread count stays under 20 ms with 1,000
+	// hits per account, half of them read (one delivery row each).
+	var hits int
+	require.NoError(t, db.Read.QueryRow(`SELECT COUNT(*) FROM app_alert_hits`).Scan(&hits))
+	for i := hits; i < 1000; i++ {
+		now := time.Now().UTC().Format(time.RFC3339)
+		_, err = db.Write.Exec(`INSERT INTO app_alert_hits (alert_id, item_key, kind, item_date, label, created_at)
+VALUES ((SELECT MIN(alert_id) FROM app_alerts), ?, 'atos', ?, 'perf', ?)`, fmt.Sprintf("perf:%d", i), now, now)
+		require.NoError(t, err)
+	}
+	_, err = db.Write.Exec(`INSERT OR IGNORE INTO app_alert_deliveries (hit_id, account_id, read_at)
+SELECT hit_id, ?, ? FROM app_alert_hits WHERE hit_id % 2 = 0`, v.AccountID, time.Now().UTC().Format(time.RFC3339))
+	require.NoError(t, err)
+	const rounds = 20
+	start = time.Now()
+	var unread int
+	for i := 0; i < rounds; i++ {
+		unread, err = st.Unread(ctx, v.AccountID)
+		require.NoError(t, err)
+	}
+	per := time.Since(start) / rounds
+	t.Logf("unread count: %d in %s per call", unread, per)
+	require.Less(t, per, 20*time.Millisecond)
 }
 
 type realClock struct{}

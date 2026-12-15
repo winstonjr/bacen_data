@@ -10,6 +10,7 @@ const (
 	SectionAppFeeds = "app-feeds"
 	SectionRefined  = "refined"
 	SectionAccounts = "contas"
+	SectionTeams    = "equipes"
 )
 
 // navSections is the app-wide sidebar, in display order. Features add their
@@ -26,6 +27,7 @@ var navSections = []struct {
 	{SectionAppFeeds, NavItem{Href: "/bko/feeds-personalizados", Icon: "fa-filter", Label: "Feeds personalizados"}},
 	{SectionRefined, NavItem{Href: "/bko/refined", Icon: "fa-tags", Label: "Eventos (refinado)"}},
 	{SectionAccounts, NavItem{Href: "/bko/contas", Icon: "fa-users", Label: "Contas"}},
+	{SectionTeams, NavItem{Href: "/bko/equipes", Icon: "fa-user-friends", Label: "Equipes"}},
 }
 
 // Nav returns the sidebar entries with the given section marked active.

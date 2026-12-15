@@ -57,7 +57,7 @@ func newAlertEnv(t *testing.T, mailOn bool) *alertEnv {
 	clk := &movingClock{t: time.Date(2026, 12, 1, 15, 0, 0, 0, time.UTC)}
 	m := &fakeMailer{on: mailOn}
 	svc := service.New(service.Deps{Index: e.st, Reader: e.st, Feeds: e.st, Clock: clk, RegistryTTL: time.Hour,
-		Accounts: e.st, Alerts: e.st, Outbox: e.st, Mailer: m, BaseURL: "https://monitor.example"})
+		Accounts: e.st, Alerts: e.st, Outbox: e.st, Teams: e.st, Mailer: m, BaseURL: "https://monitor.example"})
 	return &alertEnv{env: e, clk: clk, mail: m, svc: svc}
 }
 
@@ -71,7 +71,7 @@ func tokenOf(t *testing.T, link string) string {
 // signUp creates an account in the back office and sets its password.
 func (a *alertEnv) signUp(email string) (*input.Viewer, string) {
 	a.t.Helper()
-	_, link, errs, err := a.svc.CreateAccount(a.ctx, email, "Ana")
+	_, link, errs, err := a.svc.CreateAccount(a.ctx, email, "Ana", 0, "")
 	require.NoError(a.t, err)
 	require.Empty(a.t, errs)
 	session, problem, err := a.svc.SetPassword(a.ctx, tokenOf(a.t, link), "senha muito boa")
@@ -86,13 +86,13 @@ func (a *alertEnv) signUp(email string) (*input.Viewer, string) {
 // L1, L2, L3, L4, L16.
 func TestAccountsAndSignIn(t *testing.T) {
 	a := newAlertEnv(t, false)
-	acc, link, errs, err := a.svc.CreateAccount(a.ctx, " Ana@Example.com ", "Ana")
+	acc, link, errs, err := a.svc.CreateAccount(a.ctx, " Ana@Example.com ", "Ana", 0, "")
 	require.NoError(t, err)
 	require.Empty(t, errs)
 	assert.Equal(t, "ana@example.com", acc.Email)
 	assert.True(t, strings.HasPrefix(link, "https://monitor.example/app/definir-senha?token="))
 
-	_, _, errs, err = a.svc.CreateAccount(a.ctx, "ana@example.com", "")
+	_, _, errs, err = a.svc.CreateAccount(a.ctx, "ana@example.com", "", 0, "")
 	require.NoError(t, err)
 	assert.Contains(t, errs, "email")
 	assert.Contains(t, errs, "name")

@@ -22,13 +22,16 @@ type Deps struct {
 	Auth     input.Auth
 	Alerts   input.Alerts
 	Accounts input.AccountsAdmin
+	Teams    input.TeamsAdmin // /bko/equipes
+	MyTeam   input.MyTeam     // /app/equipe
 	// SecureCookie marks the session cookie Secure (APP_BASE_URL is https).
 	SecureCookie bool
 }
 
-// RegisterRoutes mounts /app/*, /bko/feeds-personalizados* and /bko/contas*.
+// RegisterRoutes mounts /app/*, /bko/feeds-personalizados*, /bko/contas* and /bko/equipes*.
 func RegisterRoutes(mux *http.ServeMux, d Deps) {
-	h := &handlers{pages: d.Pages, admin: d.Admin, auth: d.Auth, alerts: d.Alerts, accounts: d.Accounts, secure: d.SecureCookie}
+	h := &handlers{pages: d.Pages, admin: d.Admin, auth: d.Auth, alerts: d.Alerts, accounts: d.Accounts, teams: d.Teams,
+		myTeam: d.MyTeam, secure: d.SecureCookie}
 	app := func(pattern string, fn http.HandlerFunc) { mux.Handle(pattern, h.withViewer(fn)) }
 	app("GET /app", h.home)
 	app("GET /app/{$}", h.home)
@@ -40,6 +43,7 @@ func RegisterRoutes(mux *http.ServeMux, d Deps) {
 	app("GET /app/instituicoes", h.institutions)
 	app("GET /app/instituicoes/{raiz}", h.institution)
 	h.registerAlertas(mux, app)
+	h.registerEquipes(mux, app)
 
 	mux.HandleFunc("GET /bko/feeds-personalizados", h.bkoList)
 	mux.HandleFunc("GET /bko/feeds-personalizados/novo", h.bkoNew)
@@ -57,6 +61,8 @@ type handlers struct {
 	auth     input.Auth
 	alerts   input.Alerts
 	accounts input.AccountsAdmin
+	teams    input.TeamsAdmin
+	myTeam   input.MyTeam
 	secure   bool
 }
 

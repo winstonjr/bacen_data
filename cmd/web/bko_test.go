@@ -90,7 +90,7 @@ func bkoRoutes(t *testing.T) [][2]string {
 			return err
 		}
 		for _, m := range bkoRouteRx.FindAllStringSubmatch(string(src), -1) {
-			path := strings.NewReplacer("{id}", "1", "{slug}", "parceiros", "{$}", "").Replace(m[2])
+			path := strings.NewReplacer("{id}", "1", "{conta}", "2", "{slug}", "parceiros", "{$}", "").Replace(m[2])
 			if k := m[1] + " " + path; !seen[k] {
 				seen[k] = true
 				out = append(out, [2]string{m[1], path})

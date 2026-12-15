@@ -248,6 +248,26 @@ type AccountRepo interface {
 	BkoAudit(ctx context.Context, limit int) ([]domain.AuditEntry, error)
 }
 
+// TeamRepo stores teams, their members and the /app team audit
+// (docs/specs/bacen_app_equipes.md §4).
+type TeamRepo interface {
+	CreateTeam(ctx context.Context, name string, now time.Time) (int64, error)
+	TeamNameTaken(ctx context.Context, name string, exceptID int64) (bool, error)
+	RenameTeam(ctx context.Context, id int64, name string) error
+	// SetTeamActive deactivates, or reactivates and moves active_since to now.
+	SetTeamActive(ctx context.Context, id int64, active bool, now time.Time) error
+	Teams(ctx context.Context) ([]domain.Team, error)
+	Team(ctx context.Context, id int64) (domain.Team, bool, error)
+	Members(ctx context.Context, teamID int64) ([]domain.Member, error)
+	// Membership returns the account's team, active or not.
+	Membership(ctx context.Context, accountID int64) (domain.Membership, bool, error)
+	AddMember(ctx context.Context, teamID, accountID int64, role string, now time.Time) error
+	RemoveMember(ctx context.Context, teamID, accountID int64) error
+	SetRole(ctx context.Context, teamID, accountID int64, role string) error
+	RecordTeamAction(ctx context.Context, teamID, accountID int64, action, object string, now time.Time) error
+	TeamAudit(ctx context.Context, teamID int64, limit int) ([]domain.AuditEntry, error)
+}
+
 // Hit is a notification: an item that matched an alert.
 type Hit struct {
 	ID        int64
@@ -282,7 +302,7 @@ type AlertRepo interface {
 	// HitsForDigest returns the hits of the account's alerts with e-mail on and
 	// this frequency created since `since`.
 	HitsForDigest(ctx context.Context, accountID int64, freq string, since time.Time) ([]Hit, error)
-	MarkEmailed(ctx context.Context, hitIDs []int64, now time.Time) error
+	MarkEmailed(ctx context.Context, accountID int64, hitIDs []int64, now time.Time) error
 }
 
 // Email is one message in the outbox.

@@ -185,6 +185,11 @@ created at `/bko/contas` with a one-time link; `/app/entrar`, `/app/sair`, `/app
 need a session (cookie `bacen_sessao`, CSRF token on every signed POST); public pages stay public. Alerts reuse the
 custom-feed rules and evaluation; the alert job runs after every index run.
 
+Teams (`docs/specs/bacen_app_equipes.md`, delivered in four PRs): a team is created at `/bko/equipes` with members
+(one team per account, roles `admin` | `membro`); members see it at `/app/equipe`, where admins remove members and change
+roles and anyone can leave (the last admin can't). `/app` actions go to `app_team_audit`. Read and e-mail state of a
+notification lives per account in `app_alert_deliveries`, so team alerts (next PR) share hits but not read state.
+
 `/bko` access (`docs/specs/bko_acesso.md`): operators are `/app` accounts with `app_accounts.bko = 1` (migration 003,
 plus the audit table `app_bko_audit`). The session cookie has `Path=/`, so one sign-in covers `/app` and `/bko`.
 
@@ -287,6 +292,9 @@ Tables in `raw_bc_rss.db`: `settings` (runtime knobs), `feeds` (registry, seeded
 - `app_custom_feeds` and `app_custom_feed_rules`: custom feeds, append-only versions, one current per slug.
 - Migration 002: `app_accounts`, `app_account_tokens` (one-time links, SHA-256), `app_sessions`, `app_alerts`
   (rules as JSON), `app_alert_hits` (notifications, unique per alert and item), `app_email_outbox`.
+- Migration 005: `app_teams` (with `active_since`, set on creation and reactivation), `app_team_members` (primary key
+  on the account), `app_team_audit`, and `app_alert_deliveries` (per-account `read_at`/`emailed_at`, moved out of
+  `app_alert_hits`; no row = unread).
 
 Read-only views the raw features expose for it: `rss_publicacoes` (`bacen_rss`), `ft_documentos` (`bacen_fulltext`,
 with `pdf_url`), `cad_baas_current` (`bacen_cadastro`).

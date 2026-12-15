@@ -10,11 +10,13 @@ type AppMenuFeed struct {
 type AppUser struct {
 	Name   string
 	Unread int
+	Team   bool // a member of an active team: the menu shows "Equipe"
 }
 
 // App sections accepted by AppLayout.
 const (
 	AppAlertas      = "alertas"
+	AppEquipe       = "equipe"
 
 	AppInicio       = "inicio"
 	AppFeed         = "feed"
@@ -75,6 +77,9 @@ templ AppLayout(title, active, activeFeed string, feeds []AppMenuFeed, q string,
 						<li class={ templ.KV("active", active == AppInstituicoes) }><a href="/app/instituicoes"><i class="fas fa-university"></i> Instituições</a></li>
 						<li class={ templ.KV("active", active == AppNormas) }><a href="/app/normas"><i class="fas fa-balance-scale"></i> Normas</a></li>
 						<li class={ templ.KV("active", active == AppAlertas) }><a href="/app/alertas"><i class="fas fa-bell"></i> Alertas</a></li>
+						if user != nil && user.Team {
+							<li class={ templ.KV("active", active == AppEquipe) }><a href="/app/equipe"><i class="fas fa-users"></i> Equipe</a></li>
+						}
 					</ul>
 				</nav>
 				<main class="app-main">

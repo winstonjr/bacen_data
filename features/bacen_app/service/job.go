@@ -110,7 +110,7 @@ func (s *Service) queue(ctx context.Context, acc domain.Account, kind, subject, 
 	for i, h := range hits {
 		ids[i] = h.ID
 	}
-	return s.d.Alerts.MarkEmailed(ctx, ids, now)
+	return s.d.Alerts.MarkEmailed(ctx, acc.ID, ids, now)
 }
 
 // digests queues the daily and weekly e-mails that are due (L15).
