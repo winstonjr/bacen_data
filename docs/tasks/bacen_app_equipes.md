@@ -33,4 +33,4 @@ Spec: `docs/specs/bacen_app_equipes.md` (E1–E23) · Plan: `docs/plans/bacen_ap
 ## PR 4: tags (`feat/equipes-tags`)
 - [x] 4.1 Migration 008: `app_alert_tags`; domain tag rules (E20)
 - [x] 4.2 Editor tags input with suggestions; chip row; `?tag=` filter (E19, E20)
-- [ ] 4.3 Isolation e2e extended; docs; PR
+- [x] 4.3 Isolation e2e extended; docs; PR

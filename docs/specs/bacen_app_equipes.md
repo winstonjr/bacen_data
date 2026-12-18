@@ -1,6 +1,7 @@
 # Spec: `bacen_app` teams: team alerts, team feeds and tags
 
-Status: **approved 2026-12-15** (E-D1–E-D12). E-D13 and E-D14 were added during planning and approved the same day.
+Status: **implemented 2026-12-18** in four PRs (#31 teams, #32 team alerts, #33 team feeds, #34 tags). Approved
+2026-12-15 (E-D1–E-D12); E-D13 and E-D14 were added during planning and approved the same day.
 Plan: `docs/plans/bacen_app_equipes.md`.
 Idea: `docs/ideas/team_accounts.md` (questions answered 2026-12-10). Builds on `docs/specs/bacen_app_alertas.md`,
 including its §12 amendment (accounts have no company; migration 004), and on `docs/specs/bko_acesso.md` (the `/bko`
