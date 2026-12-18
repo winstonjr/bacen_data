@@ -28,7 +28,7 @@ func registerRoutes(mux *http.ServeMux, status input.Status, ftStatus ftinput.St
 	ftcontroller.RegisterRoutes(mux, ftStatus)
 	cadcontroller.RegisterRoutes(mux, cadStatus)
 	doucontroller.RegisterRoutes(mux, douStatus)
-	appcontroller.RegisterRoutes(mux, appcontroller.Deps{Pages: app, Admin: app, Auth: app, Alerts: app, Accounts: app, Teams: app, MyTeam: app,
+	appcontroller.RegisterRoutes(mux, appcontroller.Deps{Pages: app, Admin: app, Auth: app, Alerts: app, Accounts: app, Teams: app, MyTeam: app, TeamFeeds: app,
 		SecureCookie: secureCookie})
 	refcontroller.RegisterRoutes(mux, refStatus)
 	painelcontroller.RegisterRoutes(mux, painel)

@@ -19,6 +19,9 @@ type MenuFeed struct {
 type Shell struct {
 	Feeds  []MenuFeed
 	Viewer *Viewer // the signed-in user, nil for visitors
+	// TeamFeeds are the published feeds of the viewer's active team, shown
+	// under "Equipe <nome>" in the Feed menu (equipes §3.4).
+	TeamFeeds []MenuFeed
 }
 
 // Viewer is the signed-in user of a request.
@@ -94,6 +97,7 @@ type FeedPage struct {
 // CustomFeedInfo describes a custom feed on its page.
 type CustomFeedInfo struct {
 	Slug, Name, Description string
+	Base                    string // its address: /app/feed/<slug> or /app/feed/equipe/<slug>
 	Institutions            []domain.InstRef
 	Rules                   []string // human-readable rules
 }
@@ -313,6 +317,7 @@ type TeamAdminPage struct {
 	Team    domain.Team
 	Members []domain.Member
 	Audit   []domain.AuditEntry // the last 50 /app actions
+	Feeds   []domain.CustomFeed // the team's feeds, read-only (§3.4)
 }
 
 // TeamsAdmin is the back office of teams (docs/specs/bacen_app_equipes.md §3.1).
@@ -359,6 +364,7 @@ type Operators interface {
 // Suggestion is a one-click alert (§3.3).
 type Suggestion struct {
 	Key, Name, Description string
+	Team                   bool // a team feed: following it makes a team alert
 }
 
 // AlertsPage is /app/alertas.
@@ -414,4 +420,35 @@ type AlertRun struct {
 // AlertJob evaluates alerts and delivers e-mail (§3.5, §3.6).
 type AlertJob interface {
 	RunAlerts(ctx context.Context) (AlertRun, error)
+}
+
+// TeamFeedsPage is /app/equipe/feeds.
+type TeamFeedsPage struct {
+	Shell
+	Feeds []FeedSummary
+}
+
+// TeamFeedForm is the team feed editor at /app/equipe/feeds.
+type TeamFeedForm struct {
+	Shell
+	Feed     domain.CustomFeed
+	PrevSlug string // "" for a new feed
+	Errors   domain.FieldErrors
+	Names    map[string]string
+	Segments []string
+	CanHide  bool
+	Flash    string
+}
+
+// TeamFeeds are the viewer's team feeds (equipes §3.4). Every method answers
+// ok=false, or domain.ErrNotInTeam, for a viewer without an active team.
+type TeamFeeds interface {
+	TeamFeedsPage(ctx context.Context, v *Viewer) (TeamFeedsPage, bool, error)
+	// TeamFeedForm opens the editor; slug "" is a new feed.
+	TeamFeedForm(ctx context.Context, v *Viewer, slug string) (TeamFeedForm, bool, error)
+	// SaveTeamFeed appends a version; hiding it without the right is
+	// domain.ErrCannotHide.
+	SaveTeamFeed(ctx context.Context, v *Viewer, f domain.CustomFeed, prevSlug string) (domain.CustomFeed, domain.FieldErrors, error)
+	// TeamFeed is a published team feed's page, for members only.
+	TeamFeed(ctx context.Context, v *Viewer, slug string, q FeedQuery) (FeedPage, bool, error)
 }

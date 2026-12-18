@@ -86,7 +86,12 @@ templ AlertsPage(p input.AlertsPage, flash string) {
 					<form method="post" action="/app/alertas/sugestao" title={ sg.Description }>
 						@csrf(p.Shell)
 						<input type="hidden" name="key" value={ sg.Key }/>
-						<button class="chip" type="submit"><i class="fas fa-plus"></i> { sg.Name }</button>
+						<button class="chip" type="submit">
+							<i class="fas fa-plus"></i> { sg.Name }
+							if sg.Team {
+								<span class="muted">· equipe</span>
+							}
+						</button>
 					</form>
 				}
 				<a class="chip on" href="/app/alertas/nova"><i class="fas fa-sliders-h"></i> Alerta personalizado</a>
@@ -260,60 +265,7 @@ templ AlertEdit(f input.AlertForm) {
 					}
 				</div>
 			</div>
-			<fieldset>
-				<legend>1. Instituições</legend>
-				<div id="inst-chips">
-					for _, in := range f.Alert.Rules.Institutions {
-						@InstChip(in.Raiz, f.Names[in.Raiz], in.Conglomerado)
-					}
-				</div>
-				@fieldErr(f.Errors, "institutions")
-				<input type="search" name="picker_q" placeholder="Buscar por nome, nome antigo ou CNPJ" style="width:100%;border:1px solid #dae1e7;border-radius:4px;padding:6px 8px;margin-top:8px"
-					hx-get="/app/alertas/instituicoes" hx-trigger="input changed delay:300ms, search" hx-target="#picker-results" hx-include="this"/>
-				<div id="picker-results"></div>
-			</fieldset>
-			<fieldset>
-				<legend>2. Atributos do cadastro (qualquer um)</legend>
-				<label style="font-weight:normal"><input type="checkbox" name="attr_ct" value="1" checked?={ f.Alert.Rules.Attrs.CreditoTrabalhador }/> habilitada no Crédito do Trabalhador</label>
-				<label style="font-weight:normal"><input type="checkbox" name="attr_baas" value="1" checked?={ f.Alert.Rules.Attrs.BaaSProvider }/> provedora de BaaS</label>
-				<div style="margin-top:6px">Porte:
-					for _, s := range domain.Sizes {
-						<label style="display:inline;font-weight:normal;margin-right:8px"><input type="checkbox" name="attr_porte" value={ s } checked?={ has(f.Alert.Rules.Attrs.Sizes, s) }/> { s }</label>
-					}
-				</div>
-				<label>Segmentos</label>
-				<select name="attr_segmento" multiple size="4" style="width:100%">
-					for _, s := range f.Segments {
-						<option value={ s } selected?={ has(f.Alert.Rules.Attrs.Segments, s) }>{ s }</option>
-					}
-				</select>
-			</fieldset>
-			<fieldset>
-				<legend>3. O que entra</legend>
-				<label style="font-weight:normal"><input type="checkbox" name="inc_mencoes" value="1" checked?={ f.Alert.Rules.Include.Mentions }/> publicações que citam a instituição</label>
-				<label style="font-weight:normal"><input type="checkbox" name="inc_cadastro" value="1" checked?={ f.Alert.Rules.Include.Registry }/> eventos do cadastro</label>
-				<label style="font-weight:normal"><input type="checkbox" name="inc_dou" value="1" checked?={ f.Alert.Rules.Include.DOU }/> decisões do BCB no DOU</label>
-				@fieldErr(f.Errors, "include")
-				<div style="font-size:13px;margin-top:6px">Tipos de decisão (nenhum marcado = todos):</div>
-				<div id="dou-tipos" class="checks">
-					for _, t := range domain.DOUTipoOrder {
-						<label><input type="checkbox" name="dou_tipo" value={ t } checked?={ has(f.Alert.Rules.Include.DOUTipos, t) }/> { domain.DOUTipoLabels[t] }</label>
-					}
-				</div>
-			</fieldset>
-			<fieldset>
-				<legend>3b. Eventos classificados (nenhum marcado = desligado)</legend>
-				<div id="eventos" class="checks">
-					for _, e := range domain.EventoFilterOrder {
-						<label><input type="checkbox" name="evento" value={ e } checked?={ has(f.Alert.Rules.Include.Eventos, e) }/> { domain.EventoLabel(e) }</label>
-					}
-				</div>
-				@fieldErr(f.Errors, "eventos")
-			</fieldset>
-			<fieldset>
-				<legend>4. Palavras-chave (qualquer uma, uma por linha)</legend>
-				<textarea name="keywords" rows="3" style="width:100%">{ joinLines(f.Alert.Rules.Keywords) }</textarea>
-			</fieldset>
+			@ruleFields("/app/alertas", f.Alert.Rules, f.Names, f.Segments, f.Errors)
 			<div class="filters">
 				<button class="btn" type="submit">Salvar alerta</button>
 				<button class="btn alt" type="button" hx-post="/app/alertas/previa" hx-include="#alert-form" hx-target="#preview">Prévia (últimos 6 meses)</button>
@@ -479,4 +431,63 @@ templ BkoAccounts(list []domain.Account, emails []output.Email, audit []domain.A
 			</tbody>
 		</table>
 	}
+}
+
+// ruleFields are the four rule groups of the /app editors (alerts and team
+// feeds). base is where the picker and chip routes live, under /app.
+templ ruleFields(base string, r domain.Rules, names map[string]string, segments []string, errs domain.FieldErrors) {
+		<fieldset>
+			<legend>1. Instituições</legend>
+			<div id="inst-chips">
+				for _, in := range r.Institutions {
+					@InstChip(base, in.Raiz, names[in.Raiz], in.Conglomerado)
+				}
+			</div>
+			@fieldErr(errs, "institutions")
+			<input type="search" name="picker_q" placeholder="Buscar por nome, nome antigo ou CNPJ" style="width:100%;border:1px solid #dae1e7;border-radius:4px;padding:6px 8px;margin-top:8px"
+				hx-get={ base + "/instituicoes" } hx-trigger="input changed delay:300ms, search" hx-target="#picker-results" hx-include="this"/>
+			<div id="picker-results"></div>
+		</fieldset>
+		<fieldset>
+			<legend>2. Atributos do cadastro (qualquer um)</legend>
+			<label style="font-weight:normal"><input type="checkbox" name="attr_ct" value="1" checked?={ r.Attrs.CreditoTrabalhador }/> habilitada no Crédito do Trabalhador</label>
+			<label style="font-weight:normal"><input type="checkbox" name="attr_baas" value="1" checked?={ r.Attrs.BaaSProvider }/> provedora de BaaS</label>
+			<div style="margin-top:6px">Porte:
+				for _, s := range domain.Sizes {
+					<label style="display:inline;font-weight:normal;margin-right:8px"><input type="checkbox" name="attr_porte" value={ s } checked?={ has(r.Attrs.Sizes, s) }/> { s }</label>
+				}
+			</div>
+			<label>Segmentos</label>
+			<select name="attr_segmento" multiple size="4" style="width:100%">
+				for _, s := range segments {
+					<option value={ s } selected?={ has(r.Attrs.Segments, s) }>{ s }</option>
+				}
+			</select>
+		</fieldset>
+		<fieldset>
+			<legend>3. O que entra</legend>
+			<label style="font-weight:normal"><input type="checkbox" name="inc_mencoes" value="1" checked?={ r.Include.Mentions }/> publicações que citam a instituição</label>
+			<label style="font-weight:normal"><input type="checkbox" name="inc_cadastro" value="1" checked?={ r.Include.Registry }/> eventos do cadastro</label>
+			<label style="font-weight:normal"><input type="checkbox" name="inc_dou" value="1" checked?={ r.Include.DOU }/> decisões do BCB no DOU</label>
+			@fieldErr(errs, "include")
+			<div style="font-size:13px;margin-top:6px">Tipos de decisão (nenhum marcado = todos):</div>
+			<div id="dou-tipos" class="checks">
+				for _, t := range domain.DOUTipoOrder {
+					<label><input type="checkbox" name="dou_tipo" value={ t } checked?={ has(r.Include.DOUTipos, t) }/> { domain.DOUTipoLabels[t] }</label>
+				}
+			</div>
+		</fieldset>
+		<fieldset>
+			<legend>3b. Eventos classificados (nenhum marcado = desligado)</legend>
+			<div id="eventos" class="checks">
+				for _, e := range domain.EventoFilterOrder {
+					<label><input type="checkbox" name="evento" value={ e } checked?={ has(r.Include.Eventos, e) }/> { domain.EventoLabel(e) }</label>
+				}
+			</div>
+			@fieldErr(errs, "eventos")
+		</fieldset>
+		<fieldset>
+			<legend>4. Palavras-chave (qualquer uma, uma por linha)</legend>
+			<textarea name="keywords" rows="3" style="width:100%">{ joinLines(r.Keywords) }</textarea>
+		</fieldset>
 }

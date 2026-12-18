@@ -137,7 +137,7 @@ func (h *handlers) bkoPick(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 		return
 	}
-	render(w, r, http.StatusOK, view.PickerResults(list))
+	render(w, r, http.StatusOK, view.PickerResults(pickerBase(r), list))
 }
 
 func (h *handlers) bkoChip(w http.ResponseWriter, r *http.Request) {
@@ -147,7 +147,20 @@ func (h *handlers) bkoChip(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	names := h.admin.InstitutionNames(r.Context(), []string{raiz})
-	render(w, r, http.StatusOK, view.InstChip(raiz, names[raiz], false))
+	render(w, r, http.StatusOK, view.InstChip(pickerBase(r), raiz, names[raiz], false))
 }
+
+// pickerBase is where the picker's chip routes live for this request: the
+// /app editors must not call /bko routes, which only operators reach.
+func pickerBase(r *http.Request) string {
+	if strings.HasPrefix(r.URL.Path, "/app/") {
+		return appPickerBase
+	}
+	return "/bko/feeds-personalizados"
+}
+
+// appPickerBase holds the picker routes of the /app editors (alerts and team
+// feeds), for any signed-in user.
+const appPickerBase = "/app/alertas"
 
 func inputPreview() (p input.Preview) { return p }

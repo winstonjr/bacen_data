@@ -21,16 +21,26 @@ func scope(v *input.Viewer) output.Scope {
 func (s *Service) emailOn() bool { return s.d.Mailer != nil && s.d.Mailer.Enabled() }
 
 // suggestions lists the one-click alerts (§3.3, L7): one per published custom
-// feed. Institutions are followed from their own page (§12).
-func (s *Service) suggestions(ctx context.Context) ([]input.Suggestion, error) {
+// feed, global ("feed:") and of the viewer's team ("equipe:", equipes §3.4).
+// Institutions are followed from their own page (§12).
+func (s *Service) suggestions(ctx context.Context, v *input.Viewer) ([]input.Suggestion, error) {
 	var out []input.Suggestion
-	feeds, err := s.d.Feeds.CurrentFeeds(ctx)
-	if err != nil {
-		return nil, err
-	}
-	for _, f := range feeds {
-		if f.Status == domain.StatusPublicado {
-			out = append(out, input.Suggestion{Key: "feed:" + f.Slug, Name: "Seguir " + f.Name, Description: f.Description})
+	for _, scope := range []struct {
+		team   int64
+		prefix string
+	}{{0, "feed:"}, {v.Team.TeamID, "equipe:"}} {
+		if scope.prefix == "equipe:" && scope.team == 0 {
+			continue
+		}
+		feeds, err := s.d.Feeds.CurrentFeeds(ctx, scope.team)
+		if err != nil {
+			return nil, err
+		}
+		for _, f := range feeds {
+			if f.Status == domain.StatusPublicado {
+				out = append(out, input.Suggestion{Key: scope.prefix + f.Slug, Name: "Seguir " + f.Name, Description: f.Description,
+					Team: scope.team != 0})
+			}
 		}
 	}
 	return out, nil
@@ -49,7 +59,7 @@ func (s *Service) AlertsPage(ctx context.Context, v *input.Viewer, pg int) (inpu
 	if p.Shell, err = s.Shell(ctx); err != nil {
 		return p, err
 	}
-	if p.Suggestions, err = s.suggestions(ctx); err != nil {
+	if p.Suggestions, err = s.suggestions(ctx, v); err != nil {
 		return p, err
 	}
 	if p.Alerts, err = s.d.Alerts.Alerts(ctx, scope(v)); err != nil {
@@ -143,23 +153,28 @@ func (s *Service) SaveAlert(ctx context.Context, v *input.Viewer, a domain.Alert
 }
 
 // CreateSuggested implements input.Alerts (L7): a copy of a published custom
-// feed's rules, as an alert.
+// feed's rules, as an alert: personal for a global feed, the team's for a
+// team feed (E18).
 func (s *Service) CreateSuggested(ctx context.Context, v *input.Viewer, key string) (int64, error) {
 	if s.d.Alerts == nil {
 		return 0, errNoAlerts
 	}
+	var team int64
 	slug, ok := strings.CutPrefix(key, "feed:")
 	if !ok {
-		return 0, errors.New("sugestão desconhecida")
+		if slug, ok = strings.CutPrefix(key, "equipe:"); !ok || v.Team.TeamID == 0 {
+			return 0, errors.New("sugestão desconhecida")
+		}
+		team = v.Team.TeamID
 	}
-	f, ok, err := s.d.Feeds.CurrentFeed(ctx, slug)
+	f, ok, err := s.d.Feeds.CurrentFeed(ctx, team, slug)
 	if err != nil {
 		return 0, err
 	}
 	if !ok || f.Status != domain.StatusPublicado {
 		return 0, errors.New("feed não encontrado")
 	}
-	a := domain.Alert{AccountID: v.AccountID, Name: "Seguir " + f.Name, Rules: f.Rules,
+	a := domain.Alert{AccountID: v.AccountID, TeamID: team, Name: "Seguir " + f.Name, Rules: f.Rules,
 		Frequency: domain.FreqImediato, Active: true}
 	return s.d.Alerts.SaveAlert(ctx, scope(v), a, s.d.Clock.Now())
 }

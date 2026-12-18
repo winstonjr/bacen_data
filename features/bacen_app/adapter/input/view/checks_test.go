@@ -32,3 +32,19 @@ func TestCheckboxListsWrap(t *testing.T) {
 	assert.Equal(t, len(domain.DOUTipoOrder), strings.Count(bko, `name="dou_tipo"`))
 	assert.Equal(t, len(domain.EventoFilterOrder), strings.Count(bko, `name="evento"`))
 }
+
+// The /app editors (alerts, team feeds) must call the /app picker routes:
+// /bko answers 403 to anyone who isn't an operator.
+func TestAppEditorsUseAppPicker(t *testing.T) {
+	var b strings.Builder
+	sh := input.Shell{Viewer: &input.Viewer{AccountID: 1, Team: domain.Membership{TeamID: 1, TeamName: "X"}}}
+	rules := domain.Rules{Institutions: []domain.InstRule{{Raiz: "34337707"}}}
+	require.NoError(t, AlertEdit(input.AlertForm{Shell: sh, Alert: domain.Alert{Rules: rules}}).Render(context.Background(), &b))
+	require.NoError(t, TeamFeedEdit(input.TeamFeedForm{Shell: sh, Feed: domain.CustomFeed{Rules: rules}}).Render(context.Background(), &b))
+	require.NoError(t, PickerResults("/app/alertas", []input.PickerResult{{Raiz: "34337707", Nome: "BMP"}}).Render(context.Background(), &b))
+	page := b.String()
+	assert.NotContains(t, page, "/bko/")
+	assert.Contains(t, page, `/app/alertas/chip?raiz=34337707`)
+	assert.Contains(t, page, `/app/alertas/vazio`)
+	assert.Contains(t, page, `/app/alertas/instituicoes`)
+}

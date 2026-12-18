@@ -212,12 +212,14 @@ type Reader interface {
 	NormaTipos(ctx context.Context) ([]string, error)
 }
 
-// FeedRepo stores custom feeds (append-only versions).
+// FeedRepo stores custom feeds (append-only versions). teamID scopes every
+// call: 0 is the back office's global feeds, never a team's (equipes §3.4).
 type FeedRepo interface {
-	CurrentFeeds(ctx context.Context) ([]domain.CustomFeed, error)
-	CurrentFeed(ctx context.Context, slug string) (domain.CustomFeed, bool, error)
+	CurrentFeeds(ctx context.Context, teamID int64) ([]domain.CustomFeed, error)
+	CurrentFeed(ctx context.Context, teamID int64, slug string) (domain.CustomFeed, bool, error)
+	// SaveFeed appends a version in f.TeamID's feeds.
 	SaveFeed(ctx context.Context, f domain.CustomFeed, prevSlug string, now time.Time) (domain.CustomFeed, error)
-	FeedVersions(ctx context.Context, slug string) (int, error)
+	FeedVersions(ctx context.Context, teamID int64, slug string) (int, error)
 }
 
 // Clock tells the time.

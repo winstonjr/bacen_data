@@ -199,6 +199,13 @@ or a team admin deletes it (403 otherwise, 404 outside the team). E-mail for a t
 queues one message per opted-in member; digests run per recipient with that recipient's scope. Leaving a team deletes
 the account's opt-ins and delivery rows for the team's alerts.
 
+Team feeds (PR 3): every `output.FeedRepo` call takes a team id, and 0 means the global feeds only, so global pages,
+the `/bko` editor and suggestions never see a team's feeds. Members edit their team's feeds at `/app/equipe/feeds`
+(an `/app` page sharing the rule fields with the alert editor; any member saves a version, only the current
+version's creator or an admin hides one) and read them at `/app/feed/equipe/<slug>` (404 for non-members, sign-in for
+visitors). The Feed menu lists them under "Equipe <nome>"; "Seguir" on one makes a team alert. The `/app` editors'
+institution picker routes are under `/app/alertas/`, never `/bko`.
+
 `/bko` access (`docs/specs/bko_acesso.md`): operators are `/app` accounts with `app_accounts.bko = 1` (migration 003,
 plus the audit table `app_bko_audit`). The session cookie has `Path=/`, so one sign-in covers `/app` and `/bko`.
 
@@ -305,6 +312,9 @@ Tables in `raw_bc_rss.db`: `settings` (runtime knobs), `feeds` (registry, seeded
   on the account), `app_team_audit`, and `app_alert_deliveries` (per-account `read_at`/`emailed_at`, moved out of
   `app_alert_hits`; no row = unread).
 - Migration 006: `app_alerts.team_id` (null = personal) and `app_alert_email_optin (alert_id, account_id)`.
+- Migration 007: rebuilds `app_custom_feeds` and `app_custom_feed_rules` (SQLite can't drop the table-level
+  `UNIQUE (slug, version)`) with `team_id` and `created_by`; versions and the current version are unique per
+  `(COALESCE(team_id, 0), slug)`.
 
 Read-only views the raw features expose for it: `rss_publicacoes` (`bacen_rss`), `ft_documentos` (`bacen_fulltext`,
 with `pdf_url`), `cad_baas_current` (`bacen_cadastro`).

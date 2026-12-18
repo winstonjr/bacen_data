@@ -13,10 +13,16 @@ import (
 	common "bacen/features/common/view"
 )
 
+// menu is the Feed submenu: the global feeds, then the viewer's team feeds
+// under "Equipe <nome>" (equipes §3.4).
 func menu(sh input.Shell) []common.AppMenuFeed {
-	out := make([]common.AppMenuFeed, len(sh.Feeds))
-	for i, f := range sh.Feeds {
-		out[i] = common.AppMenuFeed{Slug: f.Slug, Name: f.Name}
+	out := make([]common.AppMenuFeed, 0, len(sh.Feeds)+len(sh.TeamFeeds))
+	for _, f := range sh.Feeds {
+		out = append(out, common.AppMenuFeed{Slug: f.Slug, Name: f.Name, Path: "/app/feed/" + f.Slug})
+	}
+	for _, f := range sh.TeamFeeds {
+		out = append(out, common.AppMenuFeed{Slug: f.Slug, Name: f.Name, Path: "/app/feed/equipe/" + f.Slug,
+			Group: "Equipe " + team(sh).TeamName})
 	}
 	return out
 }
@@ -77,7 +83,7 @@ func eventoURL(q input.FeedQuery, evento string) string {
 
 func feedBase(p input.FeedPage) string {
 	if p.Custom != nil {
-		return "/app/feed/" + p.Custom.Slug
+		return p.Custom.Base
 	}
 	return "/app/feed"
 }
@@ -235,9 +241,10 @@ func feedTitle(p input.FeedPage) string {
 	return "Feed"
 }
 
+// feedSlug is the active entry of the Feed submenu: the feed's address.
 func feedSlug(p input.FeedPage) string {
 	if p.Custom != nil {
-		return p.Custom.Slug
+		return p.Custom.Base
 	}
 	return ""
 }

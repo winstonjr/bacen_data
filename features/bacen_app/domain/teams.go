@@ -59,6 +59,18 @@ var (
 	ErrCannotDelete = errors.New("Só quem criou o alerta ou um administrador da equipe pode excluí-lo")
 )
 
+// ErrCannotHide: a team feed hidden by someone who is neither the creator of
+// its current version nor a team admin (403, E-D3).
+var ErrCannotHide = errors.New("Só quem criou a versão atual ou um administrador da equipe pode ocultar este feed")
+
+// CanHideFeed reports whether the account may hide the team feed (E-D3).
+func CanHideFeed(f CustomFeed, accountID int64, m Membership) bool {
+	if f.TeamID == 0 || m.TeamID != f.TeamID {
+		return false
+	}
+	return f.CreatedBy == accountID || m.IsAdmin()
+}
+
 // CanDeleteAlert reports whether the account may delete the alert (E-D3):
 // personal alerts are only ever seen by their owner.
 func CanDeleteAlert(a Alert, accountID int64, m Membership) bool {

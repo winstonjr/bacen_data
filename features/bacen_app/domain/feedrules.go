@@ -27,6 +27,11 @@ type CustomFeed struct {
 	Status      string
 	Version     int
 	Rules       Rules
+	// TeamID is the owning team (0 = the back office's, global;
+	// docs/specs/bacen_app_equipes.md §3.4). CreatedBy is the account that
+	// saved this version (0 from /bko).
+	TeamID    int64
+	CreatedBy int64
 }
 
 // Rules are the four rule groups of a custom feed (§4.5): OR inside a group,

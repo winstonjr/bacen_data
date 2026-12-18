@@ -228,15 +228,28 @@ func contains(s []string, v string) bool {
 
 // Shell implements input.Pages: the published custom feeds for the menu.
 func (s *Service) Shell(ctx context.Context) (input.Shell, error) {
-	feeds, err := s.d.Feeds.CurrentFeeds(ctx)
-	if err != nil {
-		return input.Shell{}, err
-	}
 	sh := input.Shell{Viewer: input.ViewerFrom(ctx)}
+	var err error
+	if sh.Feeds, err = s.menuFeeds(ctx, 0); err != nil {
+		return sh, err
+	}
+	if sh.Viewer != nil && sh.Viewer.Team.TeamID != 0 {
+		sh.TeamFeeds, err = s.menuFeeds(ctx, sh.Viewer.Team.TeamID)
+	}
+	return sh, err
+}
+
+// menuFeeds are the owner's published feeds, by position (0 = global).
+func (s *Service) menuFeeds(ctx context.Context, teamID int64) ([]input.MenuFeed, error) {
+	feeds, err := s.d.Feeds.CurrentFeeds(ctx, teamID)
+	if err != nil {
+		return nil, err
+	}
+	var out []input.MenuFeed
 	for _, f := range feeds {
 		if f.Status == domain.StatusPublicado {
-			sh.Feeds = append(sh.Feeds, input.MenuFeed{Slug: f.Slug, Name: f.Name})
+			out = append(out, input.MenuFeed{Slug: f.Slug, Name: f.Name})
 		}
 	}
-	return sh, nil
+	return out, nil
 }

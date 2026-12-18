@@ -160,6 +160,24 @@ templ BkoTeam(p input.TeamAdminPage, f TeamAdminForm) {
 				</div>
 			</div>
 		</form>
+		<h3 class="mb-2">Feeds da equipe <span class="text-grey-dark text-sm font-normal">(somente leitura; os membros editam em /app/equipe/feeds)</span></h3>
+		<table class="w-full text-sm bg-white border mb-4" id="team-feeds">
+			<thead><tr class="bg-grey-lighter text-left"><th class="p-2">Nome</th><th class="p-2">Endereço</th><th class="p-2">Situação</th><th class="p-2">Versão</th><th class="p-2">Instituições</th></tr></thead>
+			<tbody>
+				for _, f := range p.Feeds {
+					<tr class="border-t">
+						<td class="p-2">{ f.Name }</td>
+						<td class="p-2">/app/feed/equipe/{ f.Slug }</td>
+						<td class="p-2">{ feedStatusLabel(f.Status) }</td>
+						<td class="p-2">{ itoa(f.Version) }</td>
+						<td class="p-2">{ itoa(len(f.Rules.Institutions)) }</td>
+					</tr>
+				}
+				if len(p.Feeds) == 0 {
+					<tr><td class="p-2 text-grey-dark" colspan="5">Nenhum feed ainda.</td></tr>
+				}
+			</tbody>
+		</table>
 		<h3 class="mb-2">Últimas ações no /app</h3>
 		<table class="w-full text-sm bg-white border">
 			<thead><tr class="bg-grey-lighter text-left"><th class="p-2">Quando</th><th class="p-2">Quem</th><th class="p-2">Ação</th><th class="p-2">Objeto</th></tr></thead>
@@ -225,10 +243,118 @@ templ MyTeam(p input.TeamPage, flash, problem string) {
 			<p class="muted">Novos membros são adicionados pela equipe do BACEN Monitor.</p>
 		</div>
 		<div class="card">
+			<h2>Feeds da equipe</h2>
+			<p class="muted">Feeds com as regras da equipe, só para membros.</p>
+			<a class="btn alt" href="/app/equipe/feeds"><i class="fas fa-stream"></i> Feeds da equipe</a>
+		</div>
+		<div class="card">
 			<form method="post" action="/app/equipe/sair">
 				@csrf(p.Shell)
 				<button class="btn alt" type="submit"><i class="fas fa-sign-out-alt"></i> Sair da equipe</button>
 			</form>
 		</div>
+	}
+}
+
+func feedStatusLabel(s string) string {
+	switch s {
+	case domain.StatusPublicado:
+		return "publicado"
+	case domain.StatusOculto:
+		return "oculto"
+	}
+	return "rascunho"
+}
+
+templ TeamFeeds(p input.TeamFeedsPage) {
+	@common.AppLayout("Feeds da equipe", common.AppEquipe, "", menu(p.Shell), "", user(p.Shell)) {
+		<div class="filters" style="justify-content:space-between">
+			<h1 class="page">Feeds da equipe { team(p.Shell).TeamName }</h1>
+			<a class="btn" href="/app/equipe/feeds/nova"><i class="fas fa-plus"></i> Novo feed</a>
+		</div>
+		<p class="sub"><a href="/app/equipe">← Equipe</a> · Publicados aparecem no Feed para todos os membros.</p>
+		<div class="card">
+			if len(p.Feeds) == 0 {
+				<p class="muted">A equipe ainda não tem feeds.</p>
+			} else {
+				<div class="tablewrap">
+					<table class="list" id="team-feeds">
+						<thead><tr><th>Nome</th><th>Endereço</th><th>Situação</th><th>Versões</th><th>Posição</th></tr></thead>
+						<tbody>
+							for _, f := range p.Feeds {
+								<tr>
+									<td><a href={ templ.SafeURL("/app/equipe/feeds/" + f.Slug) }>{ f.Name }</a></td>
+									<td>
+										if f.Status == domain.StatusPublicado {
+											<a href={ templ.SafeURL("/app/feed/equipe/" + f.Slug) }>/app/feed/equipe/{ f.Slug }</a>
+										} else {
+											<span class="muted">/app/feed/equipe/{ f.Slug }</span>
+										}
+									</td>
+									<td>{ feedStatusLabel(f.Status) }</td>
+									<td>{ itoa(f.Versions) }</td>
+									<td>{ itoa(f.Position) }</td>
+								</tr>
+							}
+						</tbody>
+					</table>
+				</div>
+			}
+		</div>
+	}
+}
+
+// TeamFeedEdit is the team feed editor (equipes §3.4): the /bko editor's
+// fields and append-only versions, in the /app look.
+templ TeamFeedEdit(f input.TeamFeedForm) {
+	@common.AppLayout("Feed da equipe", common.AppEquipe, "", menu(f.Shell), "", user(f.Shell)) {
+		<h1 class="page">
+			if f.PrevSlug == "" {
+				Novo feed da equipe
+			} else {
+				{ f.Feed.Name } <span class="muted" style="font-size:15px">versão { itoa(f.Feed.Version) } · { feedStatusLabel(f.Feed.Status) }</span>
+			}
+		</h1>
+		<p class="sub"><a href="/app/equipe/feeds">← Feeds da equipe { team(f.Shell).TeamName }</a></p>
+		if f.Flash != "" {
+			<div class="flash">{ f.Flash }</div>
+		}
+		if len(f.Errors) > 0 {
+			<div class="flash err">Corrija os campos marcados; nada foi salvo.</div>
+		}
+		<form method="post" action="/app/equipe/feeds/salvar" id="feed-form" class="form card">
+			@csrf(f.Shell)
+			<input type="hidden" name="prev_slug" value={ f.PrevSlug }/>
+			<div class="grid2">
+				<div>
+					<label>Nome no menu</label>
+					<input type="text" name="name" value={ f.Feed.Name } maxlength="40" style="width:100%"/>
+					@fieldErr(f.Errors, "name")
+				</div>
+				<div>
+					<label>Endereço (slug)</label>
+					<input type="text" name="slug" value={ f.Feed.Slug } style="width:100%"/>
+					@fieldErr(f.Errors, "slug")
+				</div>
+				<div>
+					<label>Descrição</label>
+					<input type="text" name="description" value={ f.Feed.Description } style="width:100%"/>
+				</div>
+				<div>
+					<label>Posição</label>
+					<input type="number" name="position" value={ itoa(f.Feed.Position) }/>
+				</div>
+			</div>
+			@ruleFields("/app/alertas", f.Feed.Rules, f.Names, f.Segments, f.Errors)
+			<div class="filters">
+				<button class="btn alt" type="submit" name="acao" value="rascunho">Salvar rascunho</button>
+				<button class="btn" type="submit" name="acao" value="publicar">Salvar e publicar</button>
+				if f.CanHide {
+					<button class="btn alt" type="submit" name="acao" value="ocultar">Ocultar</button>
+				}
+				<button class="btn alt" type="button" hx-post="/app/equipe/feeds/previa" hx-include="#feed-form" hx-target="#preview">Prévia (últimos 6 meses)</button>
+			</div>
+		</form>
+		<div id="preview"></div>
 	}
 }

@@ -292,3 +292,90 @@ VALUES (?, 'x:1', 'atos', '2026-12-01T00:00:00Z', 'Comunicado secreto', '2099-01
 	_, body, _ = bia.do("GET", "/app/alertas", nil)
 	assert.NotContains(t, body, ">BMP<")
 }
+
+// TestTeamFeedsE2E: E15–E17 through the real handlers, with two teams, plus
+// the /app institution picker, which must not call /bko routes.
+func TestTeamFeedsE2E(t *testing.T) {
+	a, op := withOperator(t)
+	token := op.csrf("/bko/equipes")
+	team1 := newTeam(t, a, op, token, "Escritório Exemplo")
+	team2 := newTeam(t, a, op, token, "Gestora Exemplo")
+	ana := teamMember(t, a, op, token, "ana@example.com", team1, "admin")
+	bia := teamMember(t, a, op, token, "bia@example.com", team1, "membro")
+	caio := teamMember(t, a, op, token, "caio@example.com", team2, "admin")
+	davi := teamMember(t, a, op, token, "davi@example.com", "", "")
+
+	// E15: Bia publishes "carteira".
+	code, body, _ := bia.do("GET", "/app/equipe", nil)
+	require.Equal(t, http.StatusOK, code)
+	assert.Contains(t, body, `href="/app/equipe/feeds"`)
+	code, body, _ = bia.do("GET", "/app/equipe/feeds/nova", nil)
+	require.Equal(t, http.StatusOK, code)
+	assert.NotContains(t, body, "/bko/", "the /app editor uses /app picker routes")
+	feed := url.Values{"csrf": {bia.csrf("/app/alertas")}, "name": {"Carteira"}, "slug": {"carteira"}, "inst": {"34337707", "41592532"},
+		"inc_mencoes": {"1"}, "acao": {"publicar"}}
+	code, _, hdr := bia.do("POST", "/app/equipe/feeds/salvar", feed)
+	require.Equal(t, http.StatusSeeOther, code)
+	assert.Equal(t, "/app/equipe/feeds/carteira?salvo=1", hdr.Get("Location"))
+	assert.Equal(t, team1, str(t, a.db.Read, `SELECT team_id FROM app_custom_feeds WHERE slug = 'carteira'`))
+
+	_, body, _ = ana.do("GET", "/app/feed", nil)
+	assert.Contains(t, body, "Equipe Escritório Exemplo")
+	assert.Contains(t, body, `href="/app/feed/equipe/carteira"`)
+	code, body, _ = ana.do("GET", "/app/feed/equipe/carteira", nil)
+	require.Equal(t, http.StatusOK, code)
+	assert.Contains(t, body, "Carteira")
+	for _, other := range []*browser{caio, davi} {
+		_, body, _ = other.do("GET", "/app/feed", nil)
+		assert.NotContains(t, body, "carteira")
+		for _, path := range []string{"/app/feed/equipe/carteira", "/app/equipe/feeds/carteira"} {
+			code, _, _ = other.do("GET", path, nil)
+			assert.Equal(t, http.StatusNotFound, code, path)
+		}
+	}
+	code, _, _ = davi.do("GET", "/app/equipe/feeds", nil)
+	assert.Equal(t, http.StatusNotFound, code)
+	feed.Set("csrf", davi.csrf("/app/alertas"))
+	code, _, _ = davi.do("POST", "/app/equipe/feeds/salvar", feed)
+	assert.Equal(t, http.StatusNotFound, code)
+	anon := guardedBrowser(t, a)
+	code, _, hdr = anon.do("GET", "/app/feed/equipe/carteira", nil)
+	assert.Equal(t, http.StatusSeeOther, code)
+	assert.Equal(t, "/app/entrar?next=%2Fapp%2Ffeed%2Fequipe%2Fcarteira", hdr.Get("Location"))
+
+	// E17: Ana saves a new version; Bia may no longer hide it, Ana may.
+	feed.Set("csrf", ana.csrf("/app/alertas"))
+	feed.Set("prev_slug", "carteira")
+	feed.Set("keywords", "capital")
+	code, _, _ = ana.do("POST", "/app/equipe/feeds/salvar", feed)
+	require.Equal(t, http.StatusSeeOther, code)
+	assert.Equal(t, "2", str(t, a.db.Read, `SELECT COUNT(*) FROM app_custom_feeds WHERE slug = 'carteira'`))
+	_, body, _ = bia.do("GET", "/app/equipe/feeds/carteira", nil)
+	assert.NotContains(t, body, `value="ocultar"`)
+	hide := url.Values{"csrf": {bia.csrf("/app/alertas")}, "name": {"Carteira"}, "slug": {"carteira"}, "prev_slug": {"carteira"},
+		"inst": {"34337707"}, "inc_mencoes": {"1"}, "acao": {"ocultar"}}
+	code, _, _ = bia.do("POST", "/app/equipe/feeds/salvar", hide)
+	assert.Equal(t, http.StatusForbidden, code)
+	hide.Set("csrf", ana.csrf("/app/alertas"))
+	code, _, _ = ana.do("POST", "/app/equipe/feeds/salvar", hide)
+	require.Equal(t, http.StatusSeeOther, code)
+	_, body, _ = bia.do("GET", "/app/feed", nil)
+	assert.NotContains(t, body, "/app/feed/equipe/carteira")
+
+	// The back office lists only global feeds; team feeds show on the team page.
+	_, body, _ = op.do("GET", "/bko/feeds-personalizados", nil)
+	assert.NotContains(t, body, "carteira")
+	_, body, _ = op.do("GET", "/bko/equipes/"+team1, nil)
+	assert.Contains(t, body, "/app/feed/equipe/carteira")
+
+	// The /app picker works for a user who is not an operator.
+	code, body, _ = davi.do("GET", "/app/alertas/chip?raiz=34337707", nil)
+	require.Equal(t, http.StatusOK, code)
+	assert.Contains(t, body, `name="inst"`)
+	assert.Contains(t, body, "/app/alertas/vazio")
+	code, _, _ = davi.do("GET", "/app/alertas/vazio", nil)
+	assert.Equal(t, http.StatusOK, code)
+	code, body, _ = davi.do("GET", "/app/alertas/instituicoes?picker_q=bmp", nil)
+	assert.Equal(t, http.StatusOK, code)
+	assert.NotContains(t, body, "/bko/")
+}

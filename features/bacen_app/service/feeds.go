@@ -324,15 +324,21 @@ func (s *Service) CustomFeed(ctx context.Context, slug string, q input.FeedQuery
 	if p.Shell, err = s.Shell(ctx); err != nil {
 		return p, false, err
 	}
-	f, ok, err := s.d.Feeds.CurrentFeed(ctx, slug)
+	f, ok, err := s.d.Feeds.CurrentFeed(ctx, 0, slug)
 	if err != nil || !ok || f.Status != domain.StatusPublicado {
 		return p, false, err
 	}
+	return s.customFeedPage(ctx, p, f, "/app/feed/"+f.Slug)
+}
+
+// customFeedPage fills a published custom feed's page (global or a team's).
+func (s *Service) customFeedPage(ctx context.Context, p input.FeedPage, f domain.CustomFeed, base string) (input.FeedPage, bool, error) {
+	q := p.Query
 	reg, err := s.registry(ctx)
 	if err != nil {
 		return p, false, err
 	}
-	info := &input.CustomFeedInfo{Slug: f.Slug, Name: f.Name, Description: f.Description, Rules: ruleTexts(reg, f.Rules)}
+	info := &input.CustomFeedInfo{Slug: f.Slug, Name: f.Name, Description: f.Description, Base: base, Rules: ruleTexts(reg, f.Rules)}
 	for _, in := range f.Rules.Institutions {
 		info.Institutions = append(info.Institutions, reg.ref(in.Raiz, in.Raiz))
 	}
@@ -405,15 +411,19 @@ func ruleTexts(reg *registry, r domain.Rules) []string {
 	return out
 }
 
-// List implements input.FeedAdmin.
+// List implements input.FeedAdmin: the global feeds only (E17).
 func (s *Service) List(ctx context.Context) ([]input.FeedSummary, error) {
-	feeds, err := s.d.Feeds.CurrentFeeds(ctx)
+	return s.feedSummaries(ctx, 0)
+}
+
+func (s *Service) feedSummaries(ctx context.Context, teamID int64) ([]input.FeedSummary, error) {
+	feeds, err := s.d.Feeds.CurrentFeeds(ctx, teamID)
 	if err != nil {
 		return nil, err
 	}
 	out := make([]input.FeedSummary, 0, len(feeds))
 	for _, f := range feeds {
-		n, err := s.d.Feeds.FeedVersions(ctx, f.Slug)
+		n, err := s.d.Feeds.FeedVersions(ctx, teamID, f.Slug)
 		if err != nil {
 			return nil, err
 		}
@@ -424,12 +434,19 @@ func (s *Service) List(ctx context.Context) ([]input.FeedSummary, error) {
 
 // Get implements input.FeedAdmin.
 func (s *Service) Get(ctx context.Context, slug string) (domain.CustomFeed, bool, error) {
-	return s.d.Feeds.CurrentFeed(ctx, slug)
+	return s.d.Feeds.CurrentFeed(ctx, 0, slug)
 }
 
 // Save implements input.FeedAdmin: validates and appends a new version (A13,
-// A14). prevSlug is the slug being edited ("" for a new feed).
+// A14) of a global feed. prevSlug is the slug being edited ("" for a new feed).
 func (s *Service) Save(ctx context.Context, f domain.CustomFeed, prevSlug string) (domain.CustomFeed, domain.FieldErrors, error) {
+	f.TeamID, f.CreatedBy = 0, 0
+	return s.saveFeed(ctx, f, prevSlug)
+}
+
+// saveFeed validates and appends a version in f.TeamID's feeds; slugs are
+// unique per owner (E16).
+func (s *Service) saveFeed(ctx context.Context, f domain.CustomFeed, prevSlug string) (domain.CustomFeed, domain.FieldErrors, error) {
 	f.Name, f.Slug, f.Description = strings.TrimSpace(f.Name), strings.TrimSpace(f.Slug), strings.TrimSpace(f.Description)
 	var kws []string
 	for _, k := range f.Rules.Keywords {
@@ -443,7 +460,7 @@ func (s *Service) Save(ctx context.Context, f domain.CustomFeed, prevSlug string
 		if slug == prevSlug && prevSlug != "" {
 			return false
 		}
-		_, ok, err := s.d.Feeds.CurrentFeed(ctx, slug)
+		_, ok, err := s.d.Feeds.CurrentFeed(ctx, f.TeamID, slug)
 		if err != nil {
 			lookupErr = err
 		}
