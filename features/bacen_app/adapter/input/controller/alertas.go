@@ -31,6 +31,8 @@ func (h *handlers) registerAlertas(mux *http.ServeMux, app func(string, http.Han
 	app("GET /app/alertas", h.signed(h.alertsPage))
 	app("GET /app/alertas/nova", h.signed(h.newAlert))
 	app("GET /app/alertas/instituicoes", h.signed(h.alertPick))
+	app("GET /app/alertas/chip", h.signed(func(w http.ResponseWriter, r *http.Request, _ *input.Viewer) { h.bkoChip(w, r) }))
+	app("GET /app/alertas/vazio", h.signed(func(http.ResponseWriter, *http.Request, *input.Viewer) {}))
 	app("GET /app/alertas/{id}", h.signed(h.editAlert))
 	app("POST /app/alertas/salvar", h.signed(h.saveAlert))
 	app("POST /app/alertas/sugestao", h.signed(h.suggested))

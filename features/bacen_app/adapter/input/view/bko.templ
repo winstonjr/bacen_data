@@ -92,7 +92,7 @@ templ BkoFeedEdit(f FeedForm) {
 				<legend class="font-bold px-1">1. Instituições</legend>
 				<div id="inst-chips">
 					for _, in := range f.Feed.Rules.Institutions {
-						@InstChip(in.Raiz, f.Names[in.Raiz], in.Conglomerado)
+						@InstChip(bkoFeedsBase, in.Raiz, f.Names[in.Raiz], in.Conglomerado)
 					}
 				</div>
 				@fieldErr(f.Errors, "institutions")
@@ -162,21 +162,26 @@ templ BkoFeedEdit(f FeedForm) {
 	}
 }
 
-templ InstChip(raiz, name string, congl bool) {
+// bkoFeedsBase holds the back-office picker and chip routes.
+const bkoFeedsBase = "/bko/feeds-personalizados"
+
+// InstChip is a chosen institution in an editor; base is where the editor's
+// picker routes live (/bko or /app, which ordinary users can reach).
+templ InstChip(base, raiz, name string, congl bool) {
 	<div class="chipbox inline-block bg-grey-lighter rounded px-2 py-1 mr-2 mb-2 text-sm">
 		<input type="hidden" name="inst" value={ raiz }/>
 		{ name } <span class="text-grey-dark">{ domain.FormatRaiz(raiz) }</span>
 		<label class="ml-2"><input type="checkbox" name={ "congl_" + raiz } value="1" checked?={ congl }/> com o conglomerado prudencial</label>
-		<button type="button" class="ml-2 text-red-dark" title="Remover" hx-get="/bko/feeds-personalizados/vazio" hx-target="closest .chipbox" hx-swap="outerHTML">×</button>
+		<button type="button" class="ml-2 text-red-dark" title="Remover" hx-get={ base + "/vazio" } hx-target="closest .chipbox" hx-swap="outerHTML">×</button>
 	</div>
 }
 
-templ PickerResults(list []input.PickerResult) {
+templ PickerResults(base string, list []input.PickerResult) {
 	<div class="border rounded bg-white" style="max-height:280px;overflow-y:auto">
 		for _, r := range list {
 			<div class="p-2 border-b" data-raiz={ r.Raiz }>
 				<button type="button" class="bg-blue-500 hover:bg-blue-700 text-white text-xs py-1 px-2 rounded mr-2"
-					hx-get={ "/bko/feeds-personalizados/chip?raiz=" + r.Raiz } hx-target="#inst-chips" hx-swap="beforeend">Adicionar</button>
+					hx-get={ base + "/chip?raiz=" + r.Raiz } hx-target="#inst-chips" hx-swap="beforeend">Adicionar</button>
 				<strong>{ r.Nome }</strong> <span class="text-grey-dark">{ domain.FormatRaiz(r.Raiz) } · { r.Segmento }</span>
 				if len(r.OldNames) > 0 {
 					<div class="text-xs text-grey-dark ml-2">antes: { joinNames(r.OldNames) }</div>

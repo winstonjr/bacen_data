@@ -24,6 +24,8 @@ type Deps struct {
 	Accounts input.AccountsAdmin
 	Teams    input.TeamsAdmin // /bko/equipes
 	MyTeam   input.MyTeam     // /app/equipe
+	// TeamFeeds are the team feeds (/app/equipe/feeds, /app/feed/equipe/*).
+	TeamFeeds input.TeamFeeds
 	// SecureCookie marks the session cookie Secure (APP_BASE_URL is https).
 	SecureCookie bool
 }
@@ -31,7 +33,7 @@ type Deps struct {
 // RegisterRoutes mounts /app/*, /bko/feeds-personalizados*, /bko/contas* and /bko/equipes*.
 func RegisterRoutes(mux *http.ServeMux, d Deps) {
 	h := &handlers{pages: d.Pages, admin: d.Admin, auth: d.Auth, alerts: d.Alerts, accounts: d.Accounts, teams: d.Teams,
-		myTeam: d.MyTeam, secure: d.SecureCookie}
+		myTeam: d.MyTeam, teamFeeds: d.TeamFeeds, secure: d.SecureCookie}
 	app := func(pattern string, fn http.HandlerFunc) { mux.Handle(pattern, h.withViewer(fn)) }
 	app("GET /app", h.home)
 	app("GET /app/{$}", h.home)
@@ -44,6 +46,7 @@ func RegisterRoutes(mux *http.ServeMux, d Deps) {
 	app("GET /app/instituicoes/{raiz}", h.institution)
 	h.registerAlertas(mux, app)
 	h.registerEquipes(mux, app)
+	h.registerTeamFeeds(app)
 
 	mux.HandleFunc("GET /bko/feeds-personalizados", h.bkoList)
 	mux.HandleFunc("GET /bko/feeds-personalizados/novo", h.bkoNew)
@@ -56,14 +59,15 @@ func RegisterRoutes(mux *http.ServeMux, d Deps) {
 }
 
 type handlers struct {
-	pages    input.Pages
-	admin    input.FeedAdmin
-	auth     input.Auth
-	alerts   input.Alerts
-	accounts input.AccountsAdmin
-	teams    input.TeamsAdmin
-	myTeam   input.MyTeam
-	secure   bool
+	pages     input.Pages
+	admin     input.FeedAdmin
+	auth      input.Auth
+	alerts    input.Alerts
+	accounts  input.AccountsAdmin
+	teams     input.TeamsAdmin
+	myTeam    input.MyTeam
+	teamFeeds input.TeamFeeds
+	secure    bool
 }
 
 func render(w http.ResponseWriter, r *http.Request, status int, c templ.Component) {

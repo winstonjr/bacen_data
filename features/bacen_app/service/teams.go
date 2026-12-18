@@ -104,6 +104,9 @@ func (s *Service) TeamAdmin(ctx context.Context, id int64) (input.TeamAdminPage,
 	if p.Audit, err = repo.TeamAudit(ctx, id, teamAuditLimit); err != nil {
 		return p, false, err
 	}
+	if p.Feeds, err = s.d.Feeds.CurrentFeeds(ctx, id); err != nil {
+		return p, false, err
+	}
 	return p, true, nil
 }
 

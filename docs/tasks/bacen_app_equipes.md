@@ -21,13 +21,13 @@ Spec: `docs/specs/bacen_app_equipes.md` (E1–E23) · Plan: `docs/plans/bacen_ap
 - [x] 2.4 Per-member read, new-member cutoff, creator exception (E8, E12, E-D13)
 - [x] 2.5 Alert job: one evaluation, per-member e-mail and digests, inactive teams, `active_since` window (E7, E9, E21)
 - [x] 2.6 Leaving cleans opt-ins and deliveries (E14)
-- [ ] 2.7 `/app/alertas` two sections; two-team isolation e2e; PR
+- [x] 2.7 `/app/alertas` two sections; two-team isolation e2e; PR
 
 ## PR 3: team feeds (`feat/equipes-feeds`)
-- [ ] 3.1 Migration 007: `app_custom_feeds.team_id`, unique index per team; global queries stay global (E16)
-- [ ] 3.2 Editor at `/app/equipe/feeds` reusing `BkoFeedEdit`; versions; hide rights (E15, E17)
-- [ ] 3.3 Feed tab group, `/app/feed/equipe/{slug}` (404, sign-in redirect) (E15)
-- [ ] 3.4 "Seguir" on team feeds creates a team alert (E18); `/bko/equipes/<id>` lists team feeds; deactivation (E21)
+- [x] 3.1 Migration 007: `app_custom_feeds.team_id`, unique index per team; global queries stay global (E16)
+- [x] 3.2 Editor at `/app/equipe/feeds` (an `/app` page sharing the rule fields; plan §3.5); versions; hide rights (E15, E17)
+- [x] 3.3 Feed tab group, `/app/feed/equipe/{slug}` (404, sign-in redirect) (E15)
+- [x] 3.4 "Seguir" on team feeds creates a team alert (E18); `/bko/equipes/<id>` lists team feeds; deactivation (E21)
 - [ ] 3.5 Isolation e2e extended; PR
 
 ## PR 4: tags (`feat/equipes-tags`)

@@ -74,7 +74,8 @@ func (s *Store) SetTeamActive(ctx context.Context, id int64, active bool, now ti
 func (s *Store) Teams(ctx context.Context) ([]domain.Team, error) {
 	rows, err := s.r.QueryContext(ctx, `SELECT `+teamCols+`,
   (SELECT COUNT(*) FROM app_team_members m WHERE m.team_id = t.team_id),
-  (SELECT COUNT(*) FROM app_alerts al WHERE al.team_id = t.team_id AND al.deleted_at IS NULL)
+  (SELECT COUNT(*) FROM app_alerts al WHERE al.team_id = t.team_id AND al.deleted_at IS NULL),
+  (SELECT COUNT(*) FROM app_custom_feeds f WHERE f.team_id = t.team_id AND f.version_status = 'current')
 FROM app_teams t ORDER BY t.name COLLATE NOCASE`)
 	if err != nil {
 		return nil, err
@@ -82,12 +83,12 @@ FROM app_teams t ORDER BY t.name COLLATE NOCASE`)
 	defer rows.Close()
 	var out []domain.Team
 	for rows.Next() {
-		var n, alerts int
-		t, err := scanTeam(rows, &n, &alerts)
+		var n, alerts, feeds int
+		t, err := scanTeam(rows, &n, &alerts, &feeds)
 		if err != nil {
 			return nil, err
 		}
-		t.Members, t.Alerts = n, alerts
+		t.Members, t.Alerts, t.Feeds = n, alerts, feeds
 		out = append(out, t)
 	}
 	return out, rows.Err()

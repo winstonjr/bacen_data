@@ -4,6 +4,8 @@ package view
 type AppMenuFeed struct {
 	Slug string
 	Name string
+	Path  string // its page; activeFeed is compared with it
+	Group string // a heading shown before the first feed of a group ("Equipe <nome>")
 }
 
 // AppUser is the signed-in user shown in the top bar (nil for visitors).
@@ -67,9 +69,12 @@ templ AppLayout(title, active, activeFeed string, feeds []AppMenuFeed, q string,
 							<a href="/app/feed"><i class="fas fa-stream"></i> Feed</a>
 							<ul class="app-submenu">
 								<li class={ templ.KV("active", active == AppFeed && activeFeed == "") }><a href="/app/feed">Todos</a></li>
-								for _, f := range feeds {
-									<li class={ templ.KV("active", active == AppFeed && activeFeed == f.Slug) }>
-										<a href={ templ.SafeURL("/app/feed/" + f.Slug) }>{ f.Name }</a>
+								for i, f := range feeds {
+									if f.Group != "" && (i == 0 || feeds[i-1].Group != f.Group) {
+										<li class="app-submenu-group">{ f.Group }</li>
+									}
+									<li class={ templ.KV("active", active == AppFeed && activeFeed == f.Path) }>
+										<a href={ templ.SafeURL(f.Path) }>{ f.Name }</a>
 									</li>
 								}
 							</ul>

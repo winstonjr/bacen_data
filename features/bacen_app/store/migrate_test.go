@@ -131,3 +131,77 @@ VALUES (1, 'Minha empresa', '{"Institutions":[{"Raiz":"34337707","Conglomerado":
 	assert.Equal(t, "Minha empresa", alerts[0].Name)
 	assert.Equal(t, []domain.InstRule{{Raiz: "34337707"}}, alerts[0].Rules.Institutions)
 }
+
+// docs/specs/bacen_app_equipes.md E16: migration 007 keeps the global feeds
+// and their rules (in order); slugs and versions become unique per owner, and
+// global queries never return a team feed.
+func TestMigration007(t *testing.T) {
+	ctx := context.Background()
+	db, err := sqlite.Open(ctx, filepath.Join(t.TempDir(), "app.db"))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = db.Close() })
+	migrateBefore(t, db, "007")
+	s := New(db)
+	now := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
+	rules := domain.Rules{Institutions: []domain.InstRule{{Raiz: "34337707"}, {Raiz: "11111111", Conglomerado: true}},
+		Keywords: []string{"b", "a"}, Include: domain.Include{Mentions: true}}
+	// Before 007 the store's columns are not there yet, so write the old shape.
+	for v, status := range []string{"rascunho", "publicado"} {
+		vs := "deprecated"
+		if v == 1 {
+			vs = "current"
+		}
+		res, err := db.Write.Exec(`INSERT INTO app_custom_feeds (slug, version, name, status, version_status, created_at)
+VALUES ('parceiros', ?, 'Parceiros', ?, ?, ?)`, v+1, status, vs, now.Format(time.RFC3339))
+		require.NoError(t, err)
+		id, _ := res.LastInsertId()
+		for _, r := range [][3]string{{"instituicao", "34337707", ""}, {"instituicao", "11111111", "conglomerado"},
+			{"palavra", "b", ""}, {"palavra", "a", ""}, {"inclui", "mencoes", ""}} {
+			_, err = db.Write.Exec(`INSERT INTO app_custom_feed_rules (feed_id, grupo, valor, opcao) VALUES (?, ?, ?, ?)`, id, r[0], r[1], r[2])
+			require.NoError(t, err)
+		}
+	}
+	require.NoError(t, s.Migrate(ctx))
+
+	f, ok, err := s.CurrentFeed(ctx, 0, "parceiros")
+	require.NoError(t, err)
+	require.True(t, ok)
+	assert.Equal(t, 2, f.Version)
+	assert.Equal(t, rules, f.Rules)
+	n, err := s.FeedVersions(ctx, 0, "parceiros")
+	require.NoError(t, err)
+	assert.Equal(t, 2, n)
+
+	// A team reuses the global slug; versions count per owner.
+	_, err = db.Write.Exec(`INSERT INTO app_teams (name, active, created_at, active_since) VALUES ('Escritório', 1, ?, ?)`,
+		now.Format(time.RFC3339), now.Format(time.RFC3339))
+	require.NoError(t, err)
+	team, err := s.SaveFeed(ctx, domain.CustomFeed{TeamID: 1, Slug: "parceiros", Name: "Nossos parceiros",
+		Status: domain.StatusPublicado, Rules: rules}, "", now)
+	require.NoError(t, err)
+	assert.Equal(t, 1, team.Version)
+	global, err := s.CurrentFeeds(ctx, 0)
+	require.NoError(t, err)
+	require.Len(t, global, 1)
+	assert.Equal(t, "Parceiros", global[0].Name, "global queries stay global")
+	f, _, err = s.CurrentFeed(ctx, 0, "parceiros")
+	require.NoError(t, err)
+	assert.Equal(t, "Parceiros", f.Name)
+	mine, err := s.CurrentFeeds(ctx, 1)
+	require.NoError(t, err)
+	require.Len(t, mine, 1)
+	assert.Equal(t, int64(1), mine[0].TeamID)
+
+	// A new team version deprecates only the team's current one.
+	team, err = s.SaveFeed(ctx, domain.CustomFeed{TeamID: 1, Slug: "parceiros", Name: "Nossos parceiros",
+		Status: domain.StatusPublicado, Rules: rules}, "parceiros", now)
+	require.NoError(t, err)
+	assert.Equal(t, 2, team.Version)
+	f, _, _ = s.CurrentFeed(ctx, 0, "parceiros")
+	assert.Equal(t, 2, f.Version, "the global feed is untouched")
+	n, _ = s.FeedVersions(ctx, 1, "parceiros")
+	assert.Equal(t, 2, n)
+	_, err = db.Write.Exec(`INSERT INTO app_custom_feeds (team_id, slug, version, name, status, created_at)
+VALUES (1, 'parceiros', 3, 'x', 'rascunho', ?)`, now.Format(time.RFC3339))
+	assert.Error(t, err, "one current version per team and slug")
+}

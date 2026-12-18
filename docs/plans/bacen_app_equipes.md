@@ -119,8 +119,11 @@ The spec's §4 describes a single "migration 005". Splitting it into 005–008 d
   - `/app/feed/equipe/{slug}`: a separate, more specific route; there is no clash with `/app/feed/{slug}` because the
     paths have different depths.
   - Signed-out visitors are redirected to `/app/entrar?next=…`.
-  - The team feed editor is at `/app/equipe/feeds…`. It renders the `BkoFeedEdit` form with an `action` prefix and no
-    `/bko` layout, so the template gains a `FeedForm.Base` field.
+  - The team feed editor is at `/app/equipe/feeds…`. As built (PR 3), it is an `/app` page (`TeamFeedEdit`) that shares
+    the four rule groups with the alert editor (`ruleFields`) rather than reusing `BkoFeedEdit`, whose `/bko` styling and
+    CSRF field don't fit `/app`. Versions, statuses and validation are the same service code (`saveFeed`).
+  - The picker and chip routes of the `/app` editors live under `/app/alertas/` (`instituicoes`, `chip`, `vazio`). The
+    alert editor used to call `/bko/feeds-personalizados/chip`, which answers 403 to non-operators since `bko_acesso`.
 
 ## 4. Tests (map to scenarios)
 

@@ -10,15 +10,19 @@ import (
 	"bacen/features/bacen_app/domain"
 )
 
-// CurrentFeeds implements output.FeedRepo: the current version of every feed,
-// by position then name.
-func (s *Store) CurrentFeeds(ctx context.Context) ([]domain.CustomFeed, error) {
-	return s.feeds(ctx, `WHERE version_status = 'current' ORDER BY position, name`)
+// ownedBy scopes a feed query to an owner: the global feeds for team 0, a
+// team's otherwise (equipes §3.4). Its placeholder is the team id.
+const ownedBy = `COALESCE(team_id, 0) = ?`
+
+// CurrentFeeds implements output.FeedRepo: the current version of every feed
+// of the owner, by position then name.
+func (s *Store) CurrentFeeds(ctx context.Context, teamID int64) ([]domain.CustomFeed, error) {
+	return s.feeds(ctx, `WHERE version_status = 'current' AND `+ownedBy+` ORDER BY position, name`, teamID)
 }
 
 // CurrentFeed implements output.FeedRepo.
-func (s *Store) CurrentFeed(ctx context.Context, slug string) (domain.CustomFeed, bool, error) {
-	list, err := s.feeds(ctx, `WHERE version_status = 'current' AND slug = ?`, slug)
+func (s *Store) CurrentFeed(ctx context.Context, teamID int64, slug string) (domain.CustomFeed, bool, error) {
+	list, err := s.feeds(ctx, `WHERE version_status = 'current' AND `+ownedBy+` AND slug = ?`, teamID, slug)
 	if err != nil || len(list) == 0 {
 		return domain.CustomFeed{}, false, err
 	}
@@ -26,14 +30,15 @@ func (s *Store) CurrentFeed(ctx context.Context, slug string) (domain.CustomFeed
 }
 
 // FeedVersions implements output.FeedRepo: how many versions a slug has.
-func (s *Store) FeedVersions(ctx context.Context, slug string) (int, error) {
+func (s *Store) FeedVersions(ctx context.Context, teamID int64, slug string) (int, error) {
 	var n int
-	err := s.r.QueryRowContext(ctx, `SELECT COUNT(*) FROM app_custom_feeds WHERE slug = ?`, slug).Scan(&n)
+	err := s.r.QueryRowContext(ctx, `SELECT COUNT(*) FROM app_custom_feeds WHERE `+ownedBy+` AND slug = ?`, teamID, slug).Scan(&n)
 	return n, err
 }
 
 func (s *Store) feeds(ctx context.Context, where string, args ...any) ([]domain.CustomFeed, error) {
-	rows, err := s.r.QueryContext(ctx, `SELECT feed_id, slug, version, name, description, position, status
+	rows, err := s.r.QueryContext(ctx, `SELECT feed_id, slug, version, name, description, position, status,
+  COALESCE(team_id, 0), COALESCE(created_by, 0)
 FROM app_custom_feeds `+where, args...)
 	if err != nil {
 		return nil, err
@@ -43,7 +48,7 @@ FROM app_custom_feeds `+where, args...)
 	for rows.Next() {
 		var f domain.CustomFeed
 		var id int64
-		if err := rows.Scan(&id, &f.Slug, &f.Version, &f.Name, &f.Description, &f.Position, &f.Status); err != nil {
+		if err := rows.Scan(&id, &f.Slug, &f.Version, &f.Name, &f.Description, &f.Position, &f.Status, &f.TeamID, &f.CreatedBy); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -124,16 +129,16 @@ func (s *Store) SaveFeed(ctx context.Context, f domain.CustomFeed, prevSlug stri
 		old = f.Slug
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE app_custom_feeds SET version_status = 'deprecated', deprecated_at = ?
-WHERE slug IN (?, ?) AND version_status = 'current'`, ts(now), old, f.Slug); err != nil {
+WHERE `+ownedBy+` AND slug IN (?, ?) AND version_status = 'current'`, ts(now), f.TeamID, old, f.Slug); err != nil {
 		return f, err
 	}
 	var v sql.NullInt64
-	if err := tx.QueryRowContext(ctx, `SELECT MAX(version) FROM app_custom_feeds WHERE slug = ?`, f.Slug).Scan(&v); err != nil && !errors.Is(err, sql.ErrNoRows) {
+	if err := tx.QueryRowContext(ctx, `SELECT MAX(version) FROM app_custom_feeds WHERE `+ownedBy+` AND slug = ?`, f.TeamID, f.Slug).Scan(&v); err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return f, err
 	}
 	f.Version = int(v.Int64) + 1
-	res, err := tx.ExecContext(ctx, `INSERT INTO app_custom_feeds (slug, version, name, description, position, status, created_at)
-VALUES (?, ?, ?, ?, ?, ?, ?)`, f.Slug, f.Version, f.Name, f.Description, f.Position, f.Status, ts(now))
+	res, err := tx.ExecContext(ctx, `INSERT INTO app_custom_feeds (team_id, slug, version, name, description, position, status, created_at, created_by)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, nullID(f.TeamID), f.Slug, f.Version, f.Name, f.Description, f.Position, f.Status, ts(now), nullID(f.CreatedBy))
 	if err != nil {
 		return f, err
 	}
