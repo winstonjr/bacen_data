@@ -153,7 +153,8 @@ Out:
     those two columns and the index `app_alert_hits_unread` (E-D5).
   - "Unread for account A" means a hit of an alert A can see, created after A's `added_at` for team alerts, with no
     delivery row for A or one with `read_at` empty.
-- `app_alert_tags(alert_id, tag)`, unique `(alert_id, tag COLLATE NOCASE)`, indexed on `tag COLLATE NOCASE`.
+- `app_alert_tags(alert_id, tag, tag_key)`, unique `(alert_id, tag_key)`, indexed on `tag_key`. As built (PR 4), `tag_key`
+  is the Unicode lower case computed in Go, because `COLLATE NOCASE` only folds ASCII ("AÇÃO" ≠ "ação").
 - `app_custom_feeds`: add `team_id INTEGER NULL REFERENCES app_teams`. The current-version unique index becomes
   `(COALESCE(team_id, 0), slug) WHERE version_status = 'current'`.
 

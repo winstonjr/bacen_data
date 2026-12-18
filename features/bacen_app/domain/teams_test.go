@@ -28,3 +28,21 @@ func TestCheckKeepsAdmin(t *testing.T) {
 	two := append(team, Member{AccountID: 3, Role: RoleAdmin})
 	assert.NoError(t, CheckKeepsAdmin(two, 1, ""), "another admin remains")
 }
+
+// E20: tag rules.
+func TestTags(t *testing.T) {
+	assert.Equal(t, []string{"Cliente A", "BMP"}, CleanTags([]string{"  Cliente   A ", "", "cliente a", "BMP", "CLIENTE A"}))
+	assert.Equal(t, TagKey("AÇÃO"), TagKey("ação"), "Unicode case folding")
+	ok := Alert{Name: "x", Frequency: FreqImediato, Rules: Rules{Include: Include{Mentions: true}, Keywords: []string{"k"}}}
+	for _, tags := range [][]string{
+		{"a", "b", "c", "d", "e", "f"},
+		{strings.Repeat("é", 41)},
+		{"a,b"},
+	} {
+		a := ok
+		a.Tags = CleanTags(tags)
+		assert.Contains(t, ValidateAlert(a), "tags", tags)
+	}
+	ok.Tags = []string{"a", "b", "c", "d", strings.Repeat("é", 40)}
+	assert.NotContains(t, ValidateAlert(ok), "tags")
+}

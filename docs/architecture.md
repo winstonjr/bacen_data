@@ -206,6 +206,12 @@ version's creator or an admin hides one) and read them at `/app/feed/equipe/<slu
 visitors). The Feed menu lists them under "Equipe <nome>"; "Seguir" on one makes a team alert. The `/app` editors'
 institution picker routes are under `/app/alertas/`, never `/bko`.
 
+Tags (PR 4): an alert has up to 5 tags in `app_alert_tags` (`tag` as typed, `tag_key` its Unicode lower case from
+`domain.TagKey`, since `COLLATE NOCASE` only folds ASCII). Anyone who can edit an alert edits its tags, so a team
+alert's tags are shared. `/app/alertas?tag=` filters the alert lists and the notifications through the same visibility
+fragments; the chip row and the editor's `<datalist>` suggestions come from `TagsInUse`, scoped the same way. Tags never
+go into e-mails or audit rows.
+
 `/bko` access (`docs/specs/bko_acesso.md`): operators are `/app` accounts with `app_accounts.bko = 1` (migration 003,
 plus the audit table `app_bko_audit`). The session cookie has `Path=/`, so one sign-in covers `/app` and `/bko`.
 
@@ -315,6 +321,7 @@ Tables in `raw_bc_rss.db`: `settings` (runtime knobs), `feeds` (registry, seeded
 - Migration 007: rebuilds `app_custom_feeds` and `app_custom_feed_rules` (SQLite can't drop the table-level
   `UNIQUE (slug, version)`) with `team_id` and `created_by`; versions and the current version are unique per
   `(COALESCE(team_id, 0), slug)`.
+- Migration 008: `app_alert_tags (alert_id, tag, tag_key)`, unique on `(alert_id, tag_key)`.
 
 Read-only views the raw features expose for it: `rss_publicacoes` (`bacen_rss`), `ft_documentos` (`bacen_fulltext`,
 with `pdf_url`), `cad_baas_current` (`bacen_cadastro`).

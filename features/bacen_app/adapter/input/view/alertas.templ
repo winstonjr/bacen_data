@@ -69,7 +69,16 @@ templ AlertsPage(p input.AlertsPage, flash string) {
 		if flash != "" {
 			<div class="flash">{ flash }</div>
 		}
-		if len(p.Alerts) == 0 {
+		if len(p.Tags) > 0 || p.Tag != "" {
+			<div class="filters" id="etiquetas">
+				<span class="muted">Etiquetas:</span>
+				<a class={ "chip", templ.KV("on", p.Tag == "") } href="/app/alertas">Todas</a>
+				for _, t := range p.Tags {
+					<a class={ "chip", templ.KV("on", p.Tag != "" && sameTag(t, p.Tag)) } href={ templ.SafeURL(alertsURL(t, 1)) }>{ t }</a>
+				}
+			</div>
+		}
+		if len(p.Alerts) == 0 && p.Tag == "" {
 			<div class="card" id="comece">
 				<h2>Busque uma instituição para acompanhar</h2>
 				<p class="muted">Na página da instituição, use "Acompanhar" para criar um alerta com um clique.</p>
@@ -124,7 +133,7 @@ templ AlertsPage(p input.AlertsPage, flash string) {
 			@hitRow(p.Shell, h)
 		}
 		if p.HasMore {
-			<div class="more"><a class="btn alt" href={ templ.SafeURL("/app/alertas?pagina=" + itoa(p.Page+1)) }>Mais notificações</a></div>
+			<div class="more"><a class="btn alt" href={ templ.SafeURL(alertsURL(p.Tag, p.Page+1)) }>Mais notificações</a></div>
 		}
 	}
 }
@@ -141,6 +150,9 @@ templ alertTable(sh input.Shell, list []domain.Alert, empty string) {
 						<tr>
 							<td>
 								<a href={ templ.SafeURL("/app/alertas/" + i64(a.ID)) }>{ a.Name }</a>
+								for _, t := range a.Tags {
+									<a class="badge" style="margin-left:4px" href={ templ.SafeURL(alertsURL(t, 1)) }>{ t }</a>
+								}
 								if a.TeamID != 0 {
 									<div class="muted" style="font-size:12px">criado por { a.CreatedBy }</div>
 								}
@@ -233,6 +245,18 @@ templ AlertEdit(f input.AlertForm) {
 			<label>Nome</label>
 			<input type="text" name="name" value={ f.Alert.Name } maxlength="60" style="width:100%"/>
 			@fieldErr(f.Errors, "name")
+			<label>Etiquetas <span class="muted" style="font-weight:normal">(até 5; sem vírgula)</span></label>
+			<div class="filters" id="tags">
+				for _, t := range tagInputs(f.Alert.Tags) {
+					<input type="text" name="tag" value={ t } maxlength="40" list="tags-em-uso" style="width:9em" aria-label="Etiqueta"/>
+				}
+			</div>
+			<datalist id="tags-em-uso">
+				for _, t := range f.TagsInUse {
+					<option value={ t }></option>
+				}
+			</datalist>
+			@fieldErr(f.Errors, "tags")
 			if f.Alert.ID == 0 && team(f.Shell).TeamID != 0 {
 				<label>Dono</label>
 				<div id="dono">

@@ -375,24 +375,28 @@ type AlertsPage struct {
 	Hits        []output.Hit
 	Page        int
 	HasMore     bool
-	EmailOn     bool // the server can send e-mail
+	EmailOn     bool     // the server can send e-mail
+	Tags        []string // the tags in use, for the chip row (equipes §3.5)
+	Tag         string   // the ?tag= filter, "" = all
 }
 
 // AlertForm is the alert editor.
 type AlertForm struct {
 	Shell
-	Alert    domain.Alert
-	Errors   domain.FieldErrors
-	Names    map[string]string
-	Segments []string
-	Preview  *Preview
-	EmailOn  bool
-	Flash    string
+	Alert     domain.Alert
+	Errors    domain.FieldErrors
+	Names     map[string]string
+	Segments  []string
+	Preview   *Preview
+	EmailOn   bool
+	Flash     string
+	TagsInUse []string // suggestions for the tag inputs
 }
 
 // Alerts is the signed-in user's alerts (§3.3–§3.5).
 type Alerts interface {
-	AlertsPage(ctx context.Context, v *Viewer, page int) (AlertsPage, error)
+	// AlertsPage lists the alerts and notifications; tag filters both ("" = all).
+	AlertsPage(ctx context.Context, v *Viewer, page int, tag string) (AlertsPage, error)
 	AlertForm(ctx context.Context, v *Viewer, alertID int64) (AlertForm, bool, error)
 	NewAlertForm(ctx context.Context, v *Viewer) (AlertForm, error)
 	SaveAlert(ctx context.Context, v *Viewer, a domain.Alert) (int64, domain.FieldErrors, error)
