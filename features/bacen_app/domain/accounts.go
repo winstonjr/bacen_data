@@ -106,6 +106,10 @@ type Alert struct {
 	UpdatedAt time.Time
 	LastRunAt time.Time
 	Unread    int // for lists
+	// TeamID is the owning team (0 = personal; docs/specs/bacen_app_equipes.md
+	// §3.3). AccountID is then the member who created it, named in CreatedBy.
+	TeamID    int64
+	CreatedBy string
 }
 
 // ValidateAlert checks an alert before it is saved (L8; the rule groups as in

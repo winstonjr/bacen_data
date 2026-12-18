@@ -60,16 +60,18 @@ func (s *Service) Follow(ctx context.Context, v *input.Viewer, raiz, kind string
 	default:
 		return 0, false, domain.ErrCannotFollow
 	}
-	mine, err := s.d.Alerts.Alerts(ctx, v.AccountID)
+	mine, err := s.d.Alerts.Alerts(ctx, scope(v))
 	if err != nil {
 		return 0, false, err
 	}
 	for _, m := range mine {
-		if domain.SameRules(m.Rules, a.Rules) {
+		// L-D8 per owner: "Acompanhar" creates a personal alert, so only the
+		// viewer's personal alerts count as the same one (equipes §3.3).
+		if m.TeamID == 0 && domain.SameRules(m.Rules, a.Rules) {
 			return m.ID, true, nil
 		}
 	}
-	id, err := s.d.Alerts.SaveAlert(ctx, a, s.d.Clock.Now())
+	id, err := s.d.Alerts.SaveAlert(ctx, scope(v), a, s.d.Clock.Now())
 	return id, false, err
 }
 

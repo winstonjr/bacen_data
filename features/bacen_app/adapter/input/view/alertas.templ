@@ -92,50 +92,19 @@ templ AlertsPage(p input.AlertsPage, flash string) {
 				<a class="chip on" href="/app/alertas/nova"><i class="fas fa-sliders-h"></i> Alerta personalizado</a>
 			</div>
 		</div>
-		<div class="card">
-			<h2>Seus alertas</h2>
-			if len(p.Alerts) == 0 {
-				<p class="muted">Você ainda não tem alertas.</p>
-			} else {
-				<div class="tablewrap">
-					<table class="list">
-						<thead><tr><th>Alerta</th><th>Frequência</th><th>E-mail</th><th>Situação</th><th>Não lidas</th><th></th></tr></thead>
-						<tbody>
-							for _, a := range p.Alerts {
-								<tr>
-									<td><a href={ templ.SafeURL("/app/alertas/" + i64(a.ID)) }>{ a.Name }</a></td>
-									<td>{ freqLabel(a.Frequency) }</td>
-									<td>
-										if a.Email {
-											sim
-										} else {
-											<span class="muted">não</span>
-										}
-									</td>
-									<td>
-										if a.Active {
-											ativo
-										} else {
-											<span class="muted">pausado</span>
-										}
-									</td>
-									<td>{ itoa(a.Unread) }</td>
-									<td>
-										<form method="post" action={ templ.SafeURL("/app/alertas/" + i64(a.ID) + "/excluir") }>
-											@csrf(p.Shell)
-											<button class="btn alt" type="submit" title="Excluir alerta"><i class="fas fa-trash"></i></button>
-										</form>
-									</td>
-								</tr>
-							}
-						</tbody>
-					</table>
-				</div>
-			}
+		<div class="card" id="meus-alertas">
+			<h2>Meus alertas</h2>
+			@alertTable(p.Shell, ownedBy(p.Alerts, false), "Você ainda não tem alertas.")
 			if !p.EmailOn {
 				<p class="muted" style="font-size:13px;margin-top:8px">O envio de e-mail não está configurado neste servidor; as notificações aparecem aqui.</p>
 			}
 		</div>
+		if team(p.Shell).TeamID != 0 {
+			<div class="card" id="alertas-equipe">
+				<h2>Alertas da equipe { team(p.Shell).TeamName }</h2>
+				@alertTable(p.Shell, ownedBy(p.Alerts, true), "A equipe ainda não tem alertas. Escolha \"Dono: Equipe\" ao criar um alerta.")
+			</div>
+		}
 		<div class="filters" style="justify-content:space-between">
 			<h2 style="font-size:16px;margin:0">Notificações</h2>
 			<form method="post" action="/app/alertas/notificacoes/lidas">
@@ -155,10 +124,61 @@ templ AlertsPage(p input.AlertsPage, flash string) {
 	}
 }
 
+templ alertTable(sh input.Shell, list []domain.Alert, empty string) {
+	if len(list) == 0 {
+		<p class="muted">{ empty }</p>
+	} else {
+		<div class="tablewrap">
+			<table class="list">
+				<thead><tr><th>Alerta</th><th>Frequência</th><th>E-mail</th><th>Situação</th><th>Não lidas</th><th></th></tr></thead>
+				<tbody>
+					for _, a := range list {
+						<tr>
+							<td>
+								<a href={ templ.SafeURL("/app/alertas/" + i64(a.ID)) }>{ a.Name }</a>
+								if a.TeamID != 0 {
+									<div class="muted" style="font-size:12px">criado por { a.CreatedBy }</div>
+								}
+							</td>
+							<td>{ freqLabel(a.Frequency) }</td>
+							<td>
+								if a.Email {
+									sim
+								} else {
+									<span class="muted">não</span>
+								}
+							</td>
+							<td>
+								if a.Active {
+									ativo
+								} else {
+									<span class="muted">pausado</span>
+								}
+							</td>
+							<td>{ itoa(a.Unread) }</td>
+							<td>
+								if canDelete(sh, a) {
+									<form method="post" action={ templ.SafeURL("/app/alertas/" + i64(a.ID) + "/excluir") }>
+										@csrf(sh)
+										<button class="btn alt" type="submit" title="Excluir alerta"><i class="fas fa-trash"></i></button>
+									</form>
+								}
+							</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+	}
+}
+
 templ hitRow(sh input.Shell, h output.Hit) {
 	<div class="item" style={ hitStyle(h.Read) }>
 		<div class="head">
 			<span class="badge">{ h.AlertName }</span>
+			if h.Team {
+				<span class="muted" style="font-size:12px">equipe</span>
+			}
 			<span class="muted">{ date(h.ItemDate) }</span>
 			if h.Link != "" {
 				<a href={ templ.SafeURL(h.Link) }>{ h.Label }</a>
@@ -190,7 +210,15 @@ templ AlertEdit(f input.AlertForm) {
 				{ f.Alert.Name }
 			}
 		</h1>
-		<p class="sub"><a href="/app/alertas">← Alertas</a></p>
+		<p class="sub">
+			<a href="/app/alertas">← Alertas</a>
+			if f.Alert.TeamID != 0 {
+				· Alerta da equipe { team(f.Shell).TeamName } · criado por { f.Alert.CreatedBy }
+			}
+		</p>
+		if f.Flash != "" {
+			<div class="flash">{ f.Flash }</div>
+		}
 		if len(f.Errors) > 0 {
 			<div class="flash err">Corrija os campos marcados; nada foi salvo.</div>
 		}
@@ -200,6 +228,13 @@ templ AlertEdit(f input.AlertForm) {
 			<label>Nome</label>
 			<input type="text" name="name" value={ f.Alert.Name } maxlength="60" style="width:100%"/>
 			@fieldErr(f.Errors, "name")
+			if f.Alert.ID == 0 && team(f.Shell).TeamID != 0 {
+				<label>Dono</label>
+				<div id="dono">
+					<label style="display:inline;font-weight:normal;margin-right:12px"><input type="radio" name="owner" value="eu" checked?={ f.Alert.TeamID == 0 }/> Só eu</label>
+					<label style="display:inline;font-weight:normal"><input type="radio" name="owner" value="equipe" checked?={ f.Alert.TeamID != 0 }/> Equipe { team(f.Shell).TeamName }</label>
+				</div>
+			}
 			<div class="grid2">
 				<div>
 					<label>Frequência</label>
@@ -212,7 +247,13 @@ templ AlertEdit(f input.AlertForm) {
 				</div>
 				<div>
 					<label>Entrega</label>
-					<label style="font-weight:normal"><input type="checkbox" name="email" value="1" checked?={ f.Alert.Email }/> também por e-mail</label>
+					<label style="font-weight:normal"><input type="checkbox" name="email" value="1" checked?={ f.Alert.Email }/>
+						if f.Alert.TeamID != 0 {
+							também por e-mail para mim
+						} else {
+							também por e-mail
+						}
+					</label>
 					<label style="font-weight:normal"><input type="checkbox" name="active" value="1" checked?={ f.Alert.Active || f.Alert.ID == 0 }/> ativo</label>
 					if !f.EmailOn {
 						<div class="muted" style="font-size:12px">E-mail não configurado neste servidor.</div>
@@ -279,6 +320,19 @@ templ AlertEdit(f input.AlertForm) {
 			</div>
 		</form>
 		<div id="preview"></div>
+		if canShare(f.Shell, f.Alert) {
+			<form method="post" action={ templ.SafeURL("/app/alertas/" + i64(f.Alert.ID) + "/compartilhar") } class="card" id="compartilhar">
+				@csrf(f.Shell)
+				<p class="muted">Compartilhar torna este alerta da equipe { team(f.Shell).TeamName }: todos os membros veem e editam. Não dá para voltar a pessoal.</p>
+				<button class="btn alt" type="submit"><i class="fas fa-users"></i> Compartilhar com a equipe</button>
+			</form>
+		}
+		if f.Alert.TeamID != 0 {
+			<form method="post" action={ templ.SafeURL("/app/alertas/" + i64(f.Alert.ID) + "/duplicar") } class="card" id="duplicar">
+				@csrf(f.Shell)
+				<button class="btn alt" type="submit"><i class="fas fa-copy"></i> Duplicar como pessoal</button>
+			</form>
+		}
 	}
 }
 

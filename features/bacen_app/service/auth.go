@@ -81,7 +81,7 @@ func (s *Service) Viewer(ctx context.Context, token string) (*input.Viewer, bool
 		}
 	}
 	if s.d.Alerts != nil {
-		if v.Unread, err = s.d.Alerts.Unread(ctx, acc.ID); err != nil {
+		if v.Unread, err = s.d.Alerts.Unread(ctx, scope(v)); err != nil {
 			return nil, false, err
 		}
 	}

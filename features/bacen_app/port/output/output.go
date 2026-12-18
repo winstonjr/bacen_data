@@ -282,26 +282,55 @@ type Hit struct {
 	Reasons   string
 	CreatedAt time.Time
 	Read      bool
+	Team      bool // from a team alert
 }
 
-// AlertRepo stores alerts and their notifications.
+// Scope is who reads alerts: the account and, while it is active, its team
+// (docs/specs/bacen_app_equipes.md §3.3, §5). Every alert read goes through it.
+type Scope struct {
+	AccountID int64
+	TeamID    int64     // 0 = no active team
+	AddedAt   time.Time // when the account joined the team (E-D6)
+}
+
+// RunAlert is an alert the job evaluates (§3.5 and equipes §3.3).
+type RunAlert struct {
+	domain.Alert
+	// From is when items start to count: the alert's creation or, for a team
+	// alert, the team's last reactivation if later (E-D14).
+	From time.Time
+	// EmailTo are the accounts that get this alert by e-mail: the owner of a
+	// personal alert with e-mail on, or the opted-in members of a team alert.
+	EmailTo []int64
+}
+
+// AlertRepo stores alerts and their notifications. Reads are scoped: an
+// account sees its personal alerts and the alerts of its active team, and a
+// team alert's hits from when it joined (or all of them, as the creator).
 type AlertRepo interface {
-	SaveAlert(ctx context.Context, a domain.Alert, now time.Time) (int64, error)
-	Alert(ctx context.Context, accountID, alertID int64) (domain.Alert, bool, error)
-	Alerts(ctx context.Context, accountID int64) ([]domain.Alert, error)
-	DeleteAlert(ctx context.Context, accountID, alertID int64, now time.Time) error
-	// ActiveAlerts returns the active alerts of active accounts, with their owner.
-	ActiveAlerts(ctx context.Context) ([]domain.Alert, map[int64]domain.Account, error)
+	// SaveAlert inserts when a.ID is 0, else updates an alert visible in sc.
+	// a.Email is the account's own e-mail choice: the alert's flag when
+	// personal, sc's opt-in when it is a team alert.
+	SaveAlert(ctx context.Context, sc Scope, a domain.Alert, now time.Time) (int64, error)
+	Alert(ctx context.Context, sc Scope, alertID int64) (domain.Alert, bool, error)
+	Alerts(ctx context.Context, sc Scope) ([]domain.Alert, error)
+	DeleteAlert(ctx context.Context, sc Scope, alertID int64, now time.Time) error
+	// ShareAlert moves sc's personal alert to sc's team, keeping its hits.
+	ShareAlert(ctx context.Context, sc Scope, alertID int64, now time.Time) error
+	// ActiveAlerts returns the alerts to evaluate: active alerts of active
+	// accounts and of active teams; recipients holds every account that may get
+	// alert e-mail (digests run per account).
+	ActiveAlerts(ctx context.Context) (alerts []RunAlert, recipients map[int64]domain.Account, err error)
 	// AddHits inserts the hits not seen before for the alert; returns the new ones.
 	AddHits(ctx context.Context, alertID int64, hits []Hit, now time.Time) ([]Hit, error)
 	MarkAlertRun(ctx context.Context, alertID int64, now time.Time) error
-	Hits(ctx context.Context, accountID int64, limit, offset int) ([]Hit, error)
-	Unread(ctx context.Context, accountID int64) (int, error)
-	MarkRead(ctx context.Context, accountID, hitID int64, now time.Time) error
-	MarkAllRead(ctx context.Context, accountID int64, now time.Time) error
-	// HitsForDigest returns the hits of the account's alerts with e-mail on and
-	// this frequency created since `since`.
-	HitsForDigest(ctx context.Context, accountID int64, freq string, since time.Time) ([]Hit, error)
+	Hits(ctx context.Context, sc Scope, limit, offset int) ([]Hit, error)
+	Unread(ctx context.Context, sc Scope) (int, error)
+	MarkRead(ctx context.Context, sc Scope, hitID int64, now time.Time) error
+	MarkAllRead(ctx context.Context, sc Scope, now time.Time) error
+	// HitsForDigest returns sc's hits not yet e-mailed to it, from alerts of
+	// this frequency it gets by e-mail, created since `since`.
+	HitsForDigest(ctx context.Context, sc Scope, freq string, since time.Time) ([]Hit, error)
 	MarkEmailed(ctx context.Context, accountID int64, hitIDs []int64, now time.Time) error
 }
 

@@ -34,7 +34,7 @@ func (s *Service) RunAlerts(ctx context.Context) (input.AlertRun, error) {
 	if s.d.Alerts == nil {
 		return run, nil
 	}
-	alerts, owners, err := s.d.Alerts.ActiveAlerts(ctx)
+	alerts, recipients, err := s.d.Alerts.ActiveAlerts(ctx)
 	if err != nil {
 		return run, err
 	}
@@ -43,8 +43,8 @@ func (s *Service) RunAlerts(ctx context.Context) (input.AlertRun, error) {
 		if err := ctx.Err(); err != nil {
 			return run, err
 		}
-		run.Alerts++
-		items, err := s.evaluate(ctx, domain.CustomFeed{Name: a.Name, Rules: a.Rules}, a.CreatedAt.Add(-lateIndexWindow), 0)
+		run.Alerts++ // a team alert is evaluated once, not once per member (E7)
+		items, err := s.evaluate(ctx, domain.CustomFeed{Name: a.Name, Rules: a.Rules}, a.From.Add(-lateIndexWindow), 0)
 		if err != nil {
 			return run, fmt.Errorf("alert %d: %w", a.ID, err)
 		}
@@ -60,8 +60,15 @@ func (s *Service) RunAlerts(ctx context.Context) (input.AlertRun, error) {
 		if err := s.d.Alerts.MarkAlertRun(ctx, a.ID, now); err != nil {
 			return run, err
 		}
-		if a.Email && a.Frequency == domain.FreqImediato && len(added) > 0 && s.d.Outbox != nil {
-			acc := owners[a.AccountID]
+		if a.Frequency != domain.FreqImediato || len(added) == 0 || s.d.Outbox == nil {
+			continue
+		}
+		// One message per recipient: the owner, or each opted-in member (E9).
+		for _, id := range a.EmailTo {
+			acc, ok := recipients[id]
+			if !ok {
+				continue
+			}
 			subject := fmt.Sprintf("[BACEN Monitor] %s: %d novidade(s)", a.Name, len(added))
 			if err := s.queue(ctx, acc, domain.FreqImediato, subject, s.emailBody(acc, map[string][]output.Hit{a.Name: added}), added, now); err != nil {
 				return run, err
@@ -70,7 +77,7 @@ func (s *Service) RunAlerts(ctx context.Context) (input.AlertRun, error) {
 		}
 	}
 	if s.d.Outbox != nil {
-		n, err := s.digests(ctx, owners, now)
+		n, err := s.digests(ctx, recipients, now)
 		if err != nil {
 			return run, err
 		}
@@ -113,7 +120,22 @@ func (s *Service) queue(ctx context.Context, acc domain.Account, kind, subject, 
 	return s.d.Alerts.MarkEmailed(ctx, acc.ID, ids, now)
 }
 
-// digests queues the daily and weekly e-mails that are due (L15).
+// scopeOf is what an account reads when it is not the one asking: the alert
+// job's recipients (the same rules as a signed-in viewer).
+func (s *Service) scopeOf(ctx context.Context, accountID int64) (output.Scope, error) {
+	sc := output.Scope{AccountID: accountID}
+	if s.d.Teams == nil {
+		return sc, nil
+	}
+	m, ok, err := s.d.Teams.Membership(ctx, accountID)
+	if ok && m.TeamActive {
+		sc.TeamID, sc.AddedAt = m.TeamID, m.AddedAt
+	}
+	return sc, err
+}
+
+// digests queues the daily and weekly e-mails that are due (L15), per
+// recipient account across its personal and team alerts.
 func (s *Service) digests(ctx context.Context, owners map[int64]domain.Account, now time.Time) (int, error) {
 	ids := make([]int64, 0, len(owners))
 	for id := range owners {
@@ -123,6 +145,10 @@ func (s *Service) digests(ctx context.Context, owners map[int64]domain.Account, 
 	queued := 0
 	for _, id := range ids {
 		acc := owners[id]
+		sc, err := s.scopeOf(ctx, id)
+		if err != nil {
+			return queued, err
+		}
 		for _, freq := range []string{domain.FreqDiario, domain.FreqSemanal} {
 			last, err := s.d.Outbox.LastDigest(ctx, acc.ID, freq)
 			if err != nil {
@@ -132,7 +158,7 @@ func (s *Service) digests(ctx context.Context, owners map[int64]domain.Account, 
 			if !due {
 				continue
 			}
-			hits, err := s.d.Alerts.HitsForDigest(ctx, acc.ID, freq, since)
+			hits, err := s.d.Alerts.HitsForDigest(ctx, sc, freq, since)
 			if err != nil {
 				return queued, err
 			}
