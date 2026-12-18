@@ -341,3 +341,30 @@ func ownedBy(list []domain.Alert, team bool) []domain.Alert {
 	}
 	return out
 }
+
+// alertsURL is /app/alertas filtered by a tag ("" = all), at a page.
+func alertsURL(tag string, page int) string {
+	v := url.Values{}
+	if tag != "" {
+		v.Set("tag", tag)
+	}
+	if page > 1 {
+		v.Set("pagina", strconv.Itoa(page))
+	}
+	if len(v) == 0 {
+		return "/app/alertas"
+	}
+	return "/app/alertas?" + v.Encode()
+}
+
+// sameTag compares tags as the filter does (equipes §3.5).
+func sameTag(a, b string) bool { return domain.TagKey(a) == domain.TagKey(b) }
+
+// tagInputs pads the alert's tags to the five inputs of the editor.
+func tagInputs(tags []string) []string {
+	out := append([]string(nil), tags...)
+	for len(out) < domain.MaxTags {
+		out = append(out, "")
+	}
+	return out
+}

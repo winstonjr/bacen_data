@@ -110,6 +110,8 @@ type Alert struct {
 	// §3.3). AccountID is then the member who created it, named in CreatedBy.
 	TeamID    int64
 	CreatedBy string
+	// Tags label the alert (up to 5, equipes §3.5); a team alert's are shared.
+	Tags []string
 }
 
 // ValidateAlert checks an alert before it is saved (L8; the rule groups as in
@@ -125,6 +127,9 @@ func ValidateAlert(a Alert) FieldErrors {
 	case FreqImediato, FreqDiario, FreqSemanal:
 	default:
 		errs["frequency"] = "Escolha a frequência."
+	}
+	if msg := validateTags(a.Tags); msg != "" {
+		errs["tags"] = msg
 	}
 	f := CustomFeed{Name: "x", Slug: "x", Status: StatusRascunho, Rules: a.Rules}
 	for k, v := range Validate(f, nil) {

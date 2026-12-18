@@ -197,7 +197,7 @@ func (h *handlers) setPassword(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *handlers) alertsPage(w http.ResponseWriter, r *http.Request, v *input.Viewer) {
-	p, err := h.alerts.AlertsPage(r.Context(), v, pageParam(r))
+	p, err := h.alerts.AlertsPage(r.Context(), v, pageParam(r), r.URL.Query().Get("tag"))
 	if err != nil {
 		fail(w, r, err)
 		return
@@ -272,7 +272,7 @@ func parseAlert(r *http.Request) domain.Alert {
 	v := r.PostForm
 	id, _ := strconv.ParseInt(v.Get("id"), 10, 64)
 	return domain.Alert{ID: id, Name: v.Get("name"), Frequency: v.Get("frequency"), Email: v.Get("email") == "1",
-		Active: v.Get("active") == "1", Rules: parseRules(v)}
+		Active: v.Get("active") == "1", Rules: parseRules(v), Tags: domain.CleanTags(v["tag"])}
 }
 
 func (h *handlers) saveAlert(w http.ResponseWriter, r *http.Request, v *input.Viewer) {

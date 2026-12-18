@@ -76,7 +76,7 @@ func TestFollow(t *testing.T) {
 	// L22: many institutions per account; each alert is its own.
 	_, _, err = a.svc.Follow(a.ctx, v, "62144175", domain.FollowInstituicao)
 	require.NoError(t, err)
-	p, err := a.svc.AlertsPage(a.ctx, v, 1)
+	p, err := a.svc.AlertsPage(a.ctx, v, 1, "")
 	require.NoError(t, err)
 	assert.Len(t, p.Alerts, 4)
 

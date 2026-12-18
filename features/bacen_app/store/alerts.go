@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"sort"
+	"strings"
 	"time"
 
 	"bacen/features/bacen_app/domain"
@@ -69,6 +71,53 @@ func scanAlert(sc interface{ Scan(...any) error }, extra ...any) (domain.Alert, 
 	return a, nil
 }
 
+// tagFilter keeps the alerts with a tag; its placeholders are the tag key
+// twice ("" = no filter).
+const tagFilter = `(? = '' OR EXISTS (SELECT 1 FROM app_alert_tags tg WHERE tg.alert_id = al.alert_id AND tg.tag_key = ?))`
+
+func tagArgs(tag string) []any { k := domain.TagKey(tag); return []any{k, k} }
+
+// setTags replaces the alert's tags.
+func setTags(ctx context.Context, tx *sql.Tx, alertID int64, tags []string) error {
+	if _, err := tx.ExecContext(ctx, `DELETE FROM app_alert_tags WHERE alert_id = ?`, alertID); err != nil {
+		return err
+	}
+	for _, t := range tags {
+		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO app_alert_tags (alert_id, tag, tag_key) VALUES (?, ?, ?)`,
+			alertID, t, domain.TagKey(t)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// loadTags fills the alerts' tags, in the order they were given.
+func (s *Store) loadTags(ctx context.Context, alerts []domain.Alert) error {
+	if len(alerts) == 0 {
+		return nil
+	}
+	at := make(map[int64]int, len(alerts))
+	ids := make([]any, len(alerts))
+	for i, a := range alerts {
+		at[a.ID], ids[i] = i, a.ID
+	}
+	rows, err := s.r.QueryContext(ctx, `SELECT alert_id, tag FROM app_alert_tags WHERE alert_id IN (?`+
+		strings.Repeat(", ?", len(ids)-1)+`) ORDER BY rowid`, ids...)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int64
+		var tag string
+		if err := rows.Scan(&id, &tag); err != nil {
+			return err
+		}
+		alerts[at[id]].Tags = append(alerts[at[id]].Tags, tag)
+	}
+	return rows.Err()
+}
+
 func nullID(id int64) any {
 	if id == 0 {
 		return nil
@@ -128,6 +177,9 @@ WHERE alert_id = ? AND alert_id IN (SELECT al.alert_id FROM app_alerts al WHERE 
 			return 0, err
 		}
 	}
+	if err := setTags(ctx, tx, id, a.Tags); err != nil {
+		return 0, err
+	}
 	return id, tx.Commit()
 }
 
@@ -138,15 +190,20 @@ WHERE al.alert_id = ? AND `+visibleAlert, args(sc.AccountID, alertID, alertArgs(
 	if errors.Is(err, sql.ErrNoRows) {
 		return a, false, nil
 	}
-	return a, err == nil, err
+	if err != nil {
+		return a, false, err
+	}
+	list := []domain.Alert{a}
+	err = s.loadTags(ctx, list)
+	return list[0], err == nil, err
 }
 
 // Alerts implements output.AlertRepo (with the scope's unread counts).
-func (s *Store) Alerts(ctx context.Context, sc output.Scope) ([]domain.Alert, error) {
+func (s *Store) Alerts(ctx context.Context, sc output.Scope, tag string) ([]domain.Alert, error) {
 	rows, err := s.r.QueryContext(ctx, `SELECT `+alertSelect(myEmail)+`,
   (SELECT COUNT(*) FROM app_alert_hits h `+deliveryJoin+` WHERE h.alert_id = al.alert_id AND d.read_at IS NULL AND `+visibleHit+`)
-FROM `+alertFrom+` WHERE `+visibleAlert+` ORDER BY al.name`,
-		args(sc.AccountID, sc.AccountID, hitArgs(sc), alertArgs(sc))...)
+FROM `+alertFrom+` WHERE `+visibleAlert+` AND `+tagFilter+` ORDER BY al.name`,
+		args(sc.AccountID, sc.AccountID, hitArgs(sc), alertArgs(sc), tagArgs(tag))...)
 	if err != nil {
 		return nil, err
 	}
@@ -161,7 +218,36 @@ FROM `+alertFrom+` WHERE `+visibleAlert+` ORDER BY al.name`,
 		a.Unread = n
 		out = append(out, a)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	rows.Close()
+	return out, s.loadTags(ctx, out)
+}
+
+// TagsInUse implements output.AlertRepo: from the alerts the scope sees, so a
+// team's tags are suggested to its members only.
+func (s *Store) TagsInUse(ctx context.Context, sc output.Scope) ([]string, error) {
+	rows, err := s.r.QueryContext(ctx, `SELECT tg.tag FROM app_alert_tags tg JOIN app_alerts al ON al.alert_id = tg.alert_id
+WHERE `+visibleAlert+` ORDER BY tg.rowid`, alertArgs(sc)...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var all []string
+	for rows.Next() {
+		var t string
+		if err := rows.Scan(&t); err != nil {
+			return nil, err
+		}
+		all = append(all, t)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	out := domain.CleanTags(all)
+	sort.Slice(out, func(i, j int) bool { return domain.TagKey(out[i]) < domain.TagKey(out[j]) })
+	return out, nil
 }
 
 // DeleteAlert implements output.AlertRepo (soft delete; its hits stay for the
@@ -337,9 +423,9 @@ func scanHits(rows *sql.Rows) ([]output.Hit, error) {
 }
 
 // Hits implements output.AlertRepo: unread first, then newest.
-func (s *Store) Hits(ctx context.Context, sc output.Scope, limit, offset int) ([]output.Hit, error) {
-	rows, err := s.r.QueryContext(ctx, `SELECT `+hitCols+` FROM `+scopedHits+`
-ORDER BY d.read_at IS NOT NULL, h.item_date DESC, h.hit_id DESC LIMIT ? OFFSET ?`, args(scopedHitArgs(sc), limit, offset)...)
+func (s *Store) Hits(ctx context.Context, sc output.Scope, tag string, limit, offset int) ([]output.Hit, error) {
+	rows, err := s.r.QueryContext(ctx, `SELECT `+hitCols+` FROM `+scopedHits+` AND `+tagFilter+`
+ORDER BY d.read_at IS NOT NULL, h.item_date DESC, h.hit_id DESC LIMIT ? OFFSET ?`, args(scopedHitArgs(sc), tagArgs(tag), limit, offset)...)
 	if err != nil {
 		return nil, err
 	}

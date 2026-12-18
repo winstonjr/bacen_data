@@ -47,7 +47,7 @@ func (s *Service) suggestions(ctx context.Context, v *input.Viewer) ([]input.Sug
 }
 
 // AlertsPage implements input.Alerts.
-func (s *Service) AlertsPage(ctx context.Context, v *input.Viewer, pg int) (input.AlertsPage, error) {
+func (s *Service) AlertsPage(ctx context.Context, v *input.Viewer, pg int, tag string) (input.AlertsPage, error) {
 	var p input.AlertsPage
 	if s.d.Alerts == nil {
 		return p, errNoAlerts
@@ -62,23 +62,27 @@ func (s *Service) AlertsPage(ctx context.Context, v *input.Viewer, pg int) (inpu
 	if p.Suggestions, err = s.suggestions(ctx, v); err != nil {
 		return p, err
 	}
-	if p.Alerts, err = s.d.Alerts.Alerts(ctx, scope(v)); err != nil {
+	if p.Alerts, err = s.d.Alerts.Alerts(ctx, scope(v), tag); err != nil {
 		return p, err
 	}
-	hits, err := s.d.Alerts.Hits(ctx, scope(v), PageSize+1, (pg-1)*PageSize)
+	hits, err := s.d.Alerts.Hits(ctx, scope(v), tag, PageSize+1, (pg-1)*PageSize)
 	if err != nil {
 		return p, err
 	}
 	p.HasMore = len(hits) > PageSize
 	p.Hits = hits[:min(len(hits), PageSize)]
-	p.Page, p.EmailOn = pg, s.emailOn()
-	return p, nil
+	p.Page, p.EmailOn, p.Tag = pg, s.emailOn(), tag
+	p.Tags, err = s.d.Alerts.TagsInUse(ctx, scope(v))
+	return p, err
 }
 
-func (s *Service) alertForm(ctx context.Context, a domain.Alert) (input.AlertForm, error) {
+func (s *Service) alertForm(ctx context.Context, v *input.Viewer, a domain.Alert) (input.AlertForm, error) {
 	f := input.AlertForm{Alert: a, EmailOn: s.emailOn()}
 	var err error
 	if f.Shell, err = s.Shell(ctx); err != nil {
+		return f, err
+	}
+	if f.TagsInUse, err = s.d.Alerts.TagsInUse(ctx, scope(v)); err != nil {
 		return f, err
 	}
 	roots := make([]string, len(a.Rules.Institutions))
@@ -94,7 +98,7 @@ func (s *Service) alertForm(ctx context.Context, a domain.Alert) (input.AlertFor
 func (s *Service) NewAlertForm(ctx context.Context, v *input.Viewer) (input.AlertForm, error) {
 	a := domain.Alert{Frequency: domain.FreqImediato, Active: true,
 		Rules: domain.Rules{Include: domain.Include{Mentions: true, Registry: true, DOU: true}}}
-	return s.alertForm(ctx, a)
+	return s.alertForm(ctx, v, a)
 }
 
 // AlertForm implements input.Alerts (L9, E11: only the viewer's and their team's).
@@ -106,7 +110,7 @@ func (s *Service) AlertForm(ctx context.Context, v *input.Viewer, id int64) (inp
 	if err != nil || !ok {
 		return input.AlertForm{}, ok, err
 	}
-	f, err := s.alertForm(ctx, a)
+	f, err := s.alertForm(ctx, v, a)
 	return f, err == nil, err
 }
 
@@ -119,6 +123,7 @@ func cleanAlert(a domain.Alert) domain.Alert {
 		}
 	}
 	a.Rules.Keywords = kws
+	a.Tags = domain.CleanTags(a.Tags)
 	return a
 }
 
@@ -225,7 +230,7 @@ func (s *Service) DuplicateAlert(ctx context.Context, v *input.Viewer, id int64)
 		return 0, domain.ErrAlertNotFound
 	}
 	cp := domain.Alert{AccountID: v.AccountID, Name: domain.CopyName(a.Name), Rules: a.Rules, Frequency: a.Frequency,
-		Email: a.Email, Active: true}
+		Email: a.Email, Active: true, Tags: a.Tags}
 	return s.d.Alerts.SaveAlert(ctx, scope(v), cp, s.d.Clock.Now())
 }
 

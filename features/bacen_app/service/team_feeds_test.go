@@ -130,7 +130,7 @@ func TestTeamFeeds(t *testing.T) {
 
 	// E18: following a team feed makes a team alert.
 	a.saveTeamFeed(bia, carteira(domain.StatusPublicado), "carteira")
-	page, err := a.svc.AlertsPage(a.ctx, bia, 1)
+	page, err := a.svc.AlertsPage(a.ctx, bia, 1, "")
 	require.NoError(t, err)
 	var keys []string
 	for _, s := range page.Suggestions {
@@ -146,7 +146,7 @@ func TestTeamFeeds(t *testing.T) {
 	assert.Equal(t, carteira("").Rules.Institutions, f.Alert.Rules.Institutions)
 	_, err = a.svc.CreateSuggested(a.ctx, caio, "equipe:carteira")
 	assert.Error(t, err)
-	page, err = a.svc.AlertsPage(a.ctx, caio, 1)
+	page, err = a.svc.AlertsPage(a.ctx, caio, 1, "")
 	require.NoError(t, err)
 	assert.Len(t, page.Suggestions, 1)
 

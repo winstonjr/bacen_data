@@ -312,10 +312,13 @@ type RunAlert struct {
 type AlertRepo interface {
 	// SaveAlert inserts when a.ID is 0, else updates an alert visible in sc.
 	// a.Email is the account's own e-mail choice: the alert's flag when
-	// personal, sc's opt-in when it is a team alert.
+	// personal, sc's opt-in when it is a team alert. a.Tags replace the
+	// alert's tags.
 	SaveAlert(ctx context.Context, sc Scope, a domain.Alert, now time.Time) (int64, error)
 	Alert(ctx context.Context, sc Scope, alertID int64) (domain.Alert, bool, error)
-	Alerts(ctx context.Context, sc Scope) ([]domain.Alert, error)
+	// Alerts lists sc's alerts; a non-empty tag keeps those with that tag
+	// (compared by domain.TagKey; equipes §3.5).
+	Alerts(ctx context.Context, sc Scope, tag string) ([]domain.Alert, error)
 	DeleteAlert(ctx context.Context, sc Scope, alertID int64, now time.Time) error
 	// ShareAlert moves sc's personal alert to sc's team, keeping its hits.
 	ShareAlert(ctx context.Context, sc Scope, alertID int64, now time.Time) error
@@ -326,7 +329,9 @@ type AlertRepo interface {
 	// AddHits inserts the hits not seen before for the alert; returns the new ones.
 	AddHits(ctx context.Context, alertID int64, hits []Hit, now time.Time) ([]Hit, error)
 	MarkAlertRun(ctx context.Context, alertID int64, now time.Time) error
-	Hits(ctx context.Context, sc Scope, limit, offset int) ([]Hit, error)
+	Hits(ctx context.Context, sc Scope, tag string, limit, offset int) ([]Hit, error)
+	// TagsInUse are the tags on sc's alerts, first spelling kept, sorted.
+	TagsInUse(ctx context.Context, sc Scope) ([]string, error)
 	Unread(ctx context.Context, sc Scope) (int, error)
 	MarkRead(ctx context.Context, sc Scope, hitID int64, now time.Time) error
 	MarkAllRead(ctx context.Context, sc Scope, now time.Time) error

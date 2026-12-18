@@ -28,9 +28,9 @@ Spec: `docs/specs/bacen_app_equipes.md` (E1–E23) · Plan: `docs/plans/bacen_ap
 - [x] 3.2 Editor at `/app/equipe/feeds` (an `/app` page sharing the rule fields; plan §3.5); versions; hide rights (E15, E17)
 - [x] 3.3 Feed tab group, `/app/feed/equipe/{slug}` (404, sign-in redirect) (E15)
 - [x] 3.4 "Seguir" on team feeds creates a team alert (E18); `/bko/equipes/<id>` lists team feeds; deactivation (E21)
-- [ ] 3.5 Isolation e2e extended; PR
+- [x] 3.5 Isolation e2e extended; PR
 
 ## PR 4: tags (`feat/equipes-tags`)
-- [ ] 4.1 Migration 008: `app_alert_tags`; domain tag rules (E20)
-- [ ] 4.2 Editor tags input with suggestions; chip row; `?tag=` filter (E19, E20)
+- [x] 4.1 Migration 008: `app_alert_tags`; domain tag rules (E20)
+- [x] 4.2 Editor tags input with suggestions; chip row; `?tag=` filter (E19, E20)
 - [ ] 4.3 Isolation e2e extended; docs; PR

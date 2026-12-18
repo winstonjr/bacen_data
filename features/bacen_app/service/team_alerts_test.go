@@ -1,6 +1,7 @@
 package service_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -73,7 +74,7 @@ func TestTeamAlerts(t *testing.T) {
 	assert.Equal(t, 2, run.NewHits)
 	assert.Equal(t, 2, a.unread(anaS))
 	assert.Equal(t, 2, a.unread(biaS))
-	page, err := a.svc.AlertsPage(a.ctx, bia, 1)
+	page, err := a.svc.AlertsPage(a.ctx, bia, 1, "")
 	require.NoError(t, err)
 	require.Len(t, page.Alerts, 1)
 	assert.Equal(t, tm.ID, page.Alerts[0].TeamID)
@@ -107,7 +108,7 @@ func TestTeamAlerts(t *testing.T) {
 	require.NoError(t, a.svc.MarkRead(a.ctx, caio, page.Hits[1].ID))
 	require.NoError(t, a.svc.MarkAllRead(a.ctx, caio))
 	assert.Zero(t, a.count(`SELECT COUNT(*) FROM app_alert_deliveries WHERE account_id = ?`, caio.AccountID))
-	cp, err := a.svc.AlertsPage(a.ctx, caio, 1)
+	cp, err := a.svc.AlertsPage(a.ctx, caio, 1, "")
 	require.NoError(t, err)
 	assert.Empty(t, cp.Alerts)
 	assert.Empty(t, cp.Hits)
@@ -139,7 +140,7 @@ func TestTeamAlerts(t *testing.T) {
 
 	// E10: the creator deletes it for everyone.
 	require.NoError(t, a.svc.DeleteAlert(a.ctx, ana, id))
-	page, err = a.svc.AlertsPage(a.ctx, bia, 1)
+	page, err = a.svc.AlertsPage(a.ctx, bia, 1, "")
 	require.NoError(t, err)
 	assert.Empty(t, page.Alerts)
 	assert.Zero(t, a.unread(biaS))
@@ -175,7 +176,7 @@ func TestShareAlert(t *testing.T) {
 
 	id := a.save(ana, bmp("Concorrentes", 0, true))
 	assert.Equal(t, 2, a.run().NewHits)
-	page, err := a.svc.AlertsPage(a.ctx, ana, 1)
+	page, err := a.svc.AlertsPage(a.ctx, ana, 1, "")
 	require.NoError(t, err)
 	require.NoError(t, a.svc.MarkRead(a.ctx, ana, page.Hits[0].ID))
 
@@ -209,7 +210,7 @@ func TestShareAlert(t *testing.T) {
 	assert.Equal(t, bia.AccountID, f.Alert.AccountID)
 	_, err = a.svc.DuplicateAlert(a.ctx, bia, cp)
 	assert.ErrorIs(t, err, domain.ErrAlertNotFound, "only team alerts are duplicated")
-	page, err = a.svc.AlertsPage(a.ctx, bia, 1)
+	page, err = a.svc.AlertsPage(a.ctx, bia, 1, "")
 	require.NoError(t, err)
 	for _, al := range page.Alerts {
 		if al.ID == cp {
@@ -239,7 +240,7 @@ func TestLeaveTeamAlerts(t *testing.T) {
 
 	id := a.save(bia, bmp("BMP", tm.ID, true))
 	a.run()
-	page, err := a.svc.AlertsPage(a.ctx, bia, 1)
+	page, err := a.svc.AlertsPage(a.ctx, bia, 1, "")
 	require.NoError(t, err)
 	require.NoError(t, a.svc.MarkRead(a.ctx, bia, page.Hits[0].ID))
 	mailed := a.count(`SELECT COUNT(*) FROM app_email_outbox WHERE account_id = ?`, bia.AccountID)
@@ -250,7 +251,7 @@ func TestLeaveTeamAlerts(t *testing.T) {
 	_, ok, err := a.svc.AlertForm(a.ctx, bia, id)
 	require.NoError(t, err)
 	assert.False(t, ok)
-	page, err = a.svc.AlertsPage(a.ctx, bia, 1)
+	page, err = a.svc.AlertsPage(a.ctx, bia, 1, "")
 	require.NoError(t, err)
 	assert.Empty(t, page.Alerts)
 	assert.Zero(t, bia.Unread)
@@ -279,7 +280,7 @@ func TestDeactivatedTeamAlerts(t *testing.T) {
 
 	require.NoError(t, a.svc.SetTeamActive(a.ctx, tm.ID, false))
 	assert.Equal(t, 1, a.run().Alerts, "only the personal alert")
-	page, err := a.svc.AlertsPage(a.ctx, a.reload(anaS), 1)
+	page, err := a.svc.AlertsPage(a.ctx, a.reload(anaS), 1, "")
 	require.NoError(t, err)
 	require.Len(t, page.Alerts, 1)
 	assert.Equal(t, personal, page.Alerts[0].ID)
@@ -328,4 +329,90 @@ func TestTeamAlertDigest(t *testing.T) {
 	assert.Zero(t, a.count(`SELECT COUNT(*) FROM app_email_outbox WHERE account_id = ?`, a.reload(caioS).AccountID))
 	a.at(time.Date(2026, 12, 3, 11, 5, 0, 0, time.UTC))
 	assert.Zero(t, a.run().Queued, "nothing new: not resent")
+}
+
+// E19, E20: tags, the chip row and the ?tag= filter.
+func TestAlertTags(t *testing.T) {
+	a := newAlertEnv(t, false)
+	_, anaS := a.signUp("ana@example.com")
+	_, biaS := a.signUp("bia@example.com")
+	_, caioS := a.signUp("caio@example.com")
+	tm := a.team("Escritório Exemplo")
+	a.add(tm.ID, "ana@example.com", domain.RoleAdmin)
+	a.add(tm.ID, "bia@example.com", domain.RoleMembro)
+	ana, bia, caio := a.reload(anaS), a.reload(biaS), a.reload(caioS)
+
+	team := bmp("BMP", tm.ID, false)
+	team.Tags = []string{"Cliente A", " cliente  a "}
+	teamID := a.save(ana, team)
+	personal := bmp("Concorrentes", 0, false)
+	personal.Rules.Institutions = []domain.InstRule{{Raiz: "41592532"}}
+	personal.Tags = []string{"cliente a", "Rival"}
+	persID := a.save(ana, personal)
+	other := bmp("Sem etiqueta", 0, false)
+	a.save(ana, other)
+	a.run()
+
+	page, err := a.svc.AlertsPage(a.ctx, ana, 1, "")
+	require.NoError(t, err)
+	assert.Equal(t, []string{"Cliente A", "Rival"}, page.Tags, "one chip per tag, first spelling")
+	f, _, err := a.svc.AlertForm(a.ctx, ana, teamID)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"Cliente A"}, f.Alert.Tags)
+	assert.Equal(t, []string{"Cliente A", "Rival"}, f.TagsInUse)
+
+	// Ana's filter: both alerts, and only their notifications.
+	page, err = a.svc.AlertsPage(a.ctx, ana, 1, "cliente a")
+	require.NoError(t, err)
+	var ids []int64
+	for _, al := range page.Alerts {
+		ids = append(ids, al.ID)
+	}
+	assert.ElementsMatch(t, []int64{teamID, persID}, ids)
+	require.NotEmpty(t, page.Hits)
+	for _, h := range page.Hits {
+		assert.Contains(t, []int64{teamID, persID}, h.AlertID)
+	}
+	all, err := a.svc.AlertsPage(a.ctx, ana, 1, "")
+	require.NoError(t, err)
+	assert.Greater(t, len(all.Hits), len(page.Hits), "the untagged alert's notifications are filtered out")
+
+	// Bia sees the team's tag on BMP, not Ana's personal alert or its tags.
+	page, err = a.svc.AlertsPage(a.ctx, bia, 1, "Cliente A")
+	require.NoError(t, err)
+	require.Len(t, page.Alerts, 1)
+	assert.Equal(t, teamID, page.Alerts[0].ID)
+	assert.Equal(t, []string{"Cliente A"}, page.Tags)
+	page, err = a.svc.AlertsPage(a.ctx, bia, 1, "Rival")
+	require.NoError(t, err)
+	assert.Empty(t, page.Alerts)
+	assert.Empty(t, page.Hits)
+
+	// Any member edits a team alert's tags, for the whole team.
+	f, _, _ = a.svc.AlertForm(a.ctx, bia, teamID)
+	f.Alert.Tags = []string{"Cliente A", "Prioridade"}
+	a.save(bia, f.Alert)
+	f, _, _ = a.svc.AlertForm(a.ctx, ana, teamID)
+	assert.Equal(t, []string{"Cliente A", "Prioridade"}, f.Alert.Tags)
+
+	// Outside the team: no chips, nothing under the team's tag.
+	page, err = a.svc.AlertsPage(a.ctx, caio, 1, "Cliente A")
+	require.NoError(t, err)
+	assert.Empty(t, page.Tags)
+	assert.Empty(t, page.Alerts)
+	assert.Empty(t, page.Hits)
+
+	// E20: invalid tags are refused and nothing is saved; unknown tags are empty.
+	for _, tags := range [][]string{{"a", "b", "c", "d", "e", "f"}, {strings.Repeat("x", 41)}, {"a,b"}} {
+		bad := bmp("Inválido", 0, false)
+		bad.Tags = tags
+		_, errs, err := a.svc.SaveAlert(a.ctx, ana, bad)
+		require.NoError(t, err)
+		assert.Contains(t, errs, "tags", tags)
+	}
+	assert.Zero(t, a.count(`SELECT COUNT(*) FROM app_alerts WHERE name = 'Inválido'`))
+	page, err = a.svc.AlertsPage(a.ctx, ana, 1, "inexistente")
+	require.NoError(t, err)
+	assert.Empty(t, page.Alerts)
+	assert.Empty(t, page.Hits)
 }

@@ -13,7 +13,7 @@ branches from `uat` after the previous PR is merged, so there are no stacked PRs
 | 1. Teams and per-account delivery state | `feat/equipes-base` | E1–E6, E22, E23 (route sweep) | 005: teams, members, team audit, `app_alert_deliveries` |
 | 2. Team alerts | `feat/equipes-alertas` | E7–E14, E21 (alert part) | 006: `app_alerts.team_id`, `app_alert_email_optin` |
 | 3. Team feeds | `feat/equipes-feeds` | E15–E18, E21 (feed part) | 007: `app_custom_feeds.team_id`, new unique index |
-| 4. Tags | `feat/equipes-tags` | E19, E20 | 008: `app_alert_tags` |
+| 4. Tags | `feat/equipes-tags` | E19, E20 | 008: `app_alert_tags` (with a Go-computed `tag_key`) |
 
 The spec's §4 describes a single "migration 005". Splitting it into 005–008 doesn't change the final schema.
 
@@ -111,8 +111,9 @@ The spec's §4 describes a single "migration 005". Splitting it into 005–008 d
   only for members (`Viewer.TeamID != 0`).
 - **`/app/alertas`**
   - Two sections, and notifications labeled "equipe".
-  - The editor gains the "Dono" radio (members only), "também por e-mail para mim" on team alerts, and a tags input
-    with an HTMX suggestion list in PR 4.
+  - The editor gains the "Dono" radio (members only), "também por e-mail para mim" on team alerts, and, in PR 4, five tag
+    inputs. As built, suggestions come from a native `<datalist>` of the tags in use, not an HTMX list: same result, no
+    extra route, and a sixth tag can't be typed into the form (the service still refuses it, E20).
   - A chip row for `?tag=`.
 - **Feed tab (PR 3)**
   - A group "Equipe <nome>".

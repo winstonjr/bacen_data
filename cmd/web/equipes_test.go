@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -378,4 +379,55 @@ func TestTeamFeedsE2E(t *testing.T) {
 	code, body, _ = davi.do("GET", "/app/alertas/instituicoes?picker_q=bmp", nil)
 	assert.Equal(t, http.StatusOK, code)
 	assert.NotContains(t, body, "/bko/")
+}
+
+// TestAlertTagsE2E: E19, E20 through the real handlers, and team tags stay
+// inside the team.
+func TestAlertTagsE2E(t *testing.T) {
+	a, op := withOperator(t)
+	token := op.csrf("/bko/equipes")
+	team1 := newTeam(t, a, op, token, "Escritório Exemplo")
+	team2 := newTeam(t, a, op, token, "Gestora Exemplo")
+	ana := teamMember(t, a, op, token, "ana@example.com", team1, "admin")
+	bia := teamMember(t, a, op, token, "bia@example.com", team1, "membro")
+	caio := teamMember(t, a, op, token, "caio@example.com", team2, "admin")
+
+	_, body, _ := ana.do("GET", "/app/alertas/nova", nil)
+	assert.Equal(t, 5, strings.Count(body, `name="tag"`))
+	alert := url.Values{"csrf": {ana.csrf("/app/alertas")}, "name": {"BMP"}, "frequency": {"imediato"}, "active": {"1"},
+		"inst": {"34337707"}, "inc_mencoes": {"1"}, "owner": {"equipe"}, "tag": {"Cliente A", "", "cliente a", "Ação"}}
+	code, _, _ := ana.do("POST", "/app/alertas/salvar", alert)
+	require.Equal(t, http.StatusSeeOther, code)
+	assert.Equal(t, "2", str(t, a.db.Read, `SELECT COUNT(*) FROM app_alert_tags`))
+
+	// E19: the chip row and the filter.
+	code, body, _ = bia.do("GET", "/app/alertas", nil)
+	require.Equal(t, http.StatusOK, code)
+	assert.Contains(t, body, `id="etiquetas"`)
+	assert.Contains(t, body, `href="/app/alertas?tag=Cliente+A"`)
+	code, body, _ = bia.do("GET", "/app/alertas?tag=A%C3%87%C3%83O", nil)
+	require.Equal(t, http.StatusOK, code)
+	assert.Contains(t, body, ">BMP<", "Unicode case-insensitive")
+	_, body, _ = bia.do("GET", "/app/alertas/nova", nil)
+	assert.Contains(t, body, `<option value="Cliente A">`, "suggested from the team's tags")
+
+	// The other team sees no tag and nothing under it.
+	_, body, _ = caio.do("GET", "/app/alertas", nil)
+	assert.NotContains(t, body, "Cliente A")
+	_, body, _ = caio.do("GET", "/app/alertas?tag=Cliente+A", nil)
+	assert.NotContains(t, body, "BMP")
+	_, body, _ = caio.do("GET", "/app/alertas/nova", nil)
+	assert.NotContains(t, body, "Cliente A")
+
+	// E20: errors next to the field; unknown tags answer 200 with empty lists.
+	alert.Set("name", "Inválido")
+	alert["tag"] = []string{"a,b"}
+	code, body, _ = ana.do("POST", "/app/alertas/salvar", alert)
+	assert.Equal(t, http.StatusUnprocessableEntity, code)
+	assert.Contains(t, body, `data-error="tags"`)
+	assert.Contains(t, body, `value="a,b"`, "the form keeps what was typed")
+	assert.Equal(t, "0", str(t, a.db.Read, `SELECT COUNT(*) FROM app_alerts WHERE name = 'Inválido'`))
+	code, body, _ = ana.do("GET", "/app/alertas?tag=inexistente", nil)
+	assert.Equal(t, http.StatusOK, code)
+	assert.NotContains(t, body, ">BMP<")
 }

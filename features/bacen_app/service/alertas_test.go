@@ -171,7 +171,7 @@ func TestAlertsAndNotifications(t *testing.T) {
 	v, _ := a.signUp("ana@example.com")
 
 	// L7: only custom feed suggestions; company ones are gone (§12).
-	p, err := a.svc.AlertsPage(a.ctx, v, 1)
+	p, err := a.svc.AlertsPage(a.ctx, v, 1, "")
 	require.NoError(t, err)
 	var keys []string
 	for _, s := range p.Suggestions {
@@ -208,7 +208,7 @@ func TestAlertsAndNotifications(t *testing.T) {
 	run, err := a.svc.RunAlerts(a.ctx)
 	require.NoError(t, err)
 	assert.Equal(t, 2, run.Alerts)
-	hits, err := a.svc.AlertsPage(a.ctx, v, 1)
+	hits, err := a.svc.AlertsPage(a.ctx, v, 1, "")
 	require.NoError(t, err)
 	var fromFirst, fromSecond int
 	for _, h := range hits.Hits {
@@ -240,7 +240,7 @@ func TestAlertsAndNotifications(t *testing.T) {
 	run, err = a.svc.RunAlerts(a.ctx)
 	require.NoError(t, err)
 	assert.Zero(t, run.NewHits)
-	p, err = a.svc.AlertsPage(a.ctx, v, 1)
+	p, err = a.svc.AlertsPage(a.ctx, v, 1, "")
 	require.NoError(t, err)
 	assert.Equal(t, "Comunicado nº 46.600", p.Hits[0].Label)
 	assert.Contains(t, p.Hits[0].Reasons, "o CNPJ 34.337.707 está no texto")
@@ -277,7 +277,7 @@ func TestAlertsAndNotifications(t *testing.T) {
 	assert.True(t, f.Alert.Email)
 
 	require.NoError(t, a.svc.DeleteAlert(a.ctx, v, id2))
-	p, err = a.svc.AlertsPage(a.ctx, v, 1)
+	p, err = a.svc.AlertsPage(a.ctx, v, 1, "")
 	require.NoError(t, err)
 	assert.Len(t, p.Alerts, 1)
 }

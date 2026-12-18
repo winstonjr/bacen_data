@@ -60,7 +60,7 @@ func (s *Service) Follow(ctx context.Context, v *input.Viewer, raiz, kind string
 	default:
 		return 0, false, domain.ErrCannotFollow
 	}
-	mine, err := s.d.Alerts.Alerts(ctx, scope(v))
+	mine, err := s.d.Alerts.Alerts(ctx, scope(v), "")
 	if err != nil {
 		return 0, false, err
 	}
