@@ -35,7 +35,7 @@ func run() error {
 	defer stop()
 
 	cfg := config{
-		Addr:   envOr("ADDR", ":8080"),
+		Addr:   envOr("ADDR", ":8081"),
 		DBPath: envOr("BACEN_RAW_DB", "./raw_bc_rss.db"),
 		Log:    slog.Default(),
 		SMTP: appmailer.Config{Host: os.Getenv("SMTP_HOST"), Port: os.Getenv("SMTP_PORT"), User: os.Getenv("SMTP_USER"),

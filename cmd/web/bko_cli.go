@@ -55,7 +55,7 @@ func runBkoOperador(ctx context.Context, cfg config, args []string, out io.Write
 	if link != "" {
 		fmt.Fprintf(out, "Link para definir a senha (vale 7 dias, uma vez):\n%s\n", link)
 		if strings.HasPrefix(link, "/") {
-			fmt.Fprintln(out, "(APP_BASE_URL não está definido: abra o link no endereço do servidor, ex.: http://localhost:8080"+link+")")
+			fmt.Fprintln(out, "(APP_BASE_URL não está definido: abra o link no endereço do servidor, ex.: http://localhost:8081"+link+")")
 		}
 	} else {
 		fmt.Fprintln(out, "A conta já tem senha: entre em /app/entrar e abra /bko.")
