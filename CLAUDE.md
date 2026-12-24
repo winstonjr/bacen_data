@@ -35,7 +35,7 @@ Keep `main`: it is the release branch. Pushes to `main` (promoting `uat` to it) 
 ## Commands
 
 ```bash
-air                    # hot reload (or ~/go/bin/air); runs templ generate on change; server on :8080
+air                    # hot reload (or ~/go/bin/air); runs templ generate on change; server on :8081
 make build             # templ generate + go build → tmp/web_app
 templ generate         # regenerate *_templ.go from .templ files
 go test ./...                                    # all tests
@@ -52,7 +52,7 @@ BACEN_DOU_TEXTS=<dir> go test ./features/bacen_dou/domain -run TestSweep -v     
 `/bko` needs a signed-in operator (`docs/specs/bko_acesso.md`). Until the database has one, every `/bko` page answers
 403 with the command above. Every `/bko` form needs `@common.CSRFField()`.
 
-Runtime env: `ADDR` (default `:8080`), `BACEN_RAW_DB` (default `./raw_bc_rss.db`); for `/app` alert e-mails `SMTP_HOST`, `SMTP_PORT` (587), `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` (without `SMTP_HOST` e-mail is off and only recorded in `app_email_outbox`) and `APP_BASE_URL` (absolute links in e-mails). Runtime knobs (poll interval, rate limit, retries) live in the `settings` table; feeds live in the `feeds` table. Full-text knobs (batch size, priority departments, change-check cadence) live in `ft_settings`; `enabled=0` pauses it. Cadastro knobs (check cadence, batch size, first IF.data quarter, parser version, `ct_wayback_backfill`) live in `cad_settings`; `enabled=0` pauses it. DOU knobs (`from_month`, `batch_pages`, `gap_seconds`, `check_days`, `check_hours`, parser version) live in `dou_settings`; `enabled=0` pauses it. The `/app` indexer runs every 5 minutes; raise `IndexVersion` in `features/bacen_app/service/indexer.go` to rebuild the search and mention indexes.
+Runtime env: `ADDR` (default `:8081`), `BACEN_RAW_DB` (default `./raw_bc_rss.db`); for `/app` alert e-mails `SMTP_HOST`, `SMTP_PORT` (587), `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` (without `SMTP_HOST` e-mail is off and only recorded in `app_email_outbox`) and `APP_BASE_URL` (absolute links in e-mails). Runtime knobs (poll interval, rate limit, retries) live in the `settings` table; feeds live in the `feeds` table. Full-text knobs (batch size, priority departments, change-check cadence) live in `ft_settings`; `enabled=0` pauses it. Cadastro knobs (check cadence, batch size, first IF.data quarter, parser version, `ct_wayback_backfill`) live in `cad_settings`; `enabled=0` pauses it. DOU knobs (`from_month`, `batch_pages`, `gap_seconds`, `check_days`, `check_hours`, parser version) live in `dou_settings`; `enabled=0` pauses it. The `/app` indexer runs every 5 minutes; raise `IndexVersion` in `features/bacen_app/service/indexer.go` to rebuild the search and mention indexes.
 
 Every `makefile` build target must run `templ generate` first. Air should watch `.go`, `.templ`, `.css`, `.js`.
 
